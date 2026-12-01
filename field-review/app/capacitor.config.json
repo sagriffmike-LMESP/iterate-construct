@@ -1,0 +1,7 @@
+{
+  "appId": "com.iterateconstruction.fieldreview",
+  "appName": "Field Review",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "captureInput": true }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Field Review main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "fs:default",
+    { "identifier": "fs:allow-write-file", "allow": [{ "path": "**" }] },
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://login.microsoftonline.com/*" },
+        { "url": "https://graph.microsoft.com/*" },
+        { "url": "https://*.sharepoint.com/*" },
+        { "url": "https://*.svc.ms/*" }
+      ]
+    },
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [{ "name": "binaries/frgen", "sidecar": true, "args": ["serve", "--port", "0", "--exit-on-stdin-eof"] }]
+    },
+    "shell:allow-stdin-write",
+    "shell:allow-kill"
+  ]
+}
