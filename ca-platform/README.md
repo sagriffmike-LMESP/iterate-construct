@@ -1,0 +1,16 @@
+# iterate-construct – contract administration platform
+
+A Part3 replacement for prime-consultant contract administration: RFIs, submittals, SIs, changes (PCNs, CDs,
+COs, quotes), progress claims and payment certification, field reviews and FSRs, and closeout.
+
+It runs as a shared claude.ai artifact backed by the artifact's team database. This folder is a copy of its source:
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole app (one page; jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs) |
+| `tools/align.py` | Lines up a revised sheet with its previous revision |
+| `tools/ca_import.py` | Finds revised architectural sheets in new PDFs (SIs, CDs, COs, reissues) and imports them |
+| `tools/revise.py` | Imports revised sheets into a project's drawing set (`p/<key>/`) |
+| [`DESIGN.md`](DESIGN.md) | Design notes: decisions, data model, build order, jurisdiction presets, next steps |
+
+Project data (drawing sheets, specs, the database) is not kept in this repository.
