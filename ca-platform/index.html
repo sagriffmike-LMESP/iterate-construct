@@ -344,9 +344,9 @@ table.chreg tfoot td{border-top:2px solid var(--line);background:var(--s1)}
 .pcimp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
 .pcimp>div{flex:1 1 320px}
 .pclines table{min-width:820px}
-.pclines td.pcin{width:7.5em}.pclines td.pcin input{width:100%}
+.pclines td.pcin{width:10.5em}.pclines .pcpair{display:flex;align-items:center;gap:4px}.pclines .pcpair+.pcpair{margin-top:4px}.pclines .pcpair input{flex:1;min-width:0;width:100%}.pclines .pcpair i{font-style:normal;color:var(--mut,#888);font-size:.85em;width:.9em;text-align:center}.pclines th .sub{font-weight:normal}.pclines tfoot td{border-top:1px solid var(--line,#ccc)}
 .pclines td.pccm{min-width:14em}.pclines td.pccm textarea{width:100%}
-.pclines tr.disp td{background:rgba(240,160,60,.12)}
+.pclines tr.pcsub td:first-child{padding-left:18px}.pclines tr.pcgh td{padding-top:12px}.pclines tr.disp td{background:rgba(240,160,60,.12)}
 .pcsum{display:grid;grid-template-columns:1fr auto auto;gap:6px 18px;align-items:baseline}
 .pcsum .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .pcsum .n{text-align:end;font-variant-numeric:tabular-nums}
@@ -1561,16 +1561,17 @@ function changeTotals(p){
  const cds=its.filter(i=>i.type==='CD'&&['Issued','Quote received','Approved','Valued'].includes(i.status)&&!inCO.has(i.id)).map(i=>{const a=qsum(i.id);return a?{...i,amount:a}:i});
  const s=a=>a.reduce((t,i)=>t+num(i.amount),0);
  const execAmt=s(exec),pendAmt=s(pend),cdAmt=s(cds);
- return {exec,pend,cds,execAmt,pendAmt,cdAmt,days:exec.reduce((t,i)=>t+num(i.days),0),revised:num(p.sum)+execAmt,forecast:num(p.sum)+execAmt+pendAmt+cdAmt};
+ let allocAmt=0;try{allocAmt=coItems(p,p._id).filter(x=>x.to!=='extra').reduce((t,x)=>t+x.amt,0)}catch(e){}
+ return {exec,pend,cds,execAmt,pendAmt,cdAmt,allocAmt,extraAmt:execAmt-allocAmt,days:exec.reduce((t,i)=>t+num(i.days),0),revised:num(p.sum)+execAmt-allocAmt,forecast:num(p.sum)+execAmt-allocAmt+pendAmt+cdAmt};
 }
 function claimCalc(p,c,all){
- const sov=p.sov||[],pct=c.pct||{};let cw=0,sv=0;
- const c2=v=>Math.round(v*100)/100;sov.forEach(l=>{sv+=num(l.v);cw+=c2(num(l.v)*Math.min(100,num(pct[l.id]))/100)});cw=c2(cw);
- const work=c2(cw+num(c.co)),tot=c2(work+num(c.mos)),hb=c2(tot*num(p.hb)/100);
+ const B=bLines(p),pct=c.pct||{};let cw=0,sv=0,xw=0;
+ const c2=v=>Math.round(v*100)/100;B.forEach(l=>{const a=c2(num(l.v)*Math.min(100,num(pct[l.id]))/100);if(l.k==='extra')xw+=a;else{sv+=num(l.v);cw+=a}});cw=c2(cw);xw=c2(xw);
+ const work=c2(cw+xw+num(c.co)),tot=c2(work+num(c.mos)),hb=c2(tot*num(p.hb)/100);
  const prior=(all||[]).filter(x=>x.num<c.num&&x.status==='Certified').sort((a,b)=>b.num-a.num)[0];
- let prev=0;if(prior){const q=claimCalc(p,prior,[]);prev=q.tot-q.hb-q.adj}
- const adj=(c.adj||[]).reduce((a,x)=>a+num(x.amt),0),due=c2(tot-hb-prev-adj),tax=c2(due*num(p.tax)/100);
- return {cw,sv,work,tot,hb,prev,adj,due,tax,pay:due+tax,pctAll:sv?cw/sv*100:0,prior};
+ let prev=0;if(prior){const q=claimCalc(p,prior,[]);prev=q.tot-q.hb+q.hr-q.adj}
+ const hr=c2(Math.min(num(c.hbrel),hb)),adj=(c.adj||[]).reduce((a,x)=>a+num(x.amt),0),due=c2(tot-hb+hr-prev-adj),tax=c2(due*num(p.tax)/100);
+ return {cw,xw,sv,work,tot,hb,hr,prev,adj,due,tax,pay:due+tax,pctAll:sv?cw/sv*100:0,prior};
 }
 
 /* ---------- figures in the band ---------- */
@@ -2410,13 +2411,15 @@ async function docPdf(o){
   });
   y+=2;
  };
- // ---- title block ----
+ // ---- title block (or a custom first page) ----
+ if(o.draw){y=await o.draw({doc,M,W,H,TOP,BOT,BLUE,INK,GREY,LINE,y,txt:pdfTxt,wrap:(s,w,sz,st)=>lines(s,w,sz,st)});if((o.blocks||[]).some(Boolean))page()}else{
  font(8.5,'bold',BLUE);doc.text(pdfTxt(String(o.eyebrow||'').toUpperCase()),M,y+8,{charSpace:0.8});y+=16;
  para(o.title||'',M,W-2*M,18,'bold',INK,2);
  if(o.sub)para(o.sub,M,W-2*M,9.5,'normal',GREY,10);
  if(o.tiles&&o.tiles.length){const n=o.tiles.length,tw=(W-2*M-8*(n-1))/n,fs=n>3?11:13,TL=o.tiles.map(([l,v])=>lines(v||'—',tw-20,fs,'bold')),th=26+Math.max(...TL.map(t=>t.length))*fs*1.2+6;need(th);o.tiles.forEach(([l,v],i)=>{const x=M+i*(tw+8);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.rect(x,y,tw,th);font(7.5,'bold',GREY);doc.text(lines(String(l).toUpperCase(),tw-20,7.5,'bold')[0],x+10,y+15,{charSpace:0.5});font(fs,'bold',INK);TL[i].forEach((t,j)=>doc.text(t,x+10,y+21+fs*0.95+j*fs*1.2))});y+=th+14}
  (o.fields||[]).filter(f=>f&&String(f[1]??'').trim()!=='').forEach(([l,v])=>{const L=lines(v,W-2*M-140,10),LL=lines(String(l).toUpperCase(),124,8,'bold'),hh=Math.max(L.length*13,LL.length*10.5);need(hh+4);font(8,'bold',GREY);LL.forEach((t,i)=>doc.text(t,M,y+8+i*10.5));font(10,'normal',INK);L.forEach((t,i)=>doc.text(t,M+140,y+8+i*13));y+=hh+5});
  if(o.notice){y+=6;const L=lines(o.notice,W-2*M-24,8.8),h=L.length*11.6+14;need(h);doc.setFillColor(244,246,250);doc.rect(M,y,W-2*M,h,'F');doc.setFillColor(...BLUE);doc.rect(M,y,2.5,h,'F');font(8.8,o.noticeBold?'bold':'normal',INK);L.forEach((l,i)=>doc.text(l,M+12,y+12+i*11.6));y+=h+4}
+ }
  // ---- body blocks ----
  for(const b of (o.blocks||[])){
   if(!b)continue;
@@ -3747,6 +3750,49 @@ async function distClick(a,b,e){
 }
 document.addEventListener('change',e=>{if(e.target.matches('[data-dck]'))distSync(e.target)});
 
+/* ---------- change orders on the schedule of values: itemized by PCN / CD / quote, allocated to extra, contingency or cash allowance ---------- */
+const CO_TO={extra:'Contract extra',cont:'Billed to contingency',cash:'Billed to cash allowance'};
+function coItems(p,pid){
+ pid=pid||p._id||S.pid;const its=itemsOf(pid),by={};its.forEach(i=>by[i.id]=i);const al=p.calloc||{},sov=p.sov||[],out=[];
+ const tl=i=>String(i.title||'').trim();
+ its.filter(i=>i.type==='CO'&&i.status==='Executed').sort((a,b)=>String(ref(a,p)).localeCompare(String(ref(b,p)),undefined,{numeric:true})).forEach(co=>{
+  const parts=[],qs=(co.quotes||[]).map(id=>by[id]).filter(Boolean);
+  qs.forEach(q=>{const f=by[q.for];parts.push({doc:q,amt:num(q.amount),lab:`${ref(q,p)}${f?' for '+ref(f,p):''}${tl(f||q)?' – '+tl(f||q):''}`})});
+  (co.linked||[]).map(id=>by[id]).filter(x=>x&&!qs.some(q=>q.for===x.id)).forEach(x=>parts.push({doc:x,amt:num(x.amount),lab:`${ref(x,p)}${tl(x)?' – '+tl(x):''}`}));
+  const rem=Math.round((num(co.amount)-parts.reduce((s,x)=>s+x.amt,0))*100)/100;
+  if(!parts.length)parts.push({doc:{id:'_'},amt:num(co.amount),lab:tl(co)||'Change order'});else if(Math.abs(rem)>0.005)parts.push({doc:{id:'_'},amt:rem,lab:'Other (not itemized in the change order)'});
+  parts.forEach(x=>{const key=co.id+'|'+x.doc.id,a=al[key]||{},ok=(a.to==='cont'||a.to==='cash')&&sov.some(l=>l.id===a.line);
+   out.push({key,id:'x:'+key,co,doc:x.doc,amt:x.amt,coRef:ref(co,p),d:`${ref(co,p)} · ${x.lab}`,to:ok?a.to:'extra',line:ok?a.line:''})});
+ });
+ return out;
+}
+/* billing lines: schedule lines (less what is allocated to them), allocated change items under their line, then contract extras */
+function bLines(p,pid){
+ const sov=p.sov||[],X=coItems(p,pid),out=[];
+ sov.forEach(l=>{const A=X.filter(x=>x.to!=='extra'&&x.line===l.id),used=A.reduce((s,x)=>s+x.amt,0);
+  out.push({id:l.id,d:l.d,v:Math.round((num(l.v)-used)*100)/100,k:'line',full:num(l.v),alloc:used});
+  A.forEach(x=>out.push({id:x.id,d:x.d,v:x.amt,k:'sub',parent:l.id,to:x.to,x}))});
+ X.filter(x=>x.to==='extra').forEach(x=>out.push({id:x.id,d:x.d,v:x.amt,k:'extra',x}));
+ return out;
+}
+const blD=(l,html)=>l.k==='sub'?(html?'↳ ':'   - ')+l.d+(html?'':' ('+(l.to==='cash'?'cash allowance':'contingency')+')'):l.d;
+const coOpts=p=>{const sov=p.sov||[],ct=sov.filter(l=>/contingenc/i.test(l.d)),ca=sov.filter(l=>/allowance/i.test(l.d));
+ return [['extra',CO_TO.extra],...(ct.length?ct:sov).map(l=>['cont:'+l.id,'Contingency: '+l.d]),...(ca.length?ca:sov).map(l=>['cash:'+l.id,'Cash allowance: '+l.d])]};
+function vCoAlloc(p){
+ const X=coItems(p);if(!X.length)return '';const O=coOpts(p),sov=p.sov||[];
+ const lines=sov.map(l=>{const A=X.filter(x=>x.to!=='extra'&&x.line===l.id);if(!A.length)return '';const u=A.reduce((s,x)=>s+x.amt,0);return `<li class="${u>num(l.v)+0.005?'warn':''}">${esc(l.d)}: ${money(u)} allocated of ${money$(l.v)}, ${money(num(l.v)-u)} left${u>num(l.v)+0.005?' – over-allocated':''}</li>`}).join('');
+ const ext=X.filter(x=>x.to==='extra').reduce((s,x)=>s+x.amt,0);
+ return `<section class="sec"><div class="sh"><h2>Change orders on the schedule of values</h2><span class="note">Each executed change order is split into the PCNs, CDs and quotes it includes. A contract extra is billed as its own line and adds to the contract sum; an item billed to the contingency or a cash allowance is billed under that line and does not change the contract sum.</span></div>
+ <table class="stack"><thead><tr><th>Change order item</th><th class="n">Amount</th><th>Allocation</th></tr></thead><tbody>${X.map(x=>`<tr><td>${esc(x.d)}</td><td class="n">${money(x.amt)}</td><td><select class="f sm" data-calloc="${esc(x.key)}" aria-label="Allocation for ${esc(x.d)}"${CAN?'':' disabled'}>${O.map(([v,l])=>`<option value="${esc(v)}"${(x.to==='extra'?'extra':x.to+':'+x.line)===v?' selected':''}>${esc(l)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+ <ul class="hist" style="margin-top:8px"><li>Contract extras: ${money(ext)}</li>${lines}</ul></section>`;
+}
+async function coAllocSet(el){
+ if(!CAN)return;const p=P(),al={...(p.calloc||{})},v=el.value,k=el.dataset.calloc;
+ if(v==='extra')delete al[k];else{const [to,line]=v.split(':');al[k]={to,line}}
+ try{await db.doc('projects/'+S.pid).update({calloc:al});S.projects[S.pid]={...S.projects[S.pid],calloc:al};render();toast('Allocation saved.')}catch(e){console.error(e);toast('The allocation could not be saved.')}
+}
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-calloc]');if(el){e.stopPropagation();coAllocSet(el)}},true);
+
 /* ---------- progress claims: import, review comments, certificate for payment, notice of non-payment ---------- */
 const adjOf=c=>(c.adj||[]).reduce((a,x)=>a+num(x.amt),0);
 const hasV=v=>v!==undefined&&v!==null&&v!=='';
@@ -3757,7 +3803,7 @@ function claimedCalc(p,c,all){
 /* everything about the dispute in one place */
 function claimReview(p,c,all){
  const q=claimCalc(p,c,all),k=claimedCalc(p,c,all),hbf=1-num(p.hb)/100,tx=num(p.tax)/100,items=[];
- (p.sov||[]).forEach(l=>{const cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]),ap=num((c.pct||{})[l.id]);
+ bLines(p).forEach(l=>{const cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]),ap=num((c.pct||{})[l.id]);
   if(cp-ap>0.0001)items.push({k:'line',id:l.id,d:l.d,cp,ap,amt:num(l.v)*(Math.min(100,cp)-Math.min(100,ap))/100,why:String((c.cm||{})[l.id]||'').trim()})});
  const cco=hasV(c.cco)?num(c.cco):num(c.co),cmos=hasV(c.cmos)?num(c.cmos):num(c.mos);
  if(cco-num(c.co)>0.005)items.push({k:'co',d:'Change work completed to date',cv:cco,av:num(c.co),amt:cco-num(c.co),why:String(c.cmco||'').trim()});
@@ -3780,7 +3826,7 @@ function vPay(){
   return `<tr class="go" data-claim="${esc(c.id)}" data-pid="${esc(S.pid)}"><td><span class="ref">No. ${esc(c.num)}</span>${c.src?`<div class="sub">Imported</div>`:''}</td><td>${esc(fd(c.period))}</td><td>${esc(fd(c.received))}</td><td>${esc(c.status)}${c.status==='Certified'?`<div class="sub">${esc(fd(c.certified))}${c.nnp?' · notice of non-payment':''}</div>`:''}</td><td class="n">${money(r.claimedPay)}<div class="sub">incl. tax</div></td><td class="n">${c.status==='Returned'?'—':money(r.certPay)}<div class="sub">${c.status==='Certified'?'certified':'so far'}</div></td><td class="n">${r.net>0.005?`<span class="warn">${money(r.inc)}</span>`:''}</td><td class="n">${pend?`${dueChip(addDays(c.received,p.certDays,p.work))}<div class="sub">certify by</div>`:''}${pend&&p.prov==='MB'&&dt.nnp?`${dueChip(dt.nnp)}<div class="sub">non-payment notice by</div>`:''}${c.status==='Certified'&&dt.pay?`<div class="sub">Payment due ${esc(fd(dt.pay))}</div>`:''}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No progress claims yet. Set up the schedule of values below, or log a claim and import the contractor’s progress claim to build it.</div>'}
  </section>
  <section class="sec"><div class="sh"><h2>Schedule of values</h2>${CAN?'<button class="btn sm" data-a="sov">Edit schedule of values</button>':''}<span class="note">${sov.length?`${sov.length} lines totalling ${money(sv)}`:'No lines yet'}${num(p.sum)&&Math.abs(sv-num(p.sum))>0.5?` <span class="warn">· differs from the contract sum (${money(num(p.sum))}) by ${money(sv-num(p.sum))}</span>`:''}</span></div>
- ${sov.length?`<table class="stack"><thead><tr><th>Item</th><th class="n">Value</th><th class="n">Last certified</th></tr></thead><tbody>${sov.map(l=>`<tr><td>${esc(l.d)}</td><td class="n">${money$(l.v)}</td><td class="n">${last?esc(Math.min(100,num((last.pct||{})[l.id])))+'%':'—'}</td></tr>`).join('')}</tbody></table>`:''}</section>`;
+ ${sov.length?`<table class="stack"><thead><tr><th>Item</th><th class="n">Value</th><th class="n">Last certified</th></tr></thead><tbody>${bLines(p).map((l,i,a)=>`${l.k==='extra'&&(i===0||a[i-1].k!=='extra')?'<tr><td colspan="3"><b>Change orders – contract extras</b></td></tr>':''}<tr><td>${esc(blD(l,1))}${l.k==='line'&&l.alloc?`<div class="sub">${money(l.full)} less ${money(l.alloc)} allocated to change orders</div>`:''}</td><td class="n">${money$(l.v)}</td><td class="n">${last?esc(pcP(Math.min(100,num((last.pct||{})[l.id])))):'—'}</td></tr>`).join('')}</tbody></table>`:''}</section>${vCoAlloc(p)}`;
 }
 
 /* claim dialog */
@@ -3788,23 +3834,25 @@ function openClaim(id,pid){
  if(pid&&pid!==S.pid){S.pid=pid;ls.set('ca.pid',pid);render()}
  const p=P(),cl=claimsOf(S.pid);let c;
  if(id)c=JSON.parse(JSON.stringify(S.claims[id]));
- else{const last=cl[cl.length-1];c={pid:S.pid,num:(last?last.num:0)+1,period:'',invd:'',received:today(),status:'Received',pct:{...(last?.pct||{})},cpct:{},cm:{},co:last?.co||0,mos:0,sd:false,wcb:false,notes:'',gcm:'',adj:[]}}
+ else{const last=cl[cl.length-1];c={pid:S.pid,num:(last?last.num:0)+1,period:'',invd:'',received:today(),status:'Received',pct:{...(last?.pct||{})},cpct:{},cm:{},co:bLines(P()).some(l=>l.k==='extra')?0:(last?.co||0),mos:0,sd:false,wcb:false,notes:'',gcm:'',adj:[],taxno:last?.taxno||'',hbrel:last?.hbrel||0,certby:last?.certby||'',certcred:last?.certcred||''}}
+ {const pv=cl.filter(x=>x.num<c.num&&x.id!==id).sort((a,b)=>b.num-a.num)[0];c.taxno=c.taxno??pv?.taxno??'';c.certby=c.certby??pv?.certby??'';c.certcred=c.certcred??pv?.certcred??'';c.hbrel=c.hbrel??pv?.hbrel??0;c.invno=c.invno??'';if(!c.pfrom&&pv?.period)c.pfrom=addDays(pv.period,1,false)}
  c.oaddr=c.oaddr??p.ownerAddr??'';c.caddr=c.caddr??p.conAddr??'';c.cdate=c.cdate??p.cdate??'';
  D={kind:'claim',id,data:c,rows:{adj:JSON.parse(JSON.stringify(c.adj||[]))}};drawClaim();
 }
 function drawClaim(){
- const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid),prev=cl.filter(x=>x.num<c.num&&x.id!==D.id).sort((a,b)=>b.num-a.num)[0],dis=CAN?'':' disabled';
+ const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid),prev=cl.filter(x=>x.num<c.num&&x.id!==D.id&&x.status==='Certified').sort((a,b)=>b.num-a.num)[0],dis=CAN?'':' disabled';
  const dt=pcDates(p,c),MB=p.prov==='MB';
- const lines=(p.sov||[]).map(l=>{const pp=num((prev?.pct||{})[l.id]),cp=(c.cpct||{})[l.id],ap=(c.pct||{})[l.id];
-  return `<tr data-line="${esc(l.id)}"><td>${esc(l.d)}<div class="sub">${money$(l.v)}</div></td><td class="n">${pp}%</td><td class="pcin"><input type="number" step="any" data-cpct="${esc(l.id)}" value="${esc(cp??'')}" aria-label="Claimed percent for ${esc(l.d)}"${dis}></td><td class="pcin"><input type="number" step="any" data-pct="${esc(l.id)}" value="${esc(ap??'')}" aria-label="Certified percent for ${esc(l.d)}"${dis}></td><td class="n" data-lv="${esc(l.id)}"></td><td class="pccm"><textarea class="one" rows="1" data-cm="${esc(l.id)}" placeholder="Comment" aria-label="Comment on ${esc(l.d)}"${dis}>${esc((c.cm||{})[l.id]||'')}</textarea></td></tr>`}).join('');
+ const BL=bLines(p);const lines=BL.map((l,ix)=>{const pp=num((prev?.pct||{})[l.id]),cp=(c.cpct||{})[l.id],ap=(c.pct||{})[l.id];const gh=l.k==='extra'&&(ix===0||BL[ix-1].k!=='extra')?'<tr class="pcgh"><td colspan="5"><b>Change orders – contract extras</b></td></tr>':'';
+  const r1=v=>hasV(v)?String(Math.round(num(v)*10)/10):'',d2=v=>hasV(v)?(num(l.v)*num(v)/100).toFixed(2):'';
+  return `${gh}<tr data-line="${esc(l.id)}" data-v="${esc(num(l.v))}"${l.k==='sub'?' class="pcsub"':''}><td>${esc(blD(l,1))}<div class="sub">${money$(l.v)}${l.k==='sub'?' · '+esc(l.to==='cash'?'cash allowance':'contingency'):''}${l.k==='line'&&l.alloc?' (after '+money(l.alloc)+' allocated)':''}</div></td><td class="n">${pcP(pp)}<div class="sub">${money(num(l.v)*Math.min(100,pp)/100)}</div></td><td class="pcin"><span class="pcpair"><input type="number" step="0.1" data-cpct="${esc(l.id)}" data-x="${esc(cp??'')}" value="${esc(r1(cp))}" aria-label="Claimed percent for ${esc(l.d)}"${dis}><i>%</i></span><span class="pcpair"><i>$</i><input type="number" step="0.01" data-cpd="${esc(l.id)}" value="${esc(d2(cp))}" aria-label="Claimed dollars for ${esc(l.d)}"${dis}></span></td><td class="pcin"><span class="pcpair"><input type="number" step="0.1" data-pct="${esc(l.id)}" data-x="${esc(ap??'')}" value="${esc(r1(ap))}" aria-label="Certified percent for ${esc(l.d)}"${dis}><i>%</i></span><span class="pcpair"><i>$</i><input type="number" step="0.01" data-apd="${esc(l.id)}" value="${esc(d2(ap))}" aria-label="Certified dollars for ${esc(l.d)}"${dis}></span></td><td class="pccm"><textarea class="one" rows="1" data-cm="${esc(l.id)}" placeholder="Comment" aria-label="Comment on ${esc(l.d)}"${dis}>${esc((c.cm||{})[l.id]||'')}</textarea></td></tr>`}).join('');
  const ro=c.status==='Certified';
  openDlg(`<div class="dh"><h3>Progress claim no. ${esc(c.num)}</h3><span class="sub">${esc(p.no||p.name)}${ro?' · certified '+esc(fd(c.certified)):''}</span></div><div class="db">
- <div class="fg">${F('num','Claim no.',{t:'number'})}${F('invd','Invoice date',{t:'date'})}${F('period','Period to',{t:'date'})}${F('received','Proper invoice received',{t:'date'})}${F('status','Status',{t:'sel',opts:CLST})}${F('certified','Certified on',{t:'date'})}</div>
+ <div class="fg">${F('num','Claim no.',{t:'number'})}${F('invd','Invoice date',{t:'date'})}${F('period','Period to',{t:'date'})}${F('received','Proper invoice received',{t:'date'})}${F('status','Status',{t:'sel',opts:CLST})}${F('certified','Certified on',{t:'date'})}${F('pfrom','Period from',{t:'date'})}${F('invno','Contractor’s invoice no.')}${F('taxno','Contractor’s GST/tax no.')}${F('hbrel',t.hb+' released to date ($)',{t:'number'})}${F('certby','Certified by')}${F('certcred','Credentials (e.g. CET CT(Arch) CCCA)')}</div>
  ${c.received?`<p class="sub" style="margin-top:6px">${MB?`Manitoba prompt payment: notice of non-payment by <b>${esc(fdLong(dt.nnp)||fd(dt.nnp))}</b> (14 days) · undisputed amount payable by <b>${esc(fdLong(dt.pay)||fd(dt.pay))}</b> (28 days).`:`Payment due 28 days after the proper invoice: ${esc(fd(dt.pay))}.`} Certify by ${esc(fd(addDays(c.received,p.certDays,p.work)))}.</p>`:''}
  ${CAN?`<div class="card pcimp"><div><b>Import the contractor’s progress claim</b><div class="sub">Excel, CSV or PDF. Fills in the claimed % for each line${(p.sov||[]).length?'':' and builds the schedule of values'}, plus change work and materials on site. You check every line before it is filled in.</div>${c.src?`<div class="sub">Last import: ${esc(c.src.file)} · ${esc(fd(dayOf(Date.parse(c.src.at))))}</div>`:''}</div><label class="btn sm pri">Choose the claim file<input type="file" data-pcfile accept=".xlsx,.xls,.csv,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label></div>`:''}
- <div class="sh" style="margin-top:14px"><h4 style="margin:0">Contract work, % complete to date</h4>${CAN&&(p.sov||[]).length?'<button class="btn sm" data-x="pcacc">Accept all as claimed</button>':''}<span class="note">Claimed is what the contractor billed; certified is what LM-ESP accepts. A lower certified % puts the difference in dispute – give the reason in the comment.</span></div>
- ${(p.sov||[]).length?`<div class="rows scroll pclines"><table><thead><tr><th>Line</th><th class="n">Previous</th><th>Claimed %</th><th>Certified %</th><th class="n">Certified value</th><th>Comment for the contractor</th></tr></thead><tbody>${lines}</tbody></table></div>`:'<p class="warn">No schedule of values yet. Import the contractor’s claim above to build it, or set it up on the Payments page.</p>'}
- <h4>Change work and materials</h4><div class="fg">${F('cco','Change work to date – claimed ($)',{t:'number'})}${F('co','Change work to date – certified ($)',{t:'number'})}${F('cmco','Comment on change work',{w:1})}${F('cmos','Materials on site – claimed ($)',{t:'number'})}${F('mos','Materials on site – certified ($)',{t:'number'})}${F('cmmos','Comment on materials on site',{w:1})}</div>
+ <div class="sh" style="margin-top:14px"><h4 style="margin:0">Contract work, % complete to date</h4>${CAN&&BL.length?'<button class="btn sm" data-x="pcacc">Accept all as claimed</button>':''}<span class="note">Claimed is what the contractor billed; certified is what LM-ESP accepts. A lower certified % puts the difference in dispute – give the reason in the comment.</span></div>
+ ${BL.length?`<div class="rows scroll pclines"><table><thead><tr><th>Line</th><th class="n">Previously certified<div class="sub">% · $</div></th><th>Claimed<div class="sub">% · $</div></th><th>Certified<div class="sub">% · $</div></th><th>Comment for the contractor</th></tr></thead><tbody>${lines}</tbody><tfoot><tr class="pctot"><td><b>Total</b></td><td class="n"><b>${money(BL.reduce((a,l)=>a+num(l.v)*Math.min(100,num((prev?.pct||{})[l.id]))/100,0))}</b></td><td class="n"><b id="pct_c"></b></td><td class="n"><b id="pct_a"></b></td><td></td></tr></tfoot></table></div>`:'<p class="warn">No schedule of values yet. Import the contractor’s claim above to build it, or set it up on the Payments page.</p>'}
+ <h4>Change work and materials</h4><div class="fg">${F('cco',(bLines(p).some(l=>l.k==='extra')?'Other change work, not itemized':'Change work to date')+' – claimed ($)',{t:'number'})}${F('co',(bLines(p).some(l=>l.k==='extra')?'Other change work, not itemized':'Change work to date')+' – certified ($)',{t:'number'})}${F('cmco','Comment on change work',{w:1})}${F('cmos','Materials on site – claimed ($)',{t:'number'})}${F('mos','Materials on site – certified ($)',{t:'number'})}${F('cmmos','Comment on materials on site',{w:1})}</div>
  <h4>Other amounts withheld (in dispute)</h4><p class="sub" style="margin:0 0 6px">For example a back-charge, or work claimed that is not in the schedule. These are deducted from the amount certified and listed on the notice of non-payment.</p>${rowsEd('adj',[{k:'d',l:'Reason'},{k:'amt',l:'Amount ($, excl. tax)',t:'number',w:'12em'}])}
  <h4>Review</h4><div class="fg">${F('gcm','General comments for the contractor',{t:'ta',rows:3,w:1})}${F('sd','Statutory declaration (CCDC 9A) received',{t:'cb'})}${F('wcb','WCB clearance received',{t:'cb'})}${F('notes','Internal notes (not sent)',{t:'ta',rows:2,w:1})}</div>
  <h4>${esc(t.cert)}</h4><div class="card"><div class="pcsum" id="csum"></div></div><ul id="cchk" class="hist" style="margin-top:10px"></ul>
@@ -3813,23 +3861,26 @@ function drawClaim(){
  ${MB?`<details class="rt" id="pcnnpd"${c.nnp?' open':''}><summary>Notice of non-payment details (Form 1)</summary><p class="sub">Used on the Manitoba Form 1 – Notice of Non-Payment by Owner to Contractor. LM-ESP prepares it; the Owner signs it and gives it to the Contractor within 14 days after receiving the proper invoice.</p><div class="fg">${F('oaddr','Owner’s address',{w:1})}${F('caddr','Contractor’s address',{w:1})}${F('cdate','Date the contract was signed',{t:'date'})}</div></details>`:''}
  </div>${foot(`<button class="btn sm" data-x="pccert">${esc(t.cert)} PDF</button><button class="btn sm" data-x="pccmpdf">Comments PDF</button><button class="btn sm" data-x="pccopy">Copy comments</button><span data-pcnnp></span>${CAN?`<span data-pcappr></span>`:''}${D.id&&CAN?'<button class="btn sm warn" data-a="delclaim">Delete</button>':''}`)}`);
  dlg.classList.add('wide');claimLive();
+ if(CAN&&!c.certby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_certby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;D.data.certby=e.value}}).catch(()=>{});
 }
 function claimLive(){
  if(!D||D.kind!=='claim')return;syncRows();readF();const c=D.data;
  c.pct={};c.cpct={};c.cm={};
- dlg.querySelectorAll('[data-pct]').forEach(e=>{if(e.value!=='')c.pct[e.dataset.pct]=num(e.value)});
- dlg.querySelectorAll('[data-cpct]').forEach(e=>{if(e.value!=='')c.cpct[e.dataset.cpct]=num(e.value)});
+ const px=e=>hasV(e.dataset.x)&&Math.abs(num(e.dataset.x)-num(e.value))<0.05?num(e.dataset.x):num(e.value);
+ dlg.querySelectorAll('[data-pct]').forEach(e=>{if(e.value!=='')c.pct[e.dataset.pct]=px(e)});
+ dlg.querySelectorAll('[data-cpct]').forEach(e=>{if(e.value!=='')c.cpct[e.dataset.cpct]=px(e)});
  dlg.querySelectorAll('[data-cm]').forEach(e=>{if(e.value.trim())c.cm[e.dataset.cm]=e.value});
  c.adj=(D.rows.adj||[]).filter(x=>String(x.d||'').trim()||num(x.amt)).map(x=>({d:x.d||'',amt:num(x.amt)}));
  c.num=parseInt(c.num)||1;
  const p=P(),t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl),q=R.q,k=R.k,ct=changeTotals({...p,_id:S.pid});
- (p.sov||[]).forEach(l=>{const e=dlg.querySelector(`[data-lv="${CSS.escape(l.id)}"]`);if(e)e.textContent=money(num(l.v)*Math.min(100,num(c.pct[l.id]))/100);
+ let tc_=0,ta_=0;bLines(p).forEach(l=>{const av=num(l.v)*Math.min(100,num(c.pct[l.id]))/100,cpv=hasV(c.cpct[l.id])?num(c.cpct[l.id]):num(c.pct[l.id]),cv=num(l.v)*Math.min(100,cpv)/100;tc_+=cv;ta_+=av;
   const tr=dlg.querySelector(`tr[data-line="${CSS.escape(l.id)}"]`);if(tr){const d=R.items.some(x=>x.k==='line'&&x.id===l.id);tr.classList.toggle('disp',d);const ta=tr.querySelector('[data-cm]');if(ta)ta.placeholder=d?'Reason (required – goes on the notice)':'Comment'}});
+ {const a=dlg.querySelector('#pct_c'),b=dlg.querySelector('#pct_a');if(a)a.textContent=money(tc_);if(b)b.textContent=money(ta_)}
  const row=(l,a,b,bold)=>`<span${bold?' class="t"':''}>${esc(l)}</span><span class="${bold?'t ':''}n">${a==null?'':money(a)}</span><span class="${bold?'t ':''}n">${money(b)}</span>`;
  $('#csum').innerHTML=`<span class="h"></span><span class="h n">Claimed</span><span class="h n">Certified</span>`+row('Contract work to date',k.cw,q.cw)+row('Change work to date',k.work-k.cw,q.work-q.cw)+row('Materials on site',k.tot-k.work,q.tot-q.work)+row('Total to date',k.tot,q.tot,1)+row('Less '+t.hb.toLowerCase()+' ('+p.hb+'%)',-k.hb,-q.hb)+row('Less previously certified (net)',-k.prev,-q.prev)+(q.adj?row('Less other amounts withheld',0,-q.adj):'')+row('Amount due, before tax',k.due,q.due,1)+row('Tax ('+p.tax+'%)',k.tax,q.tax)+row('Amount payable',k.pay,q.pay,1)+
   (R.net>0.005?`<span class="t warn">In dispute</span><span></span><span class="t n warn">${money(R.inc)}</span><span class="sub" style="grid-column:1/-1">${money(R.net)} plus ${money(R.tax)} tax. ${p.prov==='MB'?'Goes on the notice of non-payment; the rest is certified.':'Not certified; the rest is.'}</span>`:'');
  const prev=cl.filter(x=>x.num<c.num).sort((a,b)=>b.num-a.num)[0],w=[];
- (p.sov||[]).forEach(l=>{const v=num(c.pct[l.id]),cv=num(c.cpct[l.id]),pv=num((prev?.pct||{})[l.id]);if(v>100||cv>100)w.push(l.d+' is over 100%.');if(prev&&v<pv)w.push(l.d+' certified lower than last certificate ('+pv+'%).');if(hasV(c.cpct[l.id])&&v>cv+0.0001)w.push(l.d+' is certified higher than claimed.')});
+ bLines(p).forEach(l=>{const v=num(c.pct[l.id]),cv=num(c.cpct[l.id]),pv=num((prev?.pct||{})[l.id]);if(v>100||cv>100)w.push(l.d+' is over 100%.');if(prev&&v<pv)w.push(l.d+' certified lower than last certificate ('+pv+'%).');if(hasV(c.cpct[l.id])&&v>cv+0.0001)w.push(l.d+' is certified higher than claimed.')});
  if(num(c.co)>ct.execAmt+0.5)w.push('Change work certified ('+money(num(c.co))+') is more than executed changes ('+money(ct.execAmt)+').');
  if(c.num>1&&!c.sd)w.push('No statutory declaration for the previous payment yet.');
  if(q.due<0)w.push('This certificate is negative: work to date is less than already certified.');
@@ -3844,7 +3895,7 @@ function claimLive(){
 }
 function pcComments(p,c,R){
  const out=[],L=[];
- (p.sov||[]).forEach(l=>{const cm=String((c.cm||{})[l.id]||'').trim(),it=R.items.find(x=>x.k==='line'&&x.id===l.id);
+ bLines(p).forEach(l=>{const cm=String((c.cm||{})[l.id]||'').trim(),it=R.items.find(x=>x.k==='line'&&x.id===l.id);
   if(it)L.push(`${l.d}: claimed ${pcP(it.cp)}, certified ${pcP(it.ap)} – ${money(it.amt)} not certified.${cm?' '+cm:''}`);else if(cm)L.push(`${l.d}: ${cm}`)});
  const co=R.items.find(x=>x.k==='co'),mo=R.items.find(x=>x.k==='mos');
  if(co)L.push(`Change work: claimed ${money(co.cv)}, certified ${money(co.av)} – ${money(co.amt)} not certified.${co.why?' '+co.why:''}`);else if(String(c.cmco||'').trim())L.push('Change work: '+c.cmco.trim());
@@ -3856,14 +3907,14 @@ function pcComments(p,c,R){
  return out;
 }
 function pcCommentsText(p,c,R){const t=terms(p);return [`${p.no?p.no+' ':''}${p.name} – Progress claim no. ${c.num}${c.period?' (period to '+fd(c.period)+')':''}`,`Claimed ${money(R.claimedPay)} incl. tax · certified ${money(R.certPay)} incl. tax${R.net>0.005?' · in dispute '+money(R.inc):''}`,'',...pcComments(p,c,R).flatMap(b=>[b.h+':',...(b.list?b.list.map(x=>'• '+x):[b.text]),''])].join('\n').trim()}
-async function saveClaim(){claimLive();const c=D.data;if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
+async function saveClaim(){claimLive();const c=D.data;if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos','hbrel'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
  const p=P(),upd={};if(c.oaddr&&!p.ownerAddr)upd.ownerAddr=c.oaddr;if(c.caddr&&!p.conAddr)upd.conAddr=c.caddr;if(c.cdate&&!p.cdate)upd.cdate=c.cdate;if(Object.keys(upd).length){try{await db.doc('projects/'+S.pid).update(upd)}catch(e){}}
  return true}
 
 /* approve / certify */
 async function pcApprove(btn){
  claimLive();const p=P(),c=D.data,cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl),MB=p.prov==='MB';
- if(!(p.sov||[]).length&&!num(c.co)&&!num(c.mos)){toast('Nothing to certify yet.');return}
+ if(!bLines(p).length&&!num(c.co)&&!num(c.mos)){toast('Nothing to certify yet.');return}
  const noWhy=R.items.filter(x=>!x.why);
  if(R.net>0.005&&noWhy.length){toast('Give a reason for every amount in dispute first ('+noWhy.map(x=>x.d).join(', ')+').');const ta=dlg.querySelector('tr.disp [data-cm]');if(ta)ta.focus();return}
  if(R.net>0.005&&MB&&(!c.received||!String(c.oaddr||'').trim()||!String(c.caddr||'').trim()||!c.cdate)){const d=dlg.querySelector('#pcnnpd');if(d){d.open=true;d.scrollIntoView({block:'center'})}toast('Fill in the proper invoice date received, both addresses and the contract date for the notice.');return}
@@ -3880,28 +3931,62 @@ async function pcApprove(btn){
 const dt14=(p,c)=>pcDates(p,c).nnp;
 
 /* PDFs */
-const pcNeg=v=>v<0?'-'+money(-v):money(v),pcP=v=>(+(+num(v)).toFixed(2))+'%';
+const pcNeg=v=>v<0?'-'+money(-v):money(v),pcP=v=>(+num(v)).toFixed(1)+'%';
 const pcFoot=(p,c)=>`${p.name||''} — Progress claim No. ${c.num} · Comm. ${p.no||''}`;
 function distTable(c){const dl=c.distl||[],dx=String(c.distx||'').split('\n').map(x=>x.trim()).filter(Boolean);return dl.length||dx.length?{h:'Distribution',table:{cols:['','Name','Company','Email'],w:[0.6,2.2,2.4,3],sz:8.5,rows:[...dl.filter(d=>!d.cc),...dl.filter(d=>d.cc)].map(d=>[d.cc?'Cc':'To',d.name,d.co,d.email]).concat(dx.map(x=>['To',x,'','']))}}:null}
+const pcWords=v=>{const a=Math.round(Math.abs(num(v))*100),d=Math.floor(a/100),c=a%100;
+ const o=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],tn=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+ const h=n=>{const s=[];if(n>=100){s.push(o[Math.floor(n/100)]+' hundred');n%=100}if(n>=20){s.push(tn[Math.floor(n/10)]+(n%10?' '+o[n%10]:''));n=0}if(n)s.push(o[n]);return s.join(' ')};
+ const parts=[];let n=d;[[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([u,w])=>{if(n>=u){parts.push(h(Math.floor(n/u))+' '+w);n%=u}});if(n||!parts.length)parts.push(n?h(n):'zero');
+ const s=(num(v)<0?'minus ':'')+parts.join(' ')+' and '+String(c).padStart(2,'0')+'/100 dollars';return s.charAt(0).toUpperCase()+s.slice(1)};
+const pcCertTitle=(p,c)=>`${terms(p).cert} ${String(c.num).padStart(3,'0')} - Progress Application No. ${c.num}`;
 async function pcCertPdf(){
  claimLive();const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl),q=R.q,ct=changeTotals({...p,_id:S.pid});
- const o={eyebrow:t.cert,title:`${t.cert} No. ${c.num}`,sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:pcFoot(p,c),
-  tiles:[['Certificate No.',String(c.num)],['Period to',fdLong(c.period)||fd(c.period)||'—'],['Date certified',fdLong(c.certified||today())],['Amount payable',money(q.pay)]],
-  fields:[['Owner',p.owner],['Contractor',p.contractor],['Contract',p.form],['Invoice date',fdLong(c.invd)],['Proper invoice received',fdLong(c.received)]],blocks:[],sigs:[['LM-ESP','Consultant']]};
- if(R.net>0.005){o.notice=`The Contractor claimed ${money(R.claimedPay)} including tax. ${money(R.inc)} including tax is in dispute and is not certified${p.prov==='MB'?' – see the Owner’s Notice of Non-Payment (Form 1)':''}. The undisputed balance of ${money(q.pay)} including tax is certified for payment.`;o.noticeBold=1}
- o.blocks.push({h:'Contract price',table:{cols:['','Amount'],w:[3,1.2],rows:[['Original Contract Price',money(num(p.sum))],['Net change by executed Change Orders',money(ct.execAmt)],['Contract Price to date (excl. tax)',money(ct.revised)]]}});
- o.blocks.push({h:'Amount certified',table:{cols:['','Claimed','Certified'],w:[2.6,1.2,1.2],rows:[['Contract work completed to date',money(R.k.cw),money(q.cw)],['Change work completed to date',money(R.k.work-R.k.cw),money(q.work-q.cw)],['Materials on site',money(R.k.tot-R.k.work),money(q.tot-q.work)],['Total to date',money(R.k.tot),money(q.tot)],['Less '+t.hb.toLowerCase()+' ('+p.hb+'%)',pcNeg(-R.k.hb),pcNeg(-q.hb)],['Less amount previously certified',pcNeg(-R.k.prev),pcNeg(-q.prev)],...(q.adj?[['Less other amounts withheld','',pcNeg(-q.adj)]]:[]),['Amount due this certificate (excl. tax)',money(R.k.due),money(q.due)],['Tax ('+p.tax+'%)',money(R.k.tax),money(q.tax)],['Amount payable',money(R.k.pay),money(q.pay)]]}});
- if((p.sov||[]).length)o.blocks.push({h:'Schedule of values',table:{cols:['Line','Value','Claimed','Certified','Certified to date'],w:[3,1.2,0.8,0.8,1.3],sz:8,rows:(p.sov||[]).map(l=>{const cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]),ap=num((c.pct||{})[l.id]);return [l.d,money$(l.v),pcP(cp),pcP(ap),money(num(l.v)*Math.min(100,ap)/100)]})}});
- o.blocks.push({h:'Certification',text:`The amount payable above is certified on the basis of the Consultant’s review of the Contractor’s application for payment and the Consultant’s knowledge, information and belief, in accordance with the Contract Documents.${c.sd?' Statutory declaration received.':''}`,sz:9});
+ const cdAppr=ct.cds.filter(i=>i.status==='Approved').reduce((a,i)=>a+num(i.amount),0),rev=num(p.sum)+ct.extraAmt+cdAppr,ret=q.hb-q.hr,net=q.tot-ret-q.adj;
+ const hbl=t.hb,firm='LM-ESP',pfrom=c.pfrom||(c.period?c.period.slice(0,8)+'01':'');
+ /* page 1 follows the Part3 certificate layout, drawn in the platform's document style */
+ const draw=async({doc,M,W,BLUE,INK,GREY,LINE,y,txt,wrap})=>{
+  const font=(sz,st,col)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
+  font(9,'bold',INK);doc.text(txt(String(p.name||'').toUpperCase()),M,y+9,{maxWidth:W-2*M-150});font(9,'normal',GREY);if(p.no)doc.text(txt('Project No. '+p.no),W-M,y+9,{align:'right'});y+=18;
+  doc.setFillColor(...BLUE);doc.rect(M,y,W-2*M,20,'F');font(10,'bold',[255,255,255]);doc.text(txt(pcCertTitle(p,c)),M+8,y+13.5);y+=34;
+  const cell=(l,v,x,lw,vw,yy)=>{font(8.5,'bold',INK);doc.text(txt(l),x,yy+8);const L=String(v||'—').split('\n').flatMap(s=>wrap(s,vw,9,'normal'));font(9,'normal',INK);L.forEach((s,i)=>doc.text(s,x+lw,yy+8+i*11.5));return Math.max(1,L.length)*11.5};
+  const xl=M,xr=M+262,lwl=72,lwr=118,vwl=xr-xl-lwl-10,vwr=W-M-xr-lwr;
+  const rows=[[['Date:',fd(c.certified||today())],['Date Invoice Received:',fd(c.received)]],[['Period:',`${pfrom?fd(pfrom):'—'} - ${fd(c.period)}`],['Tax #:',c.taxno]],[['Owner:',[p.owner,c.oaddr||p.ownerAddr].filter(Boolean).join('\n')],['Invoice No.:',c.invno]],[['Contractor:',[p.contractor,c.caddr||p.conAddr].filter(Boolean).join('\n')],null]];
+  rows.forEach(([a,b])=>{const h1=cell(a[0],a[1],xl,lwl,vwl,y),h2=b?cell(b[0],b[1],xr,lwr,vwr,y):0;y+=Math.max(h1,h2)+9});
+  y+=4;font(9,'normal',INK);doc.text(txt(`This is to notify that ${p.contractor||'the Contractor'} is entitled to:`),M,y+8);y+=16;
+  wrap(pcWords(q.pay),W-2*M,13.5,'bold').forEach(s=>{font(13.5,'bold',INK);doc.text(s,M,y+12);y+=17});y+=10;
+  const x0=M+64,x1=W-M-24,row=(l,v,b)=>{if(b){doc.setDrawColor(...INK);doc.setLineWidth(0.7);doc.line(x0,y+1,x1,y+1);y+=4}font(9,b?'bold':'normal',b?INK:[60,62,65]);doc.text(txt(l),x0,y+10);doc.text(txt(v),x1,y+10,{align:'right'});y+=15};
+  row('Original Contract Value',money(num(p.sum)));row('Approved Change Orders',money(ct.extraAmt));row('Approved Change Directives',money(cdAppr));
+  row('Revised Contract Value',money(rev),1);row('Total Value of Work Performed to Date',money(q.tot));
+  row('Total '+hbl,money(q.hb),1);row(hbl+' Released to Date',money(q.hr));row(hbl+' Retained',money(ret));
+  row('Total Value of Work Performed to Date Minus '+hbl+' Retained',money(q.tot-ret),1);
+  if(q.adj)row('Less Other Amounts Withheld (in dispute)',pcNeg(-q.adj));
+  row('Net Certified',money(net),1);row('Amount Previously Certified',money(q.prev));row('Amount Due this Certificate',money(q.due));row('Tax Due This Certificate ('+p.tax+'%)',money(q.tax));
+  row('Current Payment Due (incl. tax)',money(q.pay),1);
+  if(R.net>0.005){y+=8;const L=wrap(`The Contractor claimed ${money(R.claimedPay)} including tax. ${money(R.inc)} including tax is in dispute and is not certified${p.prov==='MB'?' – see the Owner’s Notice of Non-Payment (Form 1)':''}. Details are on the following pages.`,W-2*M-24,8.5,'bold'),h=L.length*11+12;doc.setFillColor(244,246,250);doc.rect(M,y,W-2*M,h,'F');doc.setFillColor(...BLUE);doc.rect(M,y,2.5,h,'F');font(8.5,'bold',INK);L.forEach((s,i)=>doc.text(s,M+12,y+11+i*11));y+=h}
+  y+=26;font(11,'bold',INK);doc.text('Certified By:',M+6,y+10);
+  const sx=M+150,sw=150,dx=sx+sw+22;doc.setDrawColor(...INK);doc.setLineWidth(0.6);doc.line(sx,y+24,sx+sw,y+24);doc.line(dx,y+24,W-M,y+24);
+  font(8.5,'normal',INK);if(c.status==='Certified'||c.certified)doc.text(txt(fd(c.certified||today())),dx,y+19);
+  font(8.5,'italic',GREY);[c.certby||'',c.certcred||'','On behalf of '+firm].filter(Boolean).forEach((s,i)=>doc.text(txt(s),sx,y+34+i*10.5));doc.text('Date',dx,y+34);y+=72;
+  wrap(`This is to certify that the value of work performed and materials delivered to the above noted project, up to ${fd(c.period)} (last day under the payment period), less ${hbl.toLowerCase()} retained and deficiencies to be corrected is ${money(q.pay)}, inclusive of applicable taxes.`,W-2*M,8.5,'normal').forEach(s=>{font(8.5,'normal',INK);doc.text(s,M,y+9);y+=11.5});
+  return y};
+ const o={draw,foot:pcFoot(p,c),blocks:[]};
+ if(R.net>0.005){const L=pcComments(p,c,R).find(b=>b.list);o.blocks.push({h:'Amount in dispute',text:`${money(R.inc)} including tax (${money(R.net)} plus ${money(R.tax)} tax) is not certified${p.prov==='MB'?' and is set out in the Owner’s Notice of Non-Payment':''}.`,sz:9.5});if(L)o.blocks.push({list:L.list})}
+ o.blocks.push({h:'Claimed and certified',table:{cols:['','Claimed','Certified'],w:[2.6,1.2,1.2],rows:[['Contract work completed to date',money(R.k.cw),money(q.cw)],['Change work completed to date',money(R.k.work-R.k.cw),money(q.work-q.cw)],['Materials on site',money(R.k.tot-R.k.work),money(q.tot-q.work)],['Total to date',money(R.k.tot),money(q.tot)],['Less '+hbl.toLowerCase()+' retained ('+p.hb+'%)',pcNeg(-(R.k.hb-R.k.hr)),pcNeg(-ret)],['Less amount previously certified',pcNeg(-R.k.prev),pcNeg(-q.prev)],...(q.adj?[['Less other amounts withheld','',pcNeg(-q.adj)]]:[]),['Amount due this certificate (excl. tax)',money(R.k.due),money(q.due)],['Tax ('+p.tax+'%)',money(R.k.tax),money(q.tax)],['Amount payable',money(R.k.pay),money(q.pay)]]}});
+ const prev=cl.filter(x=>x.num<c.num&&x.status==='Certified').sort((a,b)=>b.num-a.num)[0];
+ const BL=bLines(p);if(BL.length){let tv=0,tp=0,tt=0,tcv=0;const rows=[];BL.forEach((l,ix)=>{if(l.k==='extra'&&(ix===0||BL[ix-1].k!=='extra'))rows.push(['Change orders – contract extras','','','','','','','','']);rows.push((()=>{const v=num(l.v),pp=Math.min(100,num((prev?.pct||{})[l.id])),cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]),ap=Math.min(100,num((c.pct||{})[l.id])),td=v*ap/100,pv=v*pp/100;tv+=v;tp+=pv;tt+=td;const cv=v*Math.min(100,cp)/100;tcv+=cv;return [blD(l,0),money$(l.v),pcP(pp),money(pv),pcP(cp),money(cv),pcP(ap),money(td),money(td-pv)]})())});
+  rows.push(['Total',money(tv),'',money(tp),'',money(tcv),'',money(tt),money(tt-tp)]);
+  o.blocks.push({h:'Schedule of values',table:{cols:['Line','Value','Prev. cert. %','Prev. cert. $','Claimed %','Claimed $','Certified %','Certified $','This period'],w:[1.7,1.15,0.7,1.15,0.7,1.15,0.7,1.15,1.15],sz:6.6,rows}})}
+ o.blocks.push({h:'Certification',text:`The amount payable is certified on the basis of the Consultant’s review of the Contractor’s application for payment and the Consultant’s knowledge, information and belief, in accordance with the Contract Documents.${c.sd?' Statutory declaration (CCDC 9A) received.':''}${c.wcb?' WCB clearance received.':''}`,sz:9});
  const dtb=distTable(c);if(dtb)o.blocks.push(dtb);
- await save(`${p.no||'Project'} ${t.cert} No. ${c.num}.pdf`,pdfBlob(await docPdf(o)));
+ await save(`${p.no||'Project'} ${pcCertTitle(p,c)}.pdf`,pdfBlob(await docPdf(o)));
 }
 async function pcCmPdf(){
  claimLive();const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl);
  const o={eyebrow:'Progress claim review',title:`Progress Claim No. ${c.num} – Review Comments`,sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:pcFoot(p,c),
   tiles:[['Claimed (incl. tax)',money(R.claimedPay)],['Certified (incl. tax)',money(R.certPay)],['In dispute (incl. tax)',R.net>0.005?money(R.inc):'—']],
   fields:[['Owner',p.owner],['Contractor',p.contractor],['Period to',fdLong(c.period)],['Invoice date',fdLong(c.invd)],['Proper invoice received',fdLong(c.received)],['Reviewed',fdLong(today())]],blocks:[],sigs:[['LM-ESP','Consultant']]};
- const rows=[];(p.sov||[]).forEach(l=>{const cm=String((c.cm||{})[l.id]||'').trim(),it=R.items.find(x=>x.k==='line'&&x.id===l.id);if(it||cm){const cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]);rows.push([l.d,pcP(cp),pcP((c.pct||{})[l.id]),it?money(it.amt):'',cm])}});
+ const rows=[];bLines(p).forEach(l=>{const cm=String((c.cm||{})[l.id]||'').trim(),it=R.items.find(x=>x.k==='line'&&x.id===l.id);if(it||cm){const cp=hasV((c.cpct||{})[l.id])?num(c.cpct[l.id]):num((c.pct||{})[l.id]);rows.push([l.d,pcP(cp),pcP((c.pct||{})[l.id]),it?money(it.amt):'',cm])}});
  R.items.filter(x=>x.k==='co'||x.k==='mos').forEach(x=>rows.push([x.d,money(x.cv),money(x.av),money(x.amt),x.why]));
  if(!R.items.some(x=>x.k==='co')&&String(c.cmco||'').trim())rows.push(['Change work','','','',c.cmco.trim()]);
  if(!R.items.some(x=>x.k==='mos')&&String(c.cmmos||'').trim())rows.push(['Materials on site','','','',c.cmmos.trim()]);
@@ -3952,83 +4037,107 @@ async function pcNnpPdf(){
 const pcNum=s=>{const t=String(s??'').trim();if(!t)return null;if(typeof s==='number')return s;const m=t.replace(/\s/g,'').match(/^(\()?-?\$?(-)?([\d,]*\.?\d+)(\))?(%)?$/);if(!m)return null;let v=parseFloat(m[3].replace(/,/g,''));if(!isFinite(v))return null;if(m[1]&&m[4]||m[2]||t.replace(/\s/g,'').startsWith('-'))v=-v;return v};
 const PCK=[['pct',h=>/%|percent|pct/.test(h)&&!/previous|prior|last/.test(h)],['prevpct',h=>/%|percent/.test(h)],['prev',h=>/previous|prior|last (claim|period|application)|from previous/.test(h)],['cur',h=>/this (period|claim|application|month|draw|invoice)|current/.test(h)],['bal',h=>/balance|remaining|to (finish|complete)|left/.test(h)],['hb',h=>/holdback|retain|retention/.test(h)],['td',h=>/to date|completed|total (claimed|billed|earned|work)|cumulative|work (done|complete)/.test(h)],['sv',h=>/scheduled|schedule of values|contract (value|amount|sum)|^value$|^amount$|budget|original|revised|sov|^total value|line value/.test(h)],['item',h=>/^(item|no\.?|#|line|ref|code|cost code)( no\.?| #)?$/.test(h)],['d',h=>/description|work item|scope|trade|item description|^item$|division|section/.test(h)]];
 function pcMapHead(cells){const m={};cells.forEach((h0,i)=>{const h=String(h0||'').toLowerCase().replace(/\s+/g,' ').trim();if(!h)return;for(const [k,f] of PCK){if(f(h)){if(m[k]==null)m[k]=i;return}}});return m}
-const pcSkip=d=>/^(sub-?\s*total|total|grand total|contract total|net|less|amount (due|payable)|gst|pst|hst|tax|holdback|retainage|previous(ly)? (certified|paid|billed)|payable|balance)/i.test(d);
+const pcSkip=d=>/^(\(?[a-z0-9]{1,3}[.)]\s+)?(sub-?\s*total|total|grand total|contract total|net|less|amount (due|payable)|gst|pst|hst|tax|holdback|retainage|retention|previous(ly)? (certified|paid|billed|applications?|claims?)|payable|balance|original contract|contract sum|revised contract|adjusted contract|net change|current (payment|amount)|payment due|work completed|completed (and|&) stored|earned less|value of work|page\s+\d|(progress )?claim no|application no|invoice no|period (to|ending))/i.test(d);
 const pcKind=d=>/change order|^c\.?\s?o\.?\s*[-#]?\s*\d|^co[-\s]?\d|change (notice|directive)|^pcn|^cd[-\s]?\d|approved changes|extras/i.test(d)?'co':/materials?\s+(on site|stored|presently stored)|stored materials/i.test(d)?'mos':'line';
-function pcRowsFromGrid(grid){
- /* grid: array of rows (arrays of cell text/number). Find the header and read the lines. */
- let best=null;for(let i=0;i<Math.min(grid.length,80);i++){const a=grid[i]||[],b=grid[i+1]||[];const merged=a.map((x,j)=>[x,b[j]].filter(v=>v!==''&&v!=null&&typeof v!=='number').join(' '));
-  for(const [cells,span] of [[a.map(x=>typeof x==='number'?'':x),1],[merged,2]]){const m=pcMapHead(cells),sc=(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0)+(m.prev!=null?.5:0)+(m.cur!=null?.5:0);if(sc>=3&&(!best||sc>best.sc))best={i,span,m,sc}}}
- if(!best)return [];
- const m=best.m,out=[];
- for(let r=best.i+best.span;r<grid.length;r++){const row=grid[r]||[];const get=k=>m[k]==null?null:row[m[k]];
-  let d=String(get('d')??'').trim();if(!d){const tx=row.filter((x,j)=>typeof x==='string'&&x.trim()&&pcNum(x)==null&&j!==m.item);d=tx.join(' ').trim()}
-  if(!d||pcSkip(d))continue;
-  const sv=pcNum(get('sv')),td=pcNum(get('td')),pct=pcNum(get('pct')),prev=pcNum(get('prev')),cur=pcNum(get('cur'));
-  if(sv==null&&td==null&&pct==null)continue;
-  const item=m.item!=null?String(row[m.item]??'').trim():'';
-  out.push({item,d,sv:sv??0,td,pct,prev,cur,kind:pcKind(d)});
- }
- return out;
+const pcHeadScore=m=>(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0)+(m.prev!=null?.5:0)+(m.cur!=null?.5:0);
+const pcIsHead=(m,sc)=>sc>=3&&(m.d!=null||m.item!=null)&&(m.sv!=null||m.td!=null);
+function pcRowsFromGrid(grid,carry){
+ /* grid: rows of cells. A claim can hold several tables (cover summary, schedule of values pages, a header repeated on every
+    printed page). Find every header row (1–3 rows deep) and read the lines under each one. carry = the column map of the
+    previous sheet/page, used when this one has no header of its own (continuation pages). */
+ const segs=[];
+ for(let i=0;i<grid.length;i++){let best=null;
+  for(let span=1;span<=3;span++){if(i+span>grid.length)break;const rs=grid.slice(i,i+span);if(rs.some(r=>(r||[]).filter(v=>v!==''&&v!=null&&typeof v!=='number'&&pcNum(v)==null).length<2))break;const w=Math.max(...rs.map(r=>(r||[]).length));
+   const cells=[...Array(w)].map((_,j)=>rs.map(r=>(r||[])[j]).filter(v=>v!==''&&v!=null&&typeof v!=='number'&&pcNum(v)==null).join(' '));
+   const m=pcMapHead(cells),sc=pcHeadScore(m);if(pcIsHead(m,sc)&&(!best||sc>best.sc))best={i,span,m,sc,sig:cells.join('|').toLowerCase().replace(/\s+/g,' ')}}
+  if(best){segs.push(best);i+=best.span-1}}
+ if(!segs.length&&carry)segs.push({i:0,span:0,m:carry.m,sig:carry.sig});
+ const parts=[];
+ segs.forEach((sg,si)=>{const end=si+1<segs.length?segs[si+1].i:grid.length,m=sg.m,out=[];
+  for(let r=sg.i+sg.span;r<end;r++){const row=grid[r]||[];const get=k=>m[k]==null?null:row[m[k]];
+   let d=String(get('d')??'').trim();if(!d||pcNum(d)!=null){const tx=row.filter((x,j)=>typeof x==='string'&&x.trim()&&pcNum(x)==null&&j!==m.item);d=tx.join(' ').trim()}
+   if(!d||pcSkip(d)||/^(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|[a-z]{3,9}\.? \d{1,2},? \d{4})$/i.test(d))continue;
+   const sv=pcNum(get('sv')),td=pcNum(get('td')),pct=pcNum(get('pct')),prev=pcNum(get('prev')),cur=pcNum(get('cur'));
+   if(sv==null&&td==null&&pct==null)continue;
+   const item=m.item!=null?String(row[m.item]??'').trim():'';
+   out.push({item,d,sv:sv??0,td,pct,prev,cur,kind:pcKind(d)});
+  }
+  parts.push({sig:sg.sig,m,rows:out})});
+ return parts;
+}
+function pcMerge(parts){
+ /* join parts that share a header (one table over several pages/sheets), then drop a summary table whose total
+    matches a bigger table (e.g. a cover page or division summary repeating the schedule of values). */
+ const g=[];parts.forEach(p=>{const last=g[g.length-1];if(last&&(last.sig===p.sig||!p.rows.length))last.rows.push(...p.rows);else if(p.rows.length)g.push({sig:p.sig,rows:[...p.rows]})});
+ g.forEach(x=>x.sum=x.rows.reduce((a,r)=>a+num(r.sv),0));
+ const big=[...g].sort((a,b)=>b.rows.length-a.rows.length)[0];if(!big)return [];
+ return g.filter(x=>x===big||!(x.rows.length<big.rows.length&&big.sum&&Math.abs(x.sum-big.sum)<=Math.max(1,big.sum*0.01))).flatMap(x=>x.rows);
 }
 async function pcGridPdf(bytes){
- const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,grids=[],text=[];let cols=null;
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,parts=[],text=[];let carry=null;
  for(let pn=1;pn<=pdf.numPages;pn++){
   const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
   its.sort((a,b)=>b.y-a.y||a.x-b.x);const lines=[];
   its.forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2.5,t.h*0.4));if(l)l.it.push(t);else lines.push({y:t.y,it:[t]})});
-  lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1],gap=c?t.x-(c.x+c.w):99;const numy=s=>pcNum(s)!=null;if(c&&gap<Math.max(4,t.h*0.6)&&!(numy(c.s)&&numy(t.s))){c.s+=(gap>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells;text.push(cells.map(c=>c.s).join(' '))});
-  /* header: the line (with its neighbours) that names the most columns */
-  let hi=-1,hs=0;lines.forEach((l,i)=>{const near=lines.filter(o=>o!==l&&Math.abs(o.y-l.y)<26);const cells=[...l.cells,...near.flatMap(o=>o.cells)];const m=pcMapHead(cells.map(c=>c.s)),sc=(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0);if(sc>hs){hs=sc;hi=i}});
-  if(hi>=0&&hs>=3){const l=lines[hi],near=lines.filter(o=>Math.abs(o.y-l.y)<26);const hc=[];
-   near.flatMap(o=>o.cells).sort((a,b)=>a.x-b.x).forEach(c=>{const cx=c.x+c.w/2;const g=hc.find(h=>cx>=h.x0-4&&cx<=h.x1+4||(c.x>=h.x0-4&&c.x<=h.x1+4));if(g){g.parts.push(c);g.x0=Math.min(g.x0,c.x);g.x1=Math.max(g.x1,c.x+c.w)}else hc.push({x0:c.x,x1:c.x+c.w,parts:[c]})});
-   hc.forEach(h=>{h.s=h.parts.sort((a,b)=>b.y-a.y).map(p=>p.s).join(' ');h.cx=(h.x0+h.x1)/2});cols={hc,y:Math.min(...near.map(o=>o.y))}}
+  lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1],gap=c?t.x-(c.x+c.w):99;const numy=s=>pcNum(s)!=null;if(c&&gap<Math.max(4,t.h*0.6)&&!(numy(c.s)&&numy(t.s))){c.s+=(gap>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells;l.txt=!cells.some(c=>pcNum(c.s)!=null&&!/^[a-z]$/i.test(c.s));text.push(cells.map(c=>c.s).join(' '))});
+  /* header: a text-only line, with the text-only lines just below it, that names the most columns */
+  let best=null;lines.forEach((l,i)=>{if(!l.txt)return;const near=lines.filter(o=>o.txt&&o.y<=l.y+0.5&&l.y-o.y<40);const m=pcMapHead(near.flatMap(o=>o.cells).map(c=>c.s)),sc=pcHeadScore(m);if(pcIsHead(m,sc)&&(!best||sc>best.sc))best={i,sc,near}});
+  let cols=carry&&carry.cols,body=lines;
+  if(best){const hc=[];
+   best.near.flatMap(o=>o.cells).sort((a,b)=>a.x-b.x).forEach(c=>{const cx=c.x+c.w/2;const g=hc.find(h=>cx>=h.x0-4&&cx<=h.x1+4||(c.x>=h.x0-4&&c.x<=h.x1+4));if(g){g.parts.push(c);g.x0=Math.min(g.x0,c.x);g.x1=Math.max(g.x1,c.x+c.w)}else hc.push({x0:c.x,x1:c.x+c.w,parts:[c]})});
+   hc.forEach(h=>{h.s=h.parts.sort((a,b)=>b.y-a.y).map(p=>p.s).join(' ');h.cx=(h.x0+h.x1)/2});cols=hc;const y0=Math.min(...best.near.map(o=>o.y));body=lines.filter(l=>l.y<y0-1)}
   if(!cols)continue;
-  const hdr=cols.hc.map(h=>h.s),rows=[hdr];
-  const below=lines.filter(l=>hi<0||l.y<cols.y-1);
-  below.forEach(l=>{const row=hdr.map(()=>'');l.cells.forEach(c=>{const isN=pcNum(c.s)!=null;const ref=isN?c.x+c.w:c.x;let k=0,bd=1e9;cols.hc.forEach((h,i)=>{const d=isN?Math.min(Math.abs(ref-h.x1),Math.abs(c.x+c.w/2-h.cx)):(c.x>=h.x0-6&&c.x<=h.x1+6?0:Math.abs(c.x-h.x0));if(d<bd){bd=d;k=i}});row[k]=row[k]?row[k]+' '+c.s:c.s});rows.push(row)});
-  grids.push(rows);
+  const hdr=cols.map(h=>h.s),grid=[hdr];
+  body.forEach(l=>{const row=hdr.map(()=>'');l.cells.forEach(c=>{const isN=pcNum(c.s)!=null;const ref=isN?c.x+c.w:c.x;let k=0,bd=1e9;cols.forEach((h,i)=>{const d=isN?Math.min(Math.abs(ref-h.x1),Math.abs(c.x+c.w/2-h.cx)):(c.x>=h.x0-6&&c.x<=h.x1+6?0:Math.abs(c.x-h.x0));if(d<bd){bd=d;k=i}});row[k]=row[k]?row[k]+' '+c.s:c.s});grid.push(row)});
+  const ps=pcRowsFromGrid(grid);
+  /* a page without its own header (continuation, or back-up such as time sheets after the claim): keep only rows that read like schedule lines */
+  if(!best)ps.forEach(x=>{x.rows=x.rows.filter(r=>/[a-z]{3}/i.test(r.d)&&(r.pct!=null||r.td==null||!r.sv||r.td<=r.sv*1.05+1))});
+  parts.push(...ps);
+  if(ps.length){const lp=ps[ps.length-1];carry={cols,m:lp.m,sig:lp.sig}}
  }
- return {grids,text:text.join('\n')};
+ return {rows:pcMerge(parts),text:text.join('\n')};
 }
 function pcMeta(text){
  const t=String(text||''),mo='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?',dt=`(\\d{4}-\\d{2}-\\d{2}|${mo}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}\\s+${mo}\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})`;
  const pd=s=>{if(!s)return '';if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m){const a=+m[1],b=+m[2];if(a>12)return `${m[3]}-${String(b).padStart(2,'0')}-${String(a).padStart(2,'0')}`;if(b>12)return `${m[3]}-${String(a).padStart(2,'0')}-${String(b).padStart(2,'0')}`;return ''}const d=new Date(s.replace(/(\d)(st|nd|rd|th)/,'$1').replace(/\./g,''));return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const f=re=>{const m=t.match(new RegExp(re,'i'));return m?m[m.length-1]:''};
- return {num:parseInt(f('(?:progress claim|claim|application|invoice|draw|billing)\\s*(?:no\\.?|number|#)\\s*[:#]?\\s*(\\d{1,4})'))||0,
-  period:pd(f(`period\\s*(?:to|ending|end|from[^\\n]*?to)\\s*:?\\s*${dt}`)),invd:pd(f(`(?:invoice|application|claim)\\s*date\\s*:?\\s*${dt}`))};
+ return {num:parseInt(f('(?:progress claim|claim|application|draw|billing)\\s*(?:no\\.?|number|#)\\s*[:#]?\\s*(\\d{1,4})(?![\\d,])'))||0,
+  period:pd(f(`period\\s*(?:to|ending|end|from[^\\n]*?to)\\s*:?\\s*${dt}`)),invd:pd(f(`(?:invoice|application|claim)\\s*date\\s*:?\\s*${dt}`)),
+  invno:f('invoice\\s*(?:#|no\\.?|number)\\s*[:#]?\\s*([A-Z0-9][A-Z0-9-]{1,19})'),taxno:f('(?:g\\.?s\\.?t\\.?|h\\.?s\\.?t\\.?|business|tax)\\s*(?:#|no\\.?|number|reg(?:istration)?\\.?(?:\\s*no\\.?)?)\\s*[:#]?\\s*(\\d{9}(?:\\s?RT\\s?\\d{4})?)')};
 }
 const pcToks=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w.length>1&&!['and','the','of','to','for','in','incl','including','div','division','work','works'].includes(w));
 function pcMatch(rows,sov){
  const used=new Set();
- rows.forEach(r=>{if(r.kind!=='line'){r.to='__'+r.kind;return}
+ rows.forEach(r=>{const xs=sov.filter(l=>l.k&&l.k!=='line');if(r.kind==='mos'||(r.kind==='co'&&!xs.length)){r.to='__'+r.kind;return}
   const a=new Set(pcToks(r.d));let best=null,bs=0;
-  sov.forEach(l=>{if(used.has(l.id))return;const b=new Set(pcToks(l.d));const inter=[...a].filter(x=>b.has(x)).length,uni=new Set([...a,...b]).size||1;let s=inter/uni;if(Math.abs(num(l.v)-num(r.sv))<0.5&&num(r.sv))s+=0.6;if(String(l.d).trim().toLowerCase()===String(r.d).trim().toLowerCase())s+=1;if(s>bs){bs=s;best=l}});
+  (r.kind==='co'?xs:sov).forEach(l=>{if(used.has(l.id))return;const b=new Set(pcToks(l.d));const inter=[...a].filter(x=>b.has(x)).length,uni=new Set([...a,...b]).size||1;let s=inter/uni;if(Math.abs(num(l.v)-num(r.sv))<0.5&&num(r.sv))s+=0.6;if(String(l.d).trim().toLowerCase()===String(r.d).trim().toLowerCase())s+=1;if(s>bs){bs=s;best=l}});
   if(best&&bs>=0.34){r.to=best.id;used.add(best.id)}else{r.to='__new';r.unm=1}});
- const lines=rows.filter(r=>r.kind==='line');
- if(sov.length&&lines.length===sov.length&&lines.some(r=>r.unm)){lines.forEach((r,i)=>{if(r.unm&&!used.has(sov[i].id)){r.to=sov[i].id;r.unm=0;used.add(sov[i].id)}})}
+ const lines=rows.filter(r=>r.kind==='line');rows.forEach(r=>{if(r.kind==='co'&&r.to==='__new'){r.to='__co';r.unm=0}});
+ const sl=sov.filter(l=>!l.k||l.k==='line');if(sl.length&&lines.length===sl.length&&lines.some(r=>r.unm)){lines.forEach((r,i)=>{if(r.unm&&!used.has(sl[i].id)){r.to=sl[i].id;r.unm=0;used.add(sl[i].id)}})}
  return rows;
 }
 const pcPct=r=>{const sv=num(r.sv);if(r.td!=null&&sv)return Math.round(r.td/sv*100000000)/1000000;if(r.pct!=null)return Math.abs(r.pct)<=1.0001&&r.pct%1!==0?Math.round(r.pct*100000000)/1000000:r.pct;if(sv&&(r.prev!=null||r.cur!=null))return Math.round((num(r.prev)+num(r.cur))/sv*100000000)/1000000;return null};
 const pcVal=r=>r.td!=null?r.td:r.pct!=null&&num(r.sv)?num(r.sv)*pcPct(r)/100:num(r.prev)+num(r.cur);
 async function pcRead(file){
  const ext=(file.name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer();let rows=[],text='';
- if(ext==='pdf'){const g=await pcGridPdf(new Uint8Array(buf));text=g.text;g.grids.forEach(gr=>rows.push(...pcRowsFromGrid(gr)))}
- else{const X=await loadXlsx(),wb=X.read(buf,{type:'array',cellDates:true});
-  for(const n of wb.SheetNames){const ws=wb.Sheets[n],grid=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});text+=grid.slice(0,25).map(r=>r.map(x=>x instanceof Date?x.toISOString().slice(0,10):x).join(' ')).join('\n')+'\n';const rr=pcRowsFromGrid(grid);if(rr.length>rows.length)rows=rr}}
+ if(ext==='pdf'){const g=await pcGridPdf(new Uint8Array(buf));text=g.text;rows=g.rows}
+ else{const X=await loadXlsx(),wb=X.read(buf,{type:'array',cellDates:true}),parts=[];
+  for(const n of wb.SheetNames){const ws=wb.Sheets[n],grid=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});text+=grid.slice(0,25).map(r=>r.map(x=>x instanceof Date?x.toISOString().slice(0,10):x).join(' ')).join('\n')+'\n';parts.push(...pcRowsFromGrid(grid))}
+  rows=pcMerge(parts)}
  /* drop repeated lines from page breaks (same description and value) */
- const seen=new Set();rows=rows.filter(r=>{const k=r.d.toLowerCase()+'|'+num(r.sv)+'|'+r.td;if(seen.has(k))return false;seen.add(k);return true});
+ const seen=new Set();rows=rows.filter(r=>{const k=r.item+'|'+r.d.toLowerCase()+'|'+num(r.sv)+'|'+r.td;if(seen.has(k))return false;seen.add(k);return true});
  return {rows,meta:pcMeta(text)};
 }
 async function pcImportFile(file){
  claimLive();const p=P(),back=D;toast('Reading '+file.name+'…');
  let res;try{res=await pcRead(file)}catch(e){console.error(e);toast('That file could not be read. Try the Excel version of the claim.');return}
  if(!res.rows.length){toast('No schedule-of-values lines were found in '+file.name+'. Check it has columns for description and scheduled value.');return}
- pcMatch(res.rows,p.sov||[]);
+ pcMatch(res.rows,bLines(p));
  D={kind:'pci',back,pci:{file:file.name,rows:res.rows,meta:res.meta,mkSov:!(p.sov||[]).length}};drawPci();
 }
 function drawPci(){
- const p=P(),I=D.pci,sov=p.sov||[],c=D.back.data;
- const opts=r=>[['','Skip this line'],...sov.map(l=>[l.id,l.d+' ('+money$(l.v)+')']),['__new','Add as a new schedule line'],['__co','Change work'],['__mos','Materials on site']].map(([v,l])=>`<option value="${esc(v)}"${r.to===v?' selected':''}>${esc(l)}</option>`).join('');
+ const p=P(),I=D.pci,sov=bLines(p),c=D.back.data;
+ const opts=r=>[['','Skip this line'],...sov.map(l=>[l.id,blD(l,1)+' ('+money$(l.v)+')']),['__new','Add as a new schedule line'],['__co','Change work'],['__mos','Materials on site']].map(([v,l])=>`<option value="${esc(v)}"${r.to===v?' selected':''}>${esc(l)}</option>`).join('');
  const tot=I.rows.reduce((a,r)=>a+num(r.sv),0),M=I.meta;
  openDlg(`<div class="dh"><h3>Import progress claim</h3><span class="sub">${esc(I.file)}</span></div><div class="db">
  <p class="sub">${I.rows.length} lines found, scheduled value ${money(tot)}${num(p.sum)?` (contract sum ${money(num(p.sum))})`:''}. Check where each line goes, then fill in the claim. Claimed % is set from the contractor’s value to date; certified % starts the same so you only change what you don’t accept.</p>
@@ -4047,9 +4156,9 @@ async function pcApply(){
  if(changed){if((p.sov||[]).length&&!await ask(`Add ${sov.length-(p.sov||[]).length} new line(s) to the schedule of values?`,'Add lines'))return;
   try{await db.doc('projects/'+S.pid).update({sov});S.projects[S.pid]={...P(),sov}}catch(e){toast('The schedule of values could not be saved.');return}}
  c.cpct=c.cpct||{};c.pct=c.pct||{};let co=0,mos=0,hasCo=false,hasMos=false,n=0;
- I.rows.forEach(r=>{if(!r.to)return;if(r.to==='__co'){co+=pcVal(r);hasCo=true;return}if(r.to==='__mos'){mos+=pcVal(r);hasMos=true;return}const l=sov.find(x=>x.id===r.to);if(!l)return;const pc=num(l.v)?Math.round(pcVal(r)/num(l.v)*100000000)/1000000:pcPct(r);if(pc==null)return;c.cpct[l.id]=pc;c.pct[l.id]=pc;n++});
+ const BLx=bLines({...p,sov});I.rows.forEach(r=>{if(!r.to)return;if(r.to==='__co'){co+=pcVal(r);hasCo=true;return}if(r.to==='__mos'){mos+=pcVal(r);hasMos=true;return}const l=BLx.find(x=>x.id===r.to);if(!l)return;const pc=num(l.v)?Math.round(pcVal(r)/num(l.v)*100000000)/1000000:pcPct(r);if(pc==null)return;c.cpct[l.id]=pc;c.pct[l.id]=pc;n++});
  if(hasCo){c.cco=Math.round(co*100)/100;c.co=c.cco}if(hasMos){c.cmos=Math.round(mos*100)/100;c.mos=c.cmos}
- const M=I.meta;if(M.period&&!c.period)c.period=M.period;if(M.invd&&!c.invd)c.invd=M.invd;
+ const M=I.meta;if(M.period&&!c.period)c.period=M.period;if(M.invd&&!c.invd)c.invd=M.invd;if(M.invno&&!c.invno)c.invno=M.invno;if(M.taxno&&!c.taxno)c.taxno=M.taxno;
  c.src={file:I.file,at:new Date().toISOString()};if(c.status==='Received')c.status='Under review';
  D=back;drawClaim();toast(`${n} line${n===1?'':'s'} filled in${hasCo?', change work':''}${hasMos?', materials on site':''}. Review each line, then save.`);
 }
@@ -4059,7 +4168,7 @@ document.addEventListener('change',e=>{const f=e.target.closest('[data-pcfile]')
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b||!D)return;const x=b.dataset.x;
  if(D.kind==='pci'){if(x==='pcib'){D=D.back;drawClaim()}else if(x==='pcia'){b.disabled=true;try{await pcApply()}finally{b.disabled=false}}return}
  if(D.kind!=='claim')return;
- if(x==='pcacc'){dlg.querySelectorAll('[data-cpct]').forEach(i=>{const t=dlg.querySelector(`[data-pct="${CSS.escape(i.dataset.cpct)}"]`);if(t&&i.value!=='')t.value=i.value});const k=dlg.querySelector('#f_cco'),c=dlg.querySelector('#f_co'),km=dlg.querySelector('#f_cmos'),m=dlg.querySelector('#f_mos');if(k&&c&&k.value!=='')c.value=k.value;if(km&&m&&km.value!=='')m.value=km.value;claimLive();return}
+ if(x==='pcacc'){dlg.querySelectorAll('[data-cpct]').forEach(i=>{const t=dlg.querySelector(`[data-pct="${CSS.escape(i.dataset.cpct)}"]`);if(t&&i.value!==''){t.value=i.value;t.dataset.x=i.dataset.x||i.value;const tr=i.closest('tr'),a=tr&&tr.querySelector('[data-cpd]'),b=tr&&tr.querySelector('[data-apd]');if(a&&b)b.value=a.value}});const k=dlg.querySelector('#f_cco'),c=dlg.querySelector('#f_co'),km=dlg.querySelector('#f_cmos'),m=dlg.querySelector('#f_mos');if(k&&c&&k.value!=='')c.value=k.value;if(km&&m&&km.value!=='')m.value=km.value;claimLive();return}
  if(x==='pccert'){b.disabled=true;try{await pcCertPdf()}catch(err){console.error(err);toast('The certificate could not be made.')}b.disabled=false;return}
  if(x==='pccmpdf'){b.disabled=true;try{await pcCmPdf()}catch(err){console.error(err);toast('The PDF could not be made.')}b.disabled=false;return}
  if(x==='pcnnp'){b.disabled=true;try{await pcNnpPdf()}catch(err){console.error(err);toast('The notice could not be made.')}b.disabled=false;return}
@@ -4344,6 +4453,12 @@ document.addEventListener('change',async e=>{
  if(inD()&&D.kind==='claim')claimLive();
  if(inD()&&e.target.dataset.r)syncRows();
 });
+document.addEventListener('input',e=>{
+ /* progress claim lines: % and $ edit each other */
+ const pe=e.target,ds=pe.dataset||{};if(ds.cpct||ds.pct||ds.cpd||ds.apd){const tr=pe.closest('tr[data-v]'),v=tr?num(tr.dataset.v):0;
+  if(ds.cpct||ds.pct){pe.dataset.x=pe.value;const o=tr&&tr.querySelector(ds.cpct?'[data-cpd]':'[data-apd]');if(o)o.value=pe.value===''?'':(v*num(pe.value)/100).toFixed(2)}
+  else{const o=tr&&tr.querySelector(ds.cpd?'[data-cpct]':'[data-pct]');if(o){if(pe.value===''||!v){o.value='';o.dataset.x=''}else{const x=num(pe.value)/v*100;o.dataset.x=String(x);o.value=String(Math.round(x*10)/10)}}}}
+}, true);
 document.addEventListener('input',e=>{
  const a=e.target.dataset.a;
  if(a==='q'){clearTimeout(qT);const v=e.target.value;qT=setTimeout(()=>{S.f.q=v;render();const q=document.querySelector('[data-a=q]');if(q){q.focus();q.setSelectionRange(v.length,v.length)}},250);return}
