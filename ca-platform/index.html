@@ -344,7 +344,7 @@ table.chreg tfoot td{border-top:2px solid var(--line);background:var(--s1)}
 .pcimp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
 .pcimp>div{flex:1 1 320px}
 .pclines table{min-width:820px}
-.pclines td.pcin{width:9em}.pclines td.pcin input{width:100%}.pclines td.pcin .sub{text-align:right;margin-top:2px}.pclines th .sub{font-weight:normal}.pclines tfoot td{border-top:1px solid var(--line,#ccc)}
+.pclines td.pcin{width:10.5em}.pclines .pcpair{display:flex;align-items:center;gap:4px}.pclines .pcpair+.pcpair{margin-top:4px}.pclines .pcpair input{flex:1;min-width:0;width:100%}.pclines .pcpair i{font-style:normal;color:var(--mut,#888);font-size:.85em;width:.9em;text-align:center}.pclines th .sub{font-weight:normal}.pclines tfoot td{border-top:1px solid var(--line,#ccc)}
 .pclines td.pccm{min-width:14em}.pclines td.pccm textarea{width:100%}
 .pclines tr.disp td{background:rgba(240,160,60,.12)}
 .pcsum{display:grid;grid-template-columns:1fr auto auto;gap:6px 18px;align-items:baseline}
@@ -3799,7 +3799,8 @@ function drawClaim(){
  const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid),prev=cl.filter(x=>x.num<c.num&&x.id!==D.id&&x.status==='Certified').sort((a,b)=>b.num-a.num)[0],dis=CAN?'':' disabled';
  const dt=pcDates(p,c),MB=p.prov==='MB';
  const lines=(p.sov||[]).map(l=>{const pp=num((prev?.pct||{})[l.id]),cp=(c.cpct||{})[l.id],ap=(c.pct||{})[l.id];
-  return `<tr data-line="${esc(l.id)}"><td>${esc(l.d)}<div class="sub">${money$(l.v)}</div></td><td class="n">${pcP(pp)}<div class="sub">${money(num(l.v)*Math.min(100,pp)/100)}</div></td><td class="pcin"><input type="number" step="any" data-cpct="${esc(l.id)}" value="${esc(cp??'')}" aria-label="Claimed percent for ${esc(l.d)}"${dis}><div class="sub n" data-cv="${esc(l.id)}"></div></td><td class="pcin"><input type="number" step="any" data-pct="${esc(l.id)}" value="${esc(ap??'')}" aria-label="Certified percent for ${esc(l.d)}"${dis}><div class="sub n" data-lv="${esc(l.id)}"></div></td><td class="pccm"><textarea class="one" rows="1" data-cm="${esc(l.id)}" placeholder="Comment" aria-label="Comment on ${esc(l.d)}"${dis}>${esc((c.cm||{})[l.id]||'')}</textarea></td></tr>`}).join('');
+  const r1=v=>hasV(v)?String(Math.round(num(v)*10)/10):'',d2=v=>hasV(v)?(num(l.v)*num(v)/100).toFixed(2):'';
+  return `<tr data-line="${esc(l.id)}" data-v="${esc(num(l.v))}"><td>${esc(l.d)}<div class="sub">${money$(l.v)}</div></td><td class="n">${pcP(pp)}<div class="sub">${money(num(l.v)*Math.min(100,pp)/100)}</div></td><td class="pcin"><span class="pcpair"><input type="number" step="0.1" data-cpct="${esc(l.id)}" data-x="${esc(cp??'')}" value="${esc(r1(cp))}" aria-label="Claimed percent for ${esc(l.d)}"${dis}><i>%</i></span><span class="pcpair"><i>$</i><input type="number" step="0.01" data-cpd="${esc(l.id)}" value="${esc(d2(cp))}" aria-label="Claimed dollars for ${esc(l.d)}"${dis}></span></td><td class="pcin"><span class="pcpair"><input type="number" step="0.1" data-pct="${esc(l.id)}" data-x="${esc(ap??'')}" value="${esc(r1(ap))}" aria-label="Certified percent for ${esc(l.d)}"${dis}><i>%</i></span><span class="pcpair"><i>$</i><input type="number" step="0.01" data-apd="${esc(l.id)}" value="${esc(d2(ap))}" aria-label="Certified dollars for ${esc(l.d)}"${dis}></span></td><td class="pccm"><textarea class="one" rows="1" data-cm="${esc(l.id)}" placeholder="Comment" aria-label="Comment on ${esc(l.d)}"${dis}>${esc((c.cm||{})[l.id]||'')}</textarea></td></tr>`}).join('');
  const ro=c.status==='Certified';
  openDlg(`<div class="dh"><h3>Progress claim no. ${esc(c.num)}</h3><span class="sub">${esc(p.no||p.name)}${ro?' · certified '+esc(fd(c.certified)):''}</span></div><div class="db">
  <div class="fg">${F('num','Claim no.',{t:'number'})}${F('invd','Invoice date',{t:'date'})}${F('period','Period to',{t:'date'})}${F('received','Proper invoice received',{t:'date'})}${F('status','Status',{t:'sel',opts:CLST})}${F('certified','Certified on',{t:'date'})}${F('pfrom','Period from',{t:'date'})}${F('invno','Contractor’s invoice no.')}${F('taxno','Contractor’s GST/tax no.')}${F('hbrel',t.hb+' released to date ($)',{t:'number'})}${F('certby','Certified by')}${F('certcred','Credentials (e.g. CET CT(Arch) CCCA)')}</div>
@@ -3821,13 +3822,14 @@ function drawClaim(){
 function claimLive(){
  if(!D||D.kind!=='claim')return;syncRows();readF();const c=D.data;
  c.pct={};c.cpct={};c.cm={};
- dlg.querySelectorAll('[data-pct]').forEach(e=>{if(e.value!=='')c.pct[e.dataset.pct]=num(e.value)});
- dlg.querySelectorAll('[data-cpct]').forEach(e=>{if(e.value!=='')c.cpct[e.dataset.cpct]=num(e.value)});
+ const px=e=>hasV(e.dataset.x)&&Math.abs(num(e.dataset.x)-num(e.value))<0.05?num(e.dataset.x):num(e.value);
+ dlg.querySelectorAll('[data-pct]').forEach(e=>{if(e.value!=='')c.pct[e.dataset.pct]=px(e)});
+ dlg.querySelectorAll('[data-cpct]').forEach(e=>{if(e.value!=='')c.cpct[e.dataset.cpct]=px(e)});
  dlg.querySelectorAll('[data-cm]').forEach(e=>{if(e.value.trim())c.cm[e.dataset.cm]=e.value});
  c.adj=(D.rows.adj||[]).filter(x=>String(x.d||'').trim()||num(x.amt)).map(x=>({d:x.d||'',amt:num(x.amt)}));
  c.num=parseInt(c.num)||1;
  const p=P(),t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl),q=R.q,k=R.k,ct=changeTotals({...p,_id:S.pid});
- let tc_=0,ta_=0;(p.sov||[]).forEach(l=>{const av=num(l.v)*Math.min(100,num(c.pct[l.id]))/100,cpv=hasV(c.cpct[l.id])?num(c.cpct[l.id]):num(c.pct[l.id]),cv=num(l.v)*Math.min(100,cpv)/100;tc_+=cv;ta_+=av;const e=dlg.querySelector(`[data-lv="${CSS.escape(l.id)}"]`);if(e)e.textContent=money(av);const e2=dlg.querySelector(`[data-cv="${CSS.escape(l.id)}"]`);if(e2)e2.textContent=money(cv);
+ let tc_=0,ta_=0;(p.sov||[]).forEach(l=>{const av=num(l.v)*Math.min(100,num(c.pct[l.id]))/100,cpv=hasV(c.cpct[l.id])?num(c.cpct[l.id]):num(c.pct[l.id]),cv=num(l.v)*Math.min(100,cpv)/100;tc_+=cv;ta_+=av;
   const tr=dlg.querySelector(`tr[data-line="${CSS.escape(l.id)}"]`);if(tr){const d=R.items.some(x=>x.k==='line'&&x.id===l.id);tr.classList.toggle('disp',d);const ta=tr.querySelector('[data-cm]');if(ta)ta.placeholder=d?'Reason (required – goes on the notice)':'Comment'}});
  {const a=dlg.querySelector('#pct_c'),b=dlg.querySelector('#pct_a');if(a)a.textContent=money(tc_);if(b)b.textContent=money(ta_)}
  const row=(l,a,b,bold)=>`<span${bold?' class="t"':''}>${esc(l)}</span><span class="${bold?'t ':''}n">${a==null?'':money(a)}</span><span class="${bold?'t ':''}n">${money(b)}</span>`;
@@ -3885,7 +3887,7 @@ async function pcApprove(btn){
 const dt14=(p,c)=>pcDates(p,c).nnp;
 
 /* PDFs */
-const pcNeg=v=>v<0?'-'+money(-v):money(v),pcP=v=>(+(+num(v)).toFixed(2))+'%';
+const pcNeg=v=>v<0?'-'+money(-v):money(v),pcP=v=>(+num(v)).toFixed(1)+'%';
 const pcFoot=(p,c)=>`${p.name||''} — Progress claim No. ${c.num} · Comm. ${p.no||''}`;
 function distTable(c){const dl=c.distl||[],dx=String(c.distx||'').split('\n').map(x=>x.trim()).filter(Boolean);return dl.length||dx.length?{h:'Distribution',table:{cols:['','Name','Company','Email'],w:[0.6,2.2,2.4,3],sz:8.5,rows:[...dl.filter(d=>!d.cc),...dl.filter(d=>d.cc)].map(d=>[d.cc?'Cc':'To',d.name,d.co,d.email]).concat(dx.map(x=>['To',x,'','']))}}:null}
 const pcWords=v=>{const a=Math.round(Math.abs(num(v))*100),d=Math.floor(a/100),c=a%100;
@@ -4122,7 +4124,7 @@ document.addEventListener('change',e=>{const f=e.target.closest('[data-pcfile]')
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b||!D)return;const x=b.dataset.x;
  if(D.kind==='pci'){if(x==='pcib'){D=D.back;drawClaim()}else if(x==='pcia'){b.disabled=true;try{await pcApply()}finally{b.disabled=false}}return}
  if(D.kind!=='claim')return;
- if(x==='pcacc'){dlg.querySelectorAll('[data-cpct]').forEach(i=>{const t=dlg.querySelector(`[data-pct="${CSS.escape(i.dataset.cpct)}"]`);if(t&&i.value!=='')t.value=i.value});const k=dlg.querySelector('#f_cco'),c=dlg.querySelector('#f_co'),km=dlg.querySelector('#f_cmos'),m=dlg.querySelector('#f_mos');if(k&&c&&k.value!=='')c.value=k.value;if(km&&m&&km.value!=='')m.value=km.value;claimLive();return}
+ if(x==='pcacc'){dlg.querySelectorAll('[data-cpct]').forEach(i=>{const t=dlg.querySelector(`[data-pct="${CSS.escape(i.dataset.cpct)}"]`);if(t&&i.value!==''){t.value=i.value;t.dataset.x=i.dataset.x||i.value;const tr=i.closest('tr'),a=tr&&tr.querySelector('[data-cpd]'),b=tr&&tr.querySelector('[data-apd]');if(a&&b)b.value=a.value}});const k=dlg.querySelector('#f_cco'),c=dlg.querySelector('#f_co'),km=dlg.querySelector('#f_cmos'),m=dlg.querySelector('#f_mos');if(k&&c&&k.value!=='')c.value=k.value;if(km&&m&&km.value!=='')m.value=km.value;claimLive();return}
  if(x==='pccert'){b.disabled=true;try{await pcCertPdf()}catch(err){console.error(err);toast('The certificate could not be made.')}b.disabled=false;return}
  if(x==='pccmpdf'){b.disabled=true;try{await pcCmPdf()}catch(err){console.error(err);toast('The PDF could not be made.')}b.disabled=false;return}
  if(x==='pcnnp'){b.disabled=true;try{await pcNnpPdf()}catch(err){console.error(err);toast('The notice could not be made.')}b.disabled=false;return}
@@ -4407,6 +4409,12 @@ document.addEventListener('change',async e=>{
  if(inD()&&D.kind==='claim')claimLive();
  if(inD()&&e.target.dataset.r)syncRows();
 });
+document.addEventListener('input',e=>{
+ /* progress claim lines: % and $ edit each other */
+ const pe=e.target,ds=pe.dataset||{};if(ds.cpct||ds.pct||ds.cpd||ds.apd){const tr=pe.closest('tr[data-v]'),v=tr?num(tr.dataset.v):0;
+  if(ds.cpct||ds.pct){pe.dataset.x=pe.value;const o=tr&&tr.querySelector(ds.cpct?'[data-cpd]':'[data-apd]');if(o)o.value=pe.value===''?'':(v*num(pe.value)/100).toFixed(2)}
+  else{const o=tr&&tr.querySelector(ds.cpd?'[data-cpct]':'[data-pct]');if(o){if(pe.value===''||!v){o.value='';o.dataset.x=''}else{const x=num(pe.value)/v*100;o.dataset.x=String(x);o.value=String(Math.round(x*10)/10)}}}}
+}, true);
 document.addEventListener('input',e=>{
  const a=e.target.dataset.a;
  if(a==='q'){clearTimeout(qT);const v=e.target.value;qT=setTimeout(()=>{S.f.q=v;render();const q=document.querySelector('[data-a=q]');if(q){q.focus();q.setSelectionRange(v.length,v.length)}},250);return}
