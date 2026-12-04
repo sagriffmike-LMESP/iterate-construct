@@ -3952,43 +3952,62 @@ async function pcNnpPdf(){
 const pcNum=s=>{const t=String(s??'').trim();if(!t)return null;if(typeof s==='number')return s;const m=t.replace(/\s/g,'').match(/^(\()?-?\$?(-)?([\d,]*\.?\d+)(\))?(%)?$/);if(!m)return null;let v=parseFloat(m[3].replace(/,/g,''));if(!isFinite(v))return null;if(m[1]&&m[4]||m[2]||t.replace(/\s/g,'').startsWith('-'))v=-v;return v};
 const PCK=[['pct',h=>/%|percent|pct/.test(h)&&!/previous|prior|last/.test(h)],['prevpct',h=>/%|percent/.test(h)],['prev',h=>/previous|prior|last (claim|period|application)|from previous/.test(h)],['cur',h=>/this (period|claim|application|month|draw|invoice)|current/.test(h)],['bal',h=>/balance|remaining|to (finish|complete)|left/.test(h)],['hb',h=>/holdback|retain|retention/.test(h)],['td',h=>/to date|completed|total (claimed|billed|earned|work)|cumulative|work (done|complete)/.test(h)],['sv',h=>/scheduled|schedule of values|contract (value|amount|sum)|^value$|^amount$|budget|original|revised|sov|^total value|line value/.test(h)],['item',h=>/^(item|no\.?|#|line|ref|code|cost code)( no\.?| #)?$/.test(h)],['d',h=>/description|work item|scope|trade|item description|^item$|division|section/.test(h)]];
 function pcMapHead(cells){const m={};cells.forEach((h0,i)=>{const h=String(h0||'').toLowerCase().replace(/\s+/g,' ').trim();if(!h)return;for(const [k,f] of PCK){if(f(h)){if(m[k]==null)m[k]=i;return}}});return m}
-const pcSkip=d=>/^(sub-?\s*total|total|grand total|contract total|net|less|amount (due|payable)|gst|pst|hst|tax|holdback|retainage|previous(ly)? (certified|paid|billed)|payable|balance)/i.test(d);
+const pcSkip=d=>/^(\(?[a-z0-9]{1,3}[.)]\s+)?(sub-?\s*total|total|grand total|contract total|net|less|amount (due|payable)|gst|pst|hst|tax|holdback|retainage|retention|previous(ly)? (certified|paid|billed|applications?|claims?)|payable|balance|original contract|contract sum|revised contract|adjusted contract|net change|current (payment|amount)|payment due|work completed|completed (and|&) stored|earned less|value of work|page\s+\d|(progress )?claim no|application no|invoice no|period (to|ending))/i.test(d);
 const pcKind=d=>/change order|^c\.?\s?o\.?\s*[-#]?\s*\d|^co[-\s]?\d|change (notice|directive)|^pcn|^cd[-\s]?\d|approved changes|extras/i.test(d)?'co':/materials?\s+(on site|stored|presently stored)|stored materials/i.test(d)?'mos':'line';
-function pcRowsFromGrid(grid){
- /* grid: array of rows (arrays of cell text/number). Find the header and read the lines. */
- let best=null;for(let i=0;i<Math.min(grid.length,80);i++){const a=grid[i]||[],b=grid[i+1]||[];const merged=a.map((x,j)=>[x,b[j]].filter(v=>v!==''&&v!=null&&typeof v!=='number').join(' '));
-  for(const [cells,span] of [[a.map(x=>typeof x==='number'?'':x),1],[merged,2]]){const m=pcMapHead(cells),sc=(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0)+(m.prev!=null?.5:0)+(m.cur!=null?.5:0);if(sc>=3&&(!best||sc>best.sc))best={i,span,m,sc}}}
- if(!best)return [];
- const m=best.m,out=[];
- for(let r=best.i+best.span;r<grid.length;r++){const row=grid[r]||[];const get=k=>m[k]==null?null:row[m[k]];
-  let d=String(get('d')??'').trim();if(!d){const tx=row.filter((x,j)=>typeof x==='string'&&x.trim()&&pcNum(x)==null&&j!==m.item);d=tx.join(' ').trim()}
-  if(!d||pcSkip(d))continue;
-  const sv=pcNum(get('sv')),td=pcNum(get('td')),pct=pcNum(get('pct')),prev=pcNum(get('prev')),cur=pcNum(get('cur'));
-  if(sv==null&&td==null&&pct==null)continue;
-  const item=m.item!=null?String(row[m.item]??'').trim():'';
-  out.push({item,d,sv:sv??0,td,pct,prev,cur,kind:pcKind(d)});
- }
- return out;
+const pcHeadScore=m=>(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0)+(m.prev!=null?.5:0)+(m.cur!=null?.5:0);
+const pcIsHead=(m,sc)=>sc>=3&&(m.d!=null||m.item!=null)&&(m.sv!=null||m.td!=null);
+function pcRowsFromGrid(grid,carry){
+ /* grid: rows of cells. A claim can hold several tables (cover summary, schedule of values pages, a header repeated on every
+    printed page). Find every header row (1–3 rows deep) and read the lines under each one. carry = the column map of the
+    previous sheet/page, used when this one has no header of its own (continuation pages). */
+ const segs=[];
+ for(let i=0;i<grid.length;i++){let best=null;
+  for(let span=1;span<=3;span++){if(i+span>grid.length)break;const rs=grid.slice(i,i+span);if(rs.some(r=>(r||[]).filter(v=>v!==''&&v!=null&&typeof v!=='number'&&pcNum(v)==null).length<2))break;const w=Math.max(...rs.map(r=>(r||[]).length));
+   const cells=[...Array(w)].map((_,j)=>rs.map(r=>(r||[])[j]).filter(v=>v!==''&&v!=null&&typeof v!=='number'&&pcNum(v)==null).join(' '));
+   const m=pcMapHead(cells),sc=pcHeadScore(m);if(pcIsHead(m,sc)&&(!best||sc>best.sc))best={i,span,m,sc,sig:cells.join('|').toLowerCase().replace(/\s+/g,' ')}}
+  if(best){segs.push(best);i+=best.span-1}}
+ if(!segs.length&&carry)segs.push({i:0,span:0,m:carry.m,sig:carry.sig});
+ const parts=[];
+ segs.forEach((sg,si)=>{const end=si+1<segs.length?segs[si+1].i:grid.length,m=sg.m,out=[];
+  for(let r=sg.i+sg.span;r<end;r++){const row=grid[r]||[];const get=k=>m[k]==null?null:row[m[k]];
+   let d=String(get('d')??'').trim();if(!d||pcNum(d)!=null){const tx=row.filter((x,j)=>typeof x==='string'&&x.trim()&&pcNum(x)==null&&j!==m.item);d=tx.join(' ').trim()}
+   if(!d||pcSkip(d))continue;
+   const sv=pcNum(get('sv')),td=pcNum(get('td')),pct=pcNum(get('pct')),prev=pcNum(get('prev')),cur=pcNum(get('cur'));
+   if(sv==null&&td==null&&pct==null)continue;
+   const item=m.item!=null?String(row[m.item]??'').trim():'';
+   out.push({item,d,sv:sv??0,td,pct,prev,cur,kind:pcKind(d)});
+  }
+  parts.push({sig:sg.sig,m,rows:out})});
+ return parts;
+}
+function pcMerge(parts){
+ /* join parts that share a header (one table over several pages/sheets), then drop a summary table whose total
+    matches a bigger table (e.g. a cover page or division summary repeating the schedule of values). */
+ const g=[];parts.forEach(p=>{const last=g[g.length-1];if(last&&(last.sig===p.sig||!p.rows.length))last.rows.push(...p.rows);else if(p.rows.length)g.push({sig:p.sig,rows:[...p.rows]})});
+ g.forEach(x=>x.sum=x.rows.reduce((a,r)=>a+num(r.sv),0));
+ const big=[...g].sort((a,b)=>b.rows.length-a.rows.length)[0];if(!big)return [];
+ return g.filter(x=>x===big||!(x.rows.length<big.rows.length&&big.sum&&Math.abs(x.sum-big.sum)<=Math.max(1,big.sum*0.01))).flatMap(x=>x.rows);
 }
 async function pcGridPdf(bytes){
- const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,grids=[],text=[];let cols=null;
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,parts=[],text=[];let carry=null;
  for(let pn=1;pn<=pdf.numPages;pn++){
   const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
   its.sort((a,b)=>b.y-a.y||a.x-b.x);const lines=[];
   its.forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2.5,t.h*0.4));if(l)l.it.push(t);else lines.push({y:t.y,it:[t]})});
-  lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1],gap=c?t.x-(c.x+c.w):99;const numy=s=>pcNum(s)!=null;if(c&&gap<Math.max(4,t.h*0.6)&&!(numy(c.s)&&numy(t.s))){c.s+=(gap>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells;text.push(cells.map(c=>c.s).join(' '))});
-  /* header: the line (with its neighbours) that names the most columns */
-  let hi=-1,hs=0;lines.forEach((l,i)=>{const near=lines.filter(o=>o!==l&&Math.abs(o.y-l.y)<26);const cells=[...l.cells,...near.flatMap(o=>o.cells)];const m=pcMapHead(cells.map(c=>c.s)),sc=(m.d!=null?2:0)+(m.sv!=null?2:0)+(m.td!=null?1:0)+(m.pct!=null?1:0);if(sc>hs){hs=sc;hi=i}});
-  if(hi>=0&&hs>=3){const l=lines[hi],near=lines.filter(o=>Math.abs(o.y-l.y)<26);const hc=[];
-   near.flatMap(o=>o.cells).sort((a,b)=>a.x-b.x).forEach(c=>{const cx=c.x+c.w/2;const g=hc.find(h=>cx>=h.x0-4&&cx<=h.x1+4||(c.x>=h.x0-4&&c.x<=h.x1+4));if(g){g.parts.push(c);g.x0=Math.min(g.x0,c.x);g.x1=Math.max(g.x1,c.x+c.w)}else hc.push({x0:c.x,x1:c.x+c.w,parts:[c]})});
-   hc.forEach(h=>{h.s=h.parts.sort((a,b)=>b.y-a.y).map(p=>p.s).join(' ');h.cx=(h.x0+h.x1)/2});cols={hc,y:Math.min(...near.map(o=>o.y))}}
+  lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1],gap=c?t.x-(c.x+c.w):99;const numy=s=>pcNum(s)!=null;if(c&&gap<Math.max(4,t.h*0.6)&&!(numy(c.s)&&numy(t.s))){c.s+=(gap>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells;l.txt=!cells.some(c=>pcNum(c.s)!=null&&!/^[a-z]$/i.test(c.s));text.push(cells.map(c=>c.s).join(' '))});
+  /* header: a text-only line, with the text-only lines just below it, that names the most columns */
+  let best=null;lines.forEach((l,i)=>{if(!l.txt)return;const near=lines.filter(o=>o.txt&&o.y<=l.y+0.5&&l.y-o.y<40);const m=pcMapHead(near.flatMap(o=>o.cells).map(c=>c.s)),sc=pcHeadScore(m);if(pcIsHead(m,sc)&&(!best||sc>best.sc))best={i,sc,near}});
+  let cols=carry&&carry.cols,body=lines;
+  if(best){const hc=[];
+   best.near.flatMap(o=>o.cells).sort((a,b)=>a.x-b.x).forEach(c=>{const cx=c.x+c.w/2;const g=hc.find(h=>cx>=h.x0-4&&cx<=h.x1+4||(c.x>=h.x0-4&&c.x<=h.x1+4));if(g){g.parts.push(c);g.x0=Math.min(g.x0,c.x);g.x1=Math.max(g.x1,c.x+c.w)}else hc.push({x0:c.x,x1:c.x+c.w,parts:[c]})});
+   hc.forEach(h=>{h.s=h.parts.sort((a,b)=>b.y-a.y).map(p=>p.s).join(' ');h.cx=(h.x0+h.x1)/2});cols=hc;const y0=Math.min(...best.near.map(o=>o.y));body=lines.filter(l=>l.y<y0-1)}
   if(!cols)continue;
-  const hdr=cols.hc.map(h=>h.s),rows=[hdr];
-  const below=lines.filter(l=>hi<0||l.y<cols.y-1);
-  below.forEach(l=>{const row=hdr.map(()=>'');l.cells.forEach(c=>{const isN=pcNum(c.s)!=null;const ref=isN?c.x+c.w:c.x;let k=0,bd=1e9;cols.hc.forEach((h,i)=>{const d=isN?Math.min(Math.abs(ref-h.x1),Math.abs(c.x+c.w/2-h.cx)):(c.x>=h.x0-6&&c.x<=h.x1+6?0:Math.abs(c.x-h.x0));if(d<bd){bd=d;k=i}});row[k]=row[k]?row[k]+' '+c.s:c.s});rows.push(row)});
-  grids.push(rows);
+  const hdr=cols.map(h=>h.s),grid=[hdr];
+  body.forEach(l=>{const row=hdr.map(()=>'');l.cells.forEach(c=>{const isN=pcNum(c.s)!=null;const ref=isN?c.x+c.w:c.x;let k=0,bd=1e9;cols.forEach((h,i)=>{const d=isN?Math.min(Math.abs(ref-h.x1),Math.abs(c.x+c.w/2-h.cx)):(c.x>=h.x0-6&&c.x<=h.x1+6?0:Math.abs(c.x-h.x0));if(d<bd){bd=d;k=i}});row[k]=row[k]?row[k]+' '+c.s:c.s});grid.push(row)});
+  const ps=pcRowsFromGrid(grid);parts.push(...ps);
+  if(ps.length){const lp=ps[ps.length-1];carry={cols,m:lp.m,sig:lp.sig}}
  }
- return {grids,text:text.join('\n')};
+ return {rows:pcMerge(parts),text:text.join('\n')};
 }
 function pcMeta(text){
  const t=String(text||''),mo='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?',dt=`(\\d{4}-\\d{2}-\\d{2}|${mo}\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}\\s+${mo}\\s+\\d{4}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4})`;
@@ -4012,11 +4031,12 @@ const pcPct=r=>{const sv=num(r.sv);if(r.td!=null&&sv)return Math.round(r.td/sv*1
 const pcVal=r=>r.td!=null?r.td:r.pct!=null&&num(r.sv)?num(r.sv)*pcPct(r)/100:num(r.prev)+num(r.cur);
 async function pcRead(file){
  const ext=(file.name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer();let rows=[],text='';
- if(ext==='pdf'){const g=await pcGridPdf(new Uint8Array(buf));text=g.text;g.grids.forEach(gr=>rows.push(...pcRowsFromGrid(gr)))}
- else{const X=await loadXlsx(),wb=X.read(buf,{type:'array',cellDates:true});
-  for(const n of wb.SheetNames){const ws=wb.Sheets[n],grid=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});text+=grid.slice(0,25).map(r=>r.map(x=>x instanceof Date?x.toISOString().slice(0,10):x).join(' ')).join('\n')+'\n';const rr=pcRowsFromGrid(grid);if(rr.length>rows.length)rows=rr}}
+ if(ext==='pdf'){const g=await pcGridPdf(new Uint8Array(buf));text=g.text;rows=g.rows}
+ else{const X=await loadXlsx(),wb=X.read(buf,{type:'array',cellDates:true}),parts=[];
+  for(const n of wb.SheetNames){const ws=wb.Sheets[n],grid=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});text+=grid.slice(0,25).map(r=>r.map(x=>x instanceof Date?x.toISOString().slice(0,10):x).join(' ')).join('\n')+'\n';parts.push(...pcRowsFromGrid(grid))}
+  rows=pcMerge(parts)}
  /* drop repeated lines from page breaks (same description and value) */
- const seen=new Set();rows=rows.filter(r=>{const k=r.d.toLowerCase()+'|'+num(r.sv)+'|'+r.td;if(seen.has(k))return false;seen.add(k);return true});
+ const seen=new Set();rows=rows.filter(r=>{const k=r.item+'|'+r.d.toLowerCase()+'|'+num(r.sv)+'|'+r.td;if(seen.has(k))return false;seen.add(k);return true});
  return {rows,meta:pcMeta(text)};
 }
 async function pcImportFile(file){
