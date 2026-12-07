@@ -177,6 +177,10 @@ details.rt summary{cursor:pointer;font-weight:600;font-size:15px;margin:20px 0 8
 <style>
 dialog{border:1px solid var(--line);border-radius:20px;padding:0;width:min(860px,96vw);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.45)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog#dlg[open]:not(:modal){position:fixed;inset:56px 0 0 236px;width:auto;max-width:none;height:auto;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto;overscroll-behavior:contain;z-index:4}
+@media(max-width:900px){dialog#dlg[open]:not(:modal){inset:0;z-index:7}}
+body.dlg-on{overflow:hidden}
+.dback{flex:none}
 .dh{position:sticky;top:0;background:var(--card);display:flex;gap:10px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);z-index:2}
 .dh h3{font-size:19px;margin-inline-end:auto}
 .db{padding:18px 20px}
@@ -4193,8 +4197,11 @@ document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')fitSoon()}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('one'))e.preventDefault()},true);
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
-function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;if(!dlg.open){try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}dlg.scrollTop=0}
-function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+/* Document forms open inline in the page (a non-modal pane over the main area, next to the sidebar), not as pop-up dialogs. */
+function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
+function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}document.body.classList.remove('dlg-on')}
+dlg.addEventListener('close',()=>document.body.classList.remove('dlg-on'));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!dlg.open||document.querySelector('dialog[open]:modal'))return;e.preventDefault();closeDlg()});
 function ask(msg,yes){return new Promise(r=>{const c=$('#cf');$('#cfm').textContent=msg;$('#cfy').textContent=yes||'Confirm';const done=v=>{try{c.close()}catch(e){c.removeAttribute('open')}r(v)};$('#cfy').onclick=()=>done(true);$('#cfn').onclick=()=>done(false);c.oncancel=()=>r(false);try{c.showModal()}catch(e){c.setAttribute('open','')}})}
 const F=(k,l,o={})=>{const v=D.data[k]??'',dis=CAN?'':' disabled',id='f_'+k,w=o.w?' class="w"':'';
  if(o.t==='sel')return `<label${w}>${esc(l)}<select id="${id}"${dis}>${o.opts.map(x=>{const [val,lab]=Array.isArray(x)?x:[x,x];return `<option value="${esc(val)}"${String(v)===String(val)?' selected':''}>${esc(lab)}</option>`}).join('')}</select></label>`;
@@ -4436,7 +4443,7 @@ function keepLinks(){if(D.kind==='item'&&D.data.type==='CO'){const shown=new Set
 function redraw(){({item:drawItem,proj:drawProject,sov:drawSOV,claim:()=>{claimLive();drawClaim()}})[D.kind]?.()}
 document.addEventListener('change',async e=>{
  const a=e.target.dataset.a,el=e.target;
- if(e.target.id==='psel'){S.pid=el.value;ls.set('ca.pid',S.pid);S.allProj=false;render();return}
+ if(e.target.id==='psel'){if(dlg.open)closeDlg();S.pid=el.value;ls.set('ca.pid',S.pid);S.allProj=false;render();return}
  if(a==='newitem'&&el.value){const t=el.value;el.value='';openItem(null,t);return}
  if(a==='fstate'){S.f.state=el.value;render();return}
  if(a==='dst'){S.df.st=el.value;render();return}
@@ -4473,7 +4480,7 @@ document.addEventListener('focusin',e=>{if(e.target.id==='asg')asgSearch('')});
 document.addEventListener('click',e=>{const li=e.target.closest('#asgl li');if(li){D.data.asg=li.dataset.id;$('#asg').value=li.textContent;$('#asgl').hidden=true}else if(e.target.id!=='asg'&&$('#asgl'))$('#asgl').hidden=true});
 async function asgSearch(q){if(!user||!D)return;const hits=await user.search(q);const ul=$('#asgl');if(!ul)return;ul.innerHTML='';const none=document.createElement('li');none.dataset.id='';none.textContent='Nobody';ul.appendChild(none);hits.forEach(h=>{const li=document.createElement('li');li.dataset.id=h.id;li.textContent=h.name;ul.appendChild(li)});ul.hidden=false}
 dlg.addEventListener('close',()=>render());
-let lastV=view();window.addEventListener('hashchange',()=>{if(lastV!=='drawings')S.lastHash='#'+lastV;lastV=view();render()});
+let lastV=view();window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();if(lastV!=='drawings')S.lastHash='#'+lastV;lastV=view();render()});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-a=rfiadd]');if(!f)return;e.preventDefault();addRfi(f.querySelector('button[type=submit]'))});
 
 /* ---------- data ---------- */
