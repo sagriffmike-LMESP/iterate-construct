@@ -2355,7 +2355,7 @@ function rtBlocks(html){
    if(g==='P'||g==='H3'||g==='H4'){const r=[];c.childNodes.forEach(x=>inl(x,{},r));out.push({k:g==='P'?'p':g.toLowerCase(),runs:r,lvl,q})}
    else if(g==='BLOCKQUOTE')blk(c,lvl+1,1);
    else if(g==='HR')out.push({k:'hr',lvl});
-   else if(g==='UL'||g==='OL'){let i=0;[...c.children].filter(x=>x.tagName==='LI').forEach(li=>{i++;const r=[];const subs=[];li.childNodes.forEach(x=>{if(x.nodeType===1&&/^(UL|OL)$/.test(x.tagName))subs.push(x);else inl(x,{},r)});out.push({k:'li',runs:r,lvl:lvl+1,mark:g==='OL'?i+'.':'•',q});subs.forEach(sl=>{const w=document.createElement('div');w.appendChild(sl.cloneNode(true));blk(w,lvl+1,q)})})}
+   else if(g==='UL'||g==='OL'){let i=0;[...c.children].forEach(li=>{if(/^(UL|OL)$/.test(li.tagName)){const w=document.createElement('div');w.appendChild(li.cloneNode(true));blk(w,lvl+1,q);return}if(li.tagName!=='LI')return;i++;const r=[];const subs=[];li.childNodes.forEach(x=>{if(x.nodeType===1&&/^(UL|OL)$/.test(x.tagName))subs.push(x);else inl(x,{},r)});out.push({k:'li',runs:r,lvl:lvl+1,mark:g==='OL'?i+'.':'•',q});subs.forEach(sl=>{const w=document.createElement('div');w.appendChild(sl.cloneNode(true));blk(w,lvl+1,q)})})}
    else if(g==='TABLE'){const rows=[...c.querySelectorAll('tr')].map(tr=>[...tr.children].filter(x=>/^(TD|TH)$/.test(x.tagName)).map(td=>{const r=[];td.childNodes.forEach(x=>inl(x,td.tagName==='TH'?{b:1}:{},r));return {runs:r,th:td.tagName==='TH'}}));if(rows.length)out.push({k:'table',rows,lvl})}
   });
   flush();
