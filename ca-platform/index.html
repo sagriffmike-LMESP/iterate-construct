@@ -1714,7 +1714,7 @@ function schState(a){
  out.k='up';out.l=a.start?'Starts in '+dd(t,a.start)+'d':'';return out;
 }
 function schSummary(pid){
- const acts=schActs(pid);let w=0,wc=0,lo='',hi='';
+ const acts=schActs(pid).filter(a=>!a.sum);let w=0,wc=0,lo='',hi='';
  acts.forEach(a=>{const d=Math.max(1,schDur(a));w+=d;wc+=d*schPct(a);if(a.start&&(!lo||a.start<lo))lo=a.start;if(a.finish&&(!hi||a.finish>hi))hi=a.finish});
  const st=acts.map(schState);
  return {n:acts.length,ms:acts.filter(a=>a.ms).length,pct:w?wc/w:0,lo,hi,late:st.filter(s=>s.k==='late').length,behind:st.filter(s=>s.k==='behind').length,slip:st.filter(s=>s.var>0).length};
@@ -1732,7 +1732,8 @@ function vSched(){
  if(!all.length)return `<section class="sec">${head}<div class="empty"><p>${rec?'No activities entered yet. Add them by hand, or import an Excel, XML or .xer version to get the timeline view.':'No schedule yet.'}</p><p class="sub">For Excel or CSV, any sheet with columns for activity name, start and finish works. ID, duration, % complete, phase/area and milestone columns are picked up when present.</p><button class="btn sm" data-sx="tpl">Download a blank template</button></div></section>`;
  const tiles=[[Math.round(sm.pct)+'%','Complete (duration-weighted)'],[fd(sm.hi),'Forecast finish'+(p.spTarget?' · target '+fd(p.spTarget):''),p.spTarget&&sm.hi>p.spTarget],[sm.late,'Past finish, not complete',sm.late>0],[sm.behind,'Behind plan',sm.behind>0]];
  if(doc.baseDate||all.some(a=>a.bf))tiles.push([sm.slip,'Later than baseline',sm.slip>0]);
- let rows=all.map((a,i)=>({a,i,s:schState(a)}));
+ let rows=all.map((a,i)=>({a,i,s:schState(a)}));const hasSum=all.some(a=>a.sum);
+ if(f.f!=='all'||f.q||f.order!=='sched')rows=rows.filter(r=>!r.a.sum);
  const t30=addDays(t,30,false);
  if(f.f==='late')rows=rows.filter(r=>r.s.k==='late'||r.s.k==='behind');
  else if(f.f==='next')rows=rows.filter(r=>r.s.k!=='done'&&r.a.start<=t30&&(r.a.finish||r.a.start)>=t);
@@ -1760,12 +1761,13 @@ function vSched(){
  const ALL=f.cols==='all',ncol=ALL?14:7;
  const ad=(d,act)=>d?esc(fd(d))+(act?' <b class="ga" title="Actual">A</b>':''):'<span class="sub">—</span>';
  const nd=v=>v===''||v==null?'<span class="sub">—</span>':esc(Math.round(num(v)*10)/10)+'d';
- let lastG=null;const showG=f.order==='sched'&&all.some(a=>a.grp);
+ let lastG=null;const showG=f.order==='sched'&&!hasSum&&all.some(a=>a.grp);
  const body=rows.map(({a,s})=>{let g='';
   if(showG&&a.grp!==lastG){lastG=a.grp;const ga=all.filter(x=>x.grp===a.grp);let glo='',ghi='',w=0,wc=0;ga.forEach(x=>{if(x.start&&(!glo||x.start<glo))glo=x.start;if(x.finish&&(!ghi||x.finish>ghi))ghi=x.finish;const d=Math.max(1,schDur(x));w+=d;wc+=d*schPct(x)});
    g=`<tr class="gg"><td colspan="${ncol}">${esc(a.grp||'Ungrouped')} <span class="sub">${ga.length} · ${w?Math.round(wc/w):0}%</span></td><td class="gt"><div class="gtr">${grid}${glo&&ghi?`<span class="gsum" style="left:${X(glo)}%;width:${Math.max(.4,X(addDays(ghi,1))-X(glo))}%"></span>`:''}</div></td></tr>`}
-  const vr=s.var;
-  return g+`<tr data-sid="${esc(a.id)}"${CAN?' class="gx"':''}><td class="sub">${esc(a.code||'')}</td><td>${a.ms?'◆ ':''}${esc(a.name)}${vr?`<div class="sub" style="color:${vr>0?'var(--acc)':'var(--ok)'}">${vr>0?vr+'d later':-vr+'d earlier'} than baseline</div>`:''}</td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${a.odur!=null&&a.odur!==''?nd(a.odur):a.ms?'MS':schDur(a)+'d'}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.ms?'MS':(a.odur!=null&&a.odur!==''?nd(a.odur):schDur(a)+'d')}</td>`}<td class="n">${CAN?`<input class="gp" type="number" min="0" max="100" step="5" value="${schPct(a)}" data-sx="pct" data-id="${esc(a.id)}" aria-label="Percent complete for ${esc(a.name)}">`:(+a.pct||0)+'%'}</td><td>${s.k==='late'||s.k==='behind'?`<span class="chip late">${esc(s.l)}</span>`:s.k==='done'?`<span class="chip ok">${esc(s.l)}</span>`:`<span class="sub">${esc(s.l)}</span>`}</td><td class="gt"><div class="gtr">${grid}${bar(a)}</div></td></tr>`}).join('');
+  const vr=s.var,pad=a.lv?`padding-left:${8+Math.min(a.lv,8)*14}px`:'';
+  if(a.sum){const sp=Math.round(schPct(a));return `<tr class="gg${CAN?' gx':''}" data-sid="${esc(a.id)}"><td class="sub">${esc(a.code||'')}</td><td style="${pad}">${esc(a.name)}</td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${nd(a.odur)}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.odur!==''&&a.odur!=null?nd(a.odur):''}</td>`}<td class="n">${sp?sp+'%':''}</td><td></td><td class="gt"><div class="gtr">${grid}${a.start&&a.finish?`<span class="gsum" style="left:${X(a.start)}%;width:${Math.max(.4,X(addDays(a.finish,1))-X(a.start))}%" title="${esc(a.name)}: ${esc(fd(a.start))} – ${esc(fd(a.finish))}"></span>`:''}</div></td></tr>`}
+  return g+`<tr data-sid="${esc(a.id)}"${CAN?' class="gx"':''}><td class="sub">${esc(a.code||'')}</td><td style="${pad}">${a.ms?'◆ ':''}${esc(a.name)}${vr?`<div class="sub" style="color:${vr>0?'var(--acc)':'var(--ok)'}">${vr>0?vr+'d later':-vr+'d earlier'} than baseline</div>`:''}</td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${a.odur!=null&&a.odur!==''?nd(a.odur):a.ms?'MS':schDur(a)+'d'}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.ms?'MS':(a.odur!=null&&a.odur!==''?nd(a.odur):schDur(a)+'d')}</td>`}<td class="n">${CAN?`<input class="gp" type="number" min="0" max="100" step="5" value="${schPct(a)}" data-sx="pct" data-id="${esc(a.id)}" aria-label="Percent complete for ${esc(a.name)}">`:(+a.pct||0)+'%'}</td><td>${s.k==='late'||s.k==='behind'?`<span class="chip late">${esc(s.l)}</span>`:s.k==='done'?`<span class="chip ok">${esc(s.l)}</span>`:`<span class="sub">${esc(s.l)}</span>`}</td><td class="gt"><div class="gtr">${grid}${bar(a)}</div></td></tr>`}).join('');
  return `<section class="sec">${head}
  <div class="gtiles">${tiles.map(([v,l,hot])=>`<div class="fig1${hot?' hot':''}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>
  <div class="filters"><div class="seg">${[['all','All'],['open','Not complete'],['next','Next 30 days'],['late','Late or behind'],['ms','Milestones']].map(([v,l])=>`<button data-sx="f" data-v="${v}" aria-pressed="${f.f===v}">${l}</button>`).join('')}</div>
@@ -1774,7 +1776,7 @@ function vSched(){
  <div class="seg">${[['sched','Schedule order'],['start','By start']].map(([v,l])=>`<button data-sx="order" data-v="${v}" aria-pressed="${f.order===v}">${l}</button>`).join('')}</div>
  <input class="q" type="search" placeholder="Search ID, activity or area" value="${esc(f.q)}" data-sx="q" aria-label="Search the schedule"></div>
  ${rows.length?`<div class="gwrap"><table class="gant${ppd?' z':''}" style="--gw:${tw}"><thead><tr><th>ID</th><th>Activity</th><th class="n">Start</th><th class="n">Finish</th>${ALL?'<th class="n">Actual start</th><th class="n">Actual finish</th><th class="n">Baseline start</th><th class="n">Baseline finish</th><th class="n">Orig. dur.</th><th class="n">Rem. dur.</th><th class="n">Total float</th>':'<th class="n">Dur.</th>'}<th class="n">%</th><th>Status</th><th class="gt"><div class="gtr gh">${mhead}</div></th></tr></thead><tbody>${body}</tbody></table></div>
- <p class="sub" style="margin-top:8px">${rows.length} of ${all.length} activities. Bars show current start to finish with % complete filled in; the dark line on top is the actual span; the thin line under a bar is the baseline (planned); the red line is today. <b>A</b> marks an actual date. Durations without a figure from the contractor’s file are counted in working days (Mon–Fri).${CAN?' Click an activity to edit it.':''}</p>`:'<div class="empty">No activities match.</div>'}
+ <p class="sub" style="margin-top:8px">${rows.filter(r=>!r.a.sum).length} of ${all.filter(a=>!a.sum).length} activities${hasSum?` (plus ${all.filter(a=>a.sum).length} summary rows)`:''}. Bars show current start to finish with % complete filled in; the dark line on top is the actual span; the thin line under a bar is the baseline (planned); the red line is today. <b>A</b> marks an actual date. Durations without a figure from the contractor’s file are counted in working days (Mon–Fri).${CAN?' Click an activity to edit it.':''}</p>`:'<div class="empty">No activities match.</div>'}
  </section>`;
 }
 
@@ -1797,7 +1799,7 @@ async function saveSchAct(){readF();const x=D.data;
  if(x.finish<x.start){toast('The finish is before the start.');return false}
  if(x.af&&x.as&&x.af<x.as){toast('The actual finish is before the actual start.');return false}
  const old=D.id?schActs(S.pid).find(a=>a.id===D.id):null,nv=v=>String(v??'').trim()===''?'':num(v);
- const doc=schDoc(S.pid),rec={id:D.id||schId(),code:String(x.code||'').trim(),grp:String(x.grp||'').trim(),name:String(x.name).trim(),start:x.start,finish:x.finish,as:x.as||'',af:x.af||'',bs:x.bs||'',bf:x.bf||'',odur:x.ms?0:nv(x.dur),rdur:nv(x.rdur),tf:nv(x.tf),pct:x.af&&!num(x.pct)?100:Math.max(0,Math.min(100,num(x.pct))),ms:!!x.ms,note:x.note||'',x:old?.x||{}};
+ const doc=schDoc(S.pid),rec={id:D.id||schId(),code:String(x.code||'').trim(),grp:String(x.grp||'').trim(),name:String(x.name).trim(),start:x.start,finish:x.finish,as:x.as||'',af:x.af||'',bs:x.bs||'',bf:x.bf||'',odur:x.ms?0:nv(x.dur),rdur:nv(x.rdur),tf:nv(x.tf),pct:x.af&&!num(x.pct)?100:Math.max(0,Math.min(100,num(x.pct))),ms:!!x.ms,note:x.note||'',x:old?.x||{},sum:old?.sum||undefined,lv:old?.lv||0};
  const i=doc.acts.findIndex(a=>a.id===rec.id);
  if(i>=0)doc.acts[i]=rec;else{const gi=rec.grp?doc.acts.map(a=>a.grp).lastIndexOf(rec.grp):-1;if(gi>=0)doc.acts.splice(gi+1,0,rec);else doc.acts.push(rec)}
  await schWrite(S.pid,doc);return true}
@@ -1829,6 +1831,7 @@ const SCH_COLS=[
  ['af',/actual\s*(finish|end|completion)|^act\.?\s*(finish|end)|^af$|(finish|end)\s*\(?actual/i],
  ['bs',/(baseline|^bl\d?|planned|original|target|plan)\s*\d?\s*(start|begin)/i],
  ['bf',/(baseline|^bl\d?|planned|original|target|plan)\s*\d?\s*(finish|end|completion)/i],
+ ['sum',/^row kind$/i],
  ['_x',/late\s*(start|finish)|free\s*float|constraint|resource|predecessor|successor|calendar|budget|cost|^remaining\s*(start|finish)/i],
  ['start',/^(early\s*|forecast\s*|scheduled\s*|current\s*|projected\s*)?start(\s*date)?$|^start\b|^begin/i],
  ['finish',/^(early\s*|forecast\s*|scheduled\s*|current\s*|projected\s*)?(finish|end)(\s*date)?$|^(finish|end)\b|completion\s*date/i],
@@ -1863,8 +1866,8 @@ function schFromRows(rows){
   let start=schDate(raw.start),finish=schDate(raw.finish),as=schDate(g('as')),af=schDate(g('af')),bs=schDate(g('bs')),bf=schDate(g('bf'));
   if(!as&&isAct(raw.start))as=start;if(!af&&isAct(raw.finish))af=finish;
   const code=String(g('code')??'').trim();
-  const any=start||finish||as||af||bs||bf;
-  if(!any||(useCodes&&!code&&map.grp==null)){curGrp=name;if(!any)continue;if(useCodes&&!code)continue}
+  const any=start||finish||as||af||bs||bf,sum=/summary/i.test(String(g('sum')||''));
+  if(!sum&&(!any||(useCodes&&!code&&map.grp==null))){curGrp=name;if(!any)continue;if(useCodes&&!code)continue}
   const od=durDays(g('odur'));
   if(!start)start=as||bs;if(!finish)finish=af||bf;
   if(start&&!finish&&od>0)finish=addDays(start,od-1,true);
@@ -1872,7 +1875,7 @@ function schFromRows(rows){
   const pr=g('pct');let pct=num(pr);if(pct>0&&pct<=1&&!/%/.test(String(pr))&&typeof pr==='number')pct*=100;if(af&&!String(pr??'').trim())pct=100;
   const mv=String(g('ms')||'');
   const x={};Object.entries(cm.x).forEach(([ci,h])=>{const v=r[ci];if(v!==''&&v!=null)x[h]=v instanceof Date?schDate(v):String(v).trim()});
-  out.push({code,grp:map.grp!=null?String(g('grp')??'').trim():curGrp,name,start,finish,as,af,bs,bf,odur:od,rdur:durDays(g('rdur')),tf:durDays(g('tf')),pct:Math.max(0,Math.min(100,Math.round(pct))),ms:/mile|^y(es)?$|^true$|^x$|^1$|^start\s*mile|finish\s*mile/i.test(mv)||(od===0&&String(g('odur')).trim()!==''),x})}
+  out.push({code,grp:(map.grp!=null&&String(g('grp')??'').trim())||curGrp,name,sum:sum||undefined,lv:r.lv||0,start,finish,as,af,bs,bf,odur:od,rdur:durDays(g('rdur')),tf:durDays(g('tf')),pct:Math.max(0,Math.min(100,Math.round(pct))),ms:/mile|^y(es)?$|^true$|^x$|^1$|^start\s*mile|finish\s*mile/i.test(mv)||(od===0&&String(g('odur')).trim()!==''),x})}
  return out;
 }
 function schFromMsp(txt){
@@ -1883,14 +1886,14 @@ function schFromMsp(txt){
  const d=s=>String(s||'').slice(0,10);
  const out=[],path=[];
  [...x.getElementsByTagName('Task')].forEach(t=>{if(v(t,'UID')==='0'||v(t,'IsNull')==='1')return;const lvl=+v(t,'OutlineLevel')||1,name=v(t,'Name');if(!name)return;
-  if(v(t,'Summary')==='1'){path[lvl-1]=name;path.length=lvl;return}
+  const sum=v(t,'Summary')==='1';const grp=path.slice(0,lvl-1).filter(Boolean).join(' › ');if(sum){path[lvl-1]=name;path.length=lvl}
   const as=d(v(t,'ActualStart')),af=d(v(t,'ActualFinish'));let start=d(v(t,'Start')),finish=d(v(t,'Finish'));
   if(!start&&!finish&&!as&&!af)return;start=start||as||finish;finish=finish||af||start;
   const bl=[...t.children].find(c=>c.localName==='Baseline'&&(v(c,'Number')||'0')==='0');
   const ts=v(t,'TotalSlack'),ex={};
   [['EarlyStart','Early start'],['EarlyFinish','Early finish'],['LateStart','Late start'],['LateFinish','Late finish'],['ConstraintDate','Constraint date'],['Deadline','Deadline']].forEach(([k,l])=>{const val=d(v(t,k));if(val)ex[l]=val});
   if(v(t,'Critical')==='1')ex['Critical']='Yes';
-  out.push({code:v(t,'WBS')||v(t,'ID'),grp:path.slice(0,lvl-1).filter(Boolean).join(' › '),name,start,finish,as,af,bs:bl?d(v(bl,'Start')):'',bf:bl?d(v(bl,'Finish')):'',
+  out.push({code:v(t,'WBS')||v(t,'ID'),grp,name,sum:sum||undefined,lv:lvl-1,start,finish,as,af,bs:bl?d(v(bl,'Start')):'',bf:bl?d(v(bl,'Finish')):'',
    odur:pt(v(t,'Duration')),rdur:pt(v(t,'RemainingDuration')),tf:ts!==''?Math.round(+ts/(hpd*600)*10)/10:'',pct:+v(t,'PercentComplete')||0,ms:v(t,'Milestone')==='1',note:v(t,'Notes'),x:ex})});
  return out;
 }
@@ -1912,35 +1915,57 @@ function schFromXer(txt){
 }
 async function schPdf(b){
  const L=await loadPdfJs(),pdf=await L.getDocument({data:b,isEvalSupported:false}).promise,pages=[];
- for(let pn=1;pn<=pdf.numPages;pn++){const pg=await pdf.getPage(pn),tc=await pg.getTextContent();
-  const its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
+ const DTS=/^((mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}-[A-Za-z]{3}-\d{2,4})/i;
+ for(let pn=1;pn<=pdf.numPages;pn++){const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),vp=pg.getViewport({scale:1});
+  // page coordinates as seen on screen, so rotated (landscape) pages read left to right
+  const its=[];tc.items.forEach(t=>{if(!t.str||!t.str.trim())return;const m=L.Util.transform(vp.transform,t.transform);if(Math.abs(m[1])>Math.abs(m[0])+0.01)return;
+   const h=Math.hypot(m[2],m[3])||8,w=t.width*(Math.hypot(m[0],m[1])/(Math.hypot(t.transform[0],t.transform[1])||1));its.push({s:t.str.trim(),x:m[4],y:-m[5],w,h})});
   its.sort((a,b)=>b.y-a.y||a.x-b.x);const pl=[];
-  its.forEach(t=>{const l=pl.find(l=>Math.abs(l.y-t.y)<=Math.max(2,t.h*0.35));if(l)l.it.push(t);else pl.push({y:t.y,h:t.h,it:[t]})});
+  its.forEach(t=>{const l=pl.find(l=>Math.abs(l.y-t.y)<=Math.max(1,t.h*0.35));if(l)l.it.push(t);else pl.push({y:t.y,h:t.h,it:[t]})});
   pl.sort((a,b)=>b.y-a.y);
-  pl.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(4,t.h*0.6)){c.s+=(t.x-(c.x+c.w)>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
+  pl.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(1.2,t.h*0.3)&&!DTS.test(t.s)&&!DTS.test(c.s)){c.s+=(t.x-(c.x+c.w)>t.h*0.12?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
   pages.push(pl)}
- // a) table read: header found on each page (or carried from the last page), two-line headers joined, cells cut by column x
- let H=null,rows=[],hdrRow=null,nHdr=0;
+ // a) table read: header found on each page (or carried from the last page), two-line headers joined, cells cut by column x.
+ //    Timeline headings (Qtr, months, years) end the table: bar labels drawn on the chart are ignored.
+ const TL=/^(qtr|quarter|q[1-4]\b|half\s*\d|h[12]\b|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|week|wk\s*\d|20\d\d$|'?\d\d$)/i;
+ let H=null,rows=[],hdrRow=null,nHdr=0,cut=Infinity;
  pages.forEach(pl=>{
   for(let i=0;i<pl.length;i++){let cells=pl[i].cells.map(c=>({...c}));
    const up=pl[i-1],dn=pl[i+1],ov=(a,b)=>a.x<b.x+b.w+2&&b.x<a.x+a.w+2;
-   const join=(o,pre)=>{if(o&&Math.abs(o.y-pl[i].y)<pl[i].h*2.2)cells.forEach(c=>{const m=o.cells.find(u=>ov(u,c)&&u.s.length<24&&!schDate(u.s));if(m)c.s=pre?m.s+' '+c.s:c.s+' '+m.s})};
+   const join=(o,pre)=>{if(o&&Math.abs(o.y-pl[i].y)<pl[i].h*2.2)cells.forEach(c=>{const m=o.cells.find(u=>ov(u,c)&&u.s.length<24&&!schDate(u.s)&&!TL.test(u.s));if(m)c.s=pre?m.s+' '+c.s:c.s+' '+m.s})};
    const nk=c=>Object.keys(c.m).length,hdrish=o=>o&&o.cells.every(u=>!schDate(u.s)&&u.s.length<24);
    let c=schCols(cells.map(c=>c.s));
-   for(const [o,pre] of [[up,1],[dn,0]]){if(!hdrish(o))continue;const keep=cells;cells=cells.map(c=>({...c}));join(o,pre);const c2=schCols(cells.map(c=>c.s));if(c2.ok&&nk(c2)>nk(c)||(!c.ok&&c2.ok))c=c2;else cells=keep}
-   if(c.ok&&cells.length>=3){H={xs:cells.map(c=>c.x),y:pl[i].y,page:pl,i};if(!hdrRow)hdrRow=cells.map(c=>c.s);nHdr++;break}}
+   if(c.ok)for(const [o,pre] of [[up,1],[dn,0]]){if(!hdrish(o))continue;const keep=cells;cells=cells.map(c=>({...c}));join(o,pre);const c2=schCols(cells.map(c=>c.s));if(c2.ok&&nk(c2)>nk(c))c=c2;else cells=keep}
+   if(!c.ok){for(const [o,pre] of [[up,1],[dn,0]]){if(!hdrish(o))continue;const keep=cells;cells=cells.map(c=>({...c}));join(o,pre);const c2=schCols(cells.map(c=>c.s));if(c2.ok){c=c2;break}cells=keep}}
+   if(c.ok&&cells.length>=3){
+    // where the chart starts: first timeline heading on this line or the line below
+    const tl=[...cells,...(dn?dn.cells:[])].filter(u=>TL.test(u.s)&&u.x>cells[0].x).map(u=>u.x);
+    const k=cells.findIndex(u=>TL.test(u.s));if(k>0)cells=cells.slice(0,k);
+    cut=tl.length?Math.min(...tl)-2:Infinity;
+    H={xs:cells.map(c=>c.x),y:pl[i].y,page:pl,i,cut};if(!hdrRow)hdrRow=cells.map(c=>c.s);nHdr++;break}}
   if(!H)return;
-  const xs=H.xs,col=x=>{let k=0;for(let j=0;j<xs.length;j++)if(x>=xs[j]-14)k=j;return k};
-  const nameCol=hdrRow?schCols(hdrRow).m.name:1;let prev=null;
-  pl.forEach((l,li)=>{if(H.page===pl&&l.y>=H.y-1)return;if(H.page===pl&&H.y-l.y<l.h*2.2&&l.cells.every(u=>!schDate(u.s)&&u.s.length<24)&&!/\d/.test(l.cells.map(u=>u.s).join('')))return;
-   const r=Array(xs.length).fill('');l.cells.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});
+  const xs=H.xs,col=x=>{let k=0;for(let j=0;j<xs.length;j++)if(x>=xs[j]-6)k=j;return k};
+  const hm=hdrRow?schCols(hdrRow).m:{},nameCol=hm.name??1,codeCol=hm.code;let prev=null;
+  pl.forEach((l,li)=>{if(H.page===pl&&l.y>=H.y-1)return;
+   const cs=l.it.filter(c=>c.x<H.cut);if(!cs.length)return;
+   if(H.page===pl&&H.y-l.y<l.h*2.6&&cs.every(u=>!schDate(u.s)&&u.s.length<24)&&cs.some(u=>TL.test(u.s)))return;
+   const r=Array(xs.length).fill('');let ind=null;cs.forEach(c=>{const k=col(c.x);if(k===nameCol&&ind==null)ind=c.x;r[k]=r[k]?r[k]+' '+c.s:c.s});
    if(schCols(r).ok)return;
-   const filled=r.map((v,k)=>v?k:-1).filter(k=>k>=0);
+   if(/^page\s*\d/i.test(r.join(' ').trim()))return;
+   const filled=r.map((v,k)=>v?k:-1).filter(k=>k>=0),dated=r.some(v=>schDate(v));
    // a wrapped activity name: only the name column has text, right under a row that has dates
-   if(prev&&filled.length===1&&filled[0]===nameCol&&prev.y-l.y<l.h*1.9&&prev.dated){prev.r[nameCol]+=' '+r[nameCol];prev.y=l.y;return}
-   const dated=r.some(v=>schDate(v));prev={r,y:l.y,dated};rows.push(r)});
+   if(prev&&filled.length===1&&filled[0]===nameCol&&prev.y-l.y<l.h*2.2&&prev.dated){prev.r[nameCol]+=' '+r[nameCol];prev.y=l.y;return}
+   // name on one line, its figures on the next (no ID or name of their own)
+   if(prev&&!prev.dated&&dated&&!r[nameCol]&&(codeCol==null||!r[codeCol])&&prev.y-l.y<l.h*3){r.forEach((v,k)=>{if(v&&!prev.r[k])prev.r[k]=v});prev.dated=true;prev.y=l.y;return}
+   prev={r,y:l.y,dated,ind};rows.push(prev)});
  });
- let viaHdr=[];if(hdrRow){try{viaHdr=schFromRows([hdrRow,...rows])}catch(e){}}
+ // outline: a row whose next row is indented further is a summary (MS Project / P6 band); its name becomes the group path
+ const nameCol=hdrRow?(schCols(hdrRow).m.name??1):1;
+ if(rows.length){const inds=[...new Set(rows.map(r=>r.ind).filter(v=>v!=null).map(v=>Math.round(v)))].sort((a,b)=>a-b);
+  const lvl=r=>r.ind==null?0:inds.findIndex(v=>Math.abs(v-r.ind)<1.5);const path=[];
+  rows.forEach((r,i)=>{const lv=lvl(r),nx=rows[i+1];r.lv=lv;r.sum=!!nx&&nx.ind!=null&&r.ind!=null&&nx.ind>r.ind+1.5;path.length=lv;r.grp=path.filter(Boolean).join(' › ');if(r.sum)path[lv]=r.r[nameCol]})}
+ rows=rows.map(o=>Object.assign([...o.r,o.grp||'',o.sum?'Summary':''],{lv:o.lv}));
+ let viaHdr=[];if(hdrRow){const hasG=schCols(hdrRow).m.grp!=null;try{viaHdr=schFromRows([[...hdrRow,hasG?'Outline path':'Outline group','Row kind'],...rows])}catch(e){console.warn(e)}}
  // b) line read: any line holding dates; text before the first date is the activity (leading ID and duration split off)
  const DT=/(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-\s\/][A-Za-z]{3}[A-Za-z]*[-\s\/,]+\d{2,4}|[A-Za-z]{3}[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})(\s*[A*](?![a-z]))?/g;
  const viaLine=[];let lastAct=null;
@@ -1985,11 +2010,11 @@ async function schFile(f){
  r.acts.forEach(a=>a.id=schId());
  D={kind:'schimp',imp:r,file:f.name,data:{mode:has?'merge':'replace',rev:String((+doc?.rev||0)+(has?1:0)||''),recv:today(),base:!doc?.baseDate&&!anyBl,keep:!!r.pdf},rows:{}};
  const lo=r.acts.reduce((m,a)=>!m||a.start<m?a.start:m,''),hi=r.acts.reduce((m,a)=>a.finish>m?a.finish:m,'');
- openDlg(`<div class="dh"><h3>Import schedule</h3></div><div class="db"><p><b>${r.acts.length}</b> activities found in ${esc(f.name)} (${esc(r.src)}), ${esc(fd(lo))} to ${esc(fd(hi))}${r.acts.filter(a=>a.ms).length?', including '+r.acts.filter(a=>a.ms).length+' milestones':''}.</p>
+ openDlg(`<div class="dh"><h3>Import schedule</h3></div><div class="db"><p><b>${r.acts.length}</b> line items found in ${esc(f.name)}${r.acts.some(a=>a.sum)?` (${r.acts.filter(a=>!a.sum).length} activities and ${r.acts.filter(a=>a.sum).length} summary rows)`:''} (${esc(r.src)}), ${esc(fd(lo))} to ${esc(fd(hi))}${r.acts.filter(a=>a.ms).length?', including '+r.acts.filter(a=>a.ms).length+' milestones':''}.</p>
  <div class="fg">${has?F('mode','How to bring it in',{t:'sel',opts:[['merge','Update matching activities (by ID or name), add new ones'],['replace','Replace the current schedule']]}):''}${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}${F('base',doc?.baseDate?'Reset the baseline to these dates':'Set these dates as the baseline',{t:'cb'})}${r.pdf?F('keep','Keep this PDF as the schedule of record',{t:'cb'}):''}</div>${r.pdf?'<p class="sub" style="margin-top:10px">Activities were read from the PDF’s text. Rows with odd names or dates can be fixed or deleted after import; the PDF itself stays the official copy.</p>':''}
  ${(()=>{const has=k=>r.acts.some(a=>a[k]!==''&&a[k]!=null),cols=[['as','Actual start',1],['af','Actual finish',1],['bs','Baseline start',1],['bf','Baseline finish',1],['odur','Orig. dur.'],['rdur','Rem. dur.'],['tf','Float']].filter(([k])=>has(k)),xk=[...new Set(r.acts.flatMap(a=>Object.keys(a.x||{})))];
  return `<p class="sub" style="margin-top:10px">Fields found: start, finish${cols.map(c=>', '+c[1].toLowerCase()).join('')}${r.acts.some(a=>a.ms)?', milestones':''}${r.acts.some(a=>+a.pct)?', % complete':''}${xk.length?'; also kept: '+esc(xk.join(', ')):''}.</p>
- <div class="gwrap" style="max-height:46vh;overflow:auto;margin-top:8px"><table class="gant"><thead><tr><th>ID</th><th>Phase / area</th><th>Activity</th><th class="n">Start</th><th class="n">Finish</th>${cols.map(c=>`<th class="n">${c[1]}</th>`).join('')}<th class="n">%</th></tr></thead><tbody>${r.acts.map(a=>`<tr><td class="sub">${esc(a.code)}</td><td class="sub">${esc(a.grp)}</td><td>${a.ms?'◆ ':''}${esc(a.name)}</td><td class="n">${esc(fd(a.start))}</td><td class="n">${esc(fd(a.finish))}</td>${cols.map(([k,,dt])=>`<td class="n">${a[k]===''||a[k]==null?'—':dt?esc(fd(a[k])):esc(a[k])}</td>`).join('')}<td class="n">${a.pct}</td></tr>`).join('')}</tbody></table></div>`})()}
+ <div class="gwrap" style="max-height:46vh;overflow:auto;margin-top:8px"><table class="gant"><thead><tr><th>ID</th><th>Phase / area</th><th>Activity</th><th class="n">Start</th><th class="n">Finish</th>${cols.map(c=>`<th class="n">${c[1]}</th>`).join('')}<th class="n">%</th></tr></thead><tbody>${r.acts.map(a=>`<tr${a.sum?' class="gg"':''}><td class="sub">${esc(a.code)}</td><td class="sub">${esc(a.grp)}</td><td style="padding-left:${8+Math.min(a.lv||0,8)*12}px">${a.ms?'◆ ':''}${esc(a.name)}</td><td class="n">${esc(fd(a.start))}</td><td class="n">${esc(fd(a.finish))}</td>${cols.map(([k,,dt])=>`<td class="n">${a[k]===''||a[k]==null?'—':dt?esc(fd(a[k])):esc(a[k])}</td>`).join('')}<td class="n">${a.pct}</td></tr>`).join('')}</tbody></table></div>`})()}
  <p class="sub">Check a few dates against the contractor’s file before importing. Dates written like 03/04/2026 are read month first unless the day is over 12.</p></div>
  <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sx="impsave">Import ${r.acts.length} activities</button></div>`);
 }
