@@ -106,9 +106,32 @@ table.gant.z .gt{width:auto}
 .gsum{position:absolute;top:9px;height:6px;background:var(--mute);border-radius:1px}
 tr.gg td{background:var(--s2);font-weight:600}
 .gp{width:4.6em;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--s1);text-align:end}
-@media(max-width:700px){table.gant td:nth-child(1),table.gant th:nth-child(1),table.gant td:nth-child(5),table.gant th:nth-child(5),table.gant td:nth-child(7),table.gant th:nth-child(7){display:none}table.gant td:nth-child(2){min-width:140px}}
+
 .gac{position:absolute;top:2px;height:3px;border-radius:2px;background:var(--ink);opacity:.85;z-index:2}
 .ga{font-size:10px;color:var(--ok);font-weight:700;margin-left:2px}
+/* full-width schedule with sticky names and header */
+main:has(.schsec){max-width:none}
+.schsec .gwrap{scroll-margin-top:calc(var(--hdr,60px) + 8px);max-height:calc(100vh - var(--hdr,60px) - 40px);min-height:360px;overflow:auto;overscroll-behavior:contain;cursor:grab}
+.schsec .gwrap.drag{cursor:grabbing;user-select:none}
+.schsec table.gant{border-collapse:separate;border-spacing:0}
+.schsec table.gant th{position:sticky;top:0;z-index:5;background:var(--card);vertical-align:bottom}
+.schsec table.gant td,.schsec table.gant th{border-bottom:1px solid var(--line);white-space:nowrap}
+.schsec table.gant td{padding:4px 8px;background:var(--bg)}
+.schsec table.gant tr.gg td{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.schsec table.gant tr.gx:hover td{background:color-mix(in srgb,var(--sky) 10%,var(--bg))}
+.schsec table.gant .c1{position:sticky;left:0;z-index:3;width:56px;min-width:56px;max-width:56px;overflow:hidden;text-overflow:ellipsis}
+.schsec table.gant .c2{position:sticky;left:56px;z-index:3;width:300px;min-width:300px;max-width:300px;box-shadow:1px 0 0 var(--edge2)}
+.schsec table.gant th.c1,.schsec table.gant th.c2{z-index:7}
+.schsec .gnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schsec table.gant td:nth-child(2){max-width:300px}
+.schsec .gp{width:4em;padding:2px 5px}
+.schsec .gst .chip{font-size:11.5px;padding:1px 8px}
+.gtr.gh.g2{height:34px}
+.gtr.gh .gml{top:0}
+.gwl{position:absolute;top:18px;font-size:10px;color:var(--faint);transform:translateX(-1px);padding-left:2px;text-transform:none;letter-spacing:0}
+.gwl.mo{color:var(--soft)}
+.gw{position:absolute;top:-6px;bottom:-6px;border-left:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+@media(max-width:700px){.schsec table.gant .c2{width:170px;min-width:170px;max-width:170px}}
 </style>
 <header class="bar">
   <div class="top">
@@ -1694,7 +1717,7 @@ function header(){
    One doc per project at sched/<pid>: {pid, acts:[{id,code,grp,name,start,finish,as,af,bs,bf,odur,rdur,tf,pct,ms,note,x:{other column:value}}], rev, recv, note,
    baseDate, baseRev, hist:[{rev,recv,at,by,n,src}], updated}. Activities keep the contractor's order. Imports read
    CSV/Excel (header row detected), MS Project XML and Primavera P6 XER; a PDF table is tried as a last resort. */
-S.sched=S.sched||{};S.sf={f:'all',q:'',zoom:'fit',order:'sched',cols:'cur'};
+S.sched=S.sched||{};S.sf={f:'all',q:'',zoom:'month',order:'sched',cols:'cur',sl:null,st:0,pid:''};
 const schOf=pid=>S.sched[pid]||null;
 const schActs=pid=>(schOf(pid)?.acts||[]).filter(a=>a&&a.name!=null);
 const schId=()=>Math.random().toString(36).slice(2,10);
@@ -1724,6 +1747,10 @@ function schWrite(pid,doc){doc.pid=pid;doc.updated=new Date().toISOString();S.sc
  const p=schQ.then(()=>db.doc('sched/'+pid).set(body));schQ=p.catch(()=>{});return p}
 const schDoc=pid=>JSON.parse(JSON.stringify(schOf(pid)||{pid,acts:[],hist:[]}));
 
+function schToday(smooth){const w=document.querySelector('.schsec .gwrap'),td=w&&w.querySelector('tbody .gtd'),c2=w&&w.querySelector('th.c2');if(!td)return;const off=(c2?c2.getBoundingClientRect().right:w.getBoundingClientRect().left);w.scrollTo({left:w.scrollLeft+td.getBoundingClientRect().left-off-(w.clientWidth-(off-w.getBoundingClientRect().left))*0.25,behavior:smooth?'smooth':'auto'})}
+function schAfter(){setTimeout(()=>{const w=document.querySelector('.schsec .gwrap');if(!w)return;
+ if(S.sf.pid!==S.pid||S.sf.sl==null){S.sf.pid=S.pid;schToday();S.sf.sl=w.scrollLeft;S.sf.st=0}else{w.scrollLeft=S.sf.sl;w.scrollTop=S.sf.st}
+ w.addEventListener('scroll',()=>{S.sf.sl=w.scrollLeft;S.sf.st=w.scrollTop},{passive:true})},0)}
 function vSched(){
  const p=P(),doc=schOf(S.pid),all=schActs(S.pid),f=S.sf,sm=schSummary(S.pid),t=today();
  const btns=CAN?`<button class="btn pri sm" data-sx="add">Add activity</button><label class="btn sm" style="cursor:pointer">Import schedule<input type="file" hidden data-sx="file" accept=".pdf,.xml,.mpp,.xlsx,.xls,.csv,.xer,.txt"></label>`:'';
@@ -1734,7 +1761,7 @@ function vSched(){
  if(doc.baseDate||all.some(a=>a.bf))tiles.push([sm.slip,'Later than baseline',sm.slip>0]);
  let rows=all.map((a,i)=>({a,i,s:schState(a)}));const hasSum=all.some(a=>a.sum);
  if(f.f!=='all'||f.q||f.order!=='sched')rows=rows.filter(r=>!r.a.sum);
- const t30=addDays(t,30,false);
+ schAfter();const t30=addDays(t,30,false);
  if(f.f==='late')rows=rows.filter(r=>r.s.k==='late'||r.s.k==='behind');
  else if(f.f==='next')rows=rows.filter(r=>r.s.k!=='done'&&r.a.start<=t30&&(r.a.finish||r.a.start)>=t);
  else if(f.f==='ms')rows=rows.filter(r=>r.a.ms);
@@ -1745,12 +1772,16 @@ function vSched(){
  let lo=sm.lo,hi=sm.hi;all.forEach(a=>{if(a.bs&&a.bs<lo)lo=a.bs;if(a.bf&&a.bf>hi)hi=a.bf});
  if(!lo)lo=t;if(!hi||hi<lo)hi=lo;
  const L=pd(lo);L.setDate(1);const H=pd(hi);H.setMonth(H.getMonth()+1,1);const s0=ymd(L),span=Math.max(1,dd(s0,ymd(H)));
- const ppd={fit:0,month:4,week:16}[f.zoom]||0,tw=ppd?Math.round(span*ppd)+'px':'100%';
+ const ppd={fit:0,qtr:1.4,month:4,week:14,day:34}[f.zoom]||0,tw=ppd?Math.round(span*ppd)+'px':'100%';
  const X=d=>Math.max(0,Math.min(100,dd(s0,d)/span*100));
  const months=[];{const m=new Date(L);while(m<H){const a=ymd(m);m.setMonth(m.getMonth()+1);months.push([a,ymd(m)])}}
  const every=ppd?1:Math.ceil(months.length/14);
- const grid=`${months.map(([a],i)=>`<span class="gm" style="left:${X(a)}%"></span>`).join('')}${t>=s0&&t<=ymd(H)?`<span class="gtd" style="left:${X(t)}%"></span>`:''}`;
+const grid0=`${months.map(([a],i)=>`<span class="gm" style="left:${X(a)}%"></span>`).join('')}${t>=s0&&t<=ymd(H)?`<span class="gtd" style="left:${X(t)}%"></span>`:''}`;
+ const wk=[];if(ppd>=10){const d=pd(s0);while(d.getDay()!==1)d.setDate(d.getDate()+1);while(ymd(d)<ymd(H)){wk.push(ymd(d));d.setDate(d.getDate()+(ppd>=30?1:7))}}
+ const whead=wk.map(d=>`<span class="gwl${ppd>=30&&pd(d).getDay()===1?' mo':''}" style="left:${X(d)}%">${pd(d).getDate()}</span>`).join('');
+ const wgrid=ppd>=10?wk.filter(d=>pd(d).getDay()===1).map(d=>`<span class="gw" style="left:${X(d)}%"></span>`).join(''):'';
  const mhead=months.map(([a,b],i)=>i%every?'':`<span class="gml" style="left:${X(a)}%;width:${X(b)-X(a)}%">${esc(pd(a).toLocaleDateString('en-CA',{month:'short'})+(pd(a).getMonth()===0||i===0?' '+pd(a).getFullYear():''))}</span>`).join('');
+  const grid=grid0+wgrid;
  const bar=a=>{const pct=Math.min(100,+a.pct||0),s=schState(a);let h='';
   if(a.bs&&a.bf)h+=a.ms?`<span class="gbl ms" style="left:${X(a.bf)}%" title="Baseline ${esc(fd(a.bf))}"></span>`:`<span class="gbl" style="left:${X(a.bs)}%;width:${Math.max(.3,X(addDays(a.bf,1))-X(a.bs))}%" title="Baseline ${esc(fd(a.bs))} – ${esc(fd(a.bf))}"></span>`;
   if(a.ms&&(a.finish||a.start))h+=`<span class="gms ${s.k}" style="left:${X(a.finish||a.start)}%" title="${esc(a.name)}: ${esc(fd(a.finish||a.start))}"></span>`;
@@ -1764,19 +1795,19 @@ function vSched(){
  let lastG=null;const showG=f.order==='sched'&&!hasSum&&all.some(a=>a.grp);
  const body=rows.map(({a,s})=>{let g='';
   if(showG&&a.grp!==lastG){lastG=a.grp;const ga=all.filter(x=>x.grp===a.grp);let glo='',ghi='',w=0,wc=0;ga.forEach(x=>{if(x.start&&(!glo||x.start<glo))glo=x.start;if(x.finish&&(!ghi||x.finish>ghi))ghi=x.finish;const d=Math.max(1,schDur(x));w+=d;wc+=d*schPct(x)});
-   g=`<tr class="gg"><td colspan="${ncol}">${esc(a.grp||'Ungrouped')} <span class="sub">${ga.length} · ${w?Math.round(wc/w):0}%</span></td><td class="gt"><div class="gtr">${grid}${glo&&ghi?`<span class="gsum" style="left:${X(glo)}%;width:${Math.max(.4,X(addDays(ghi,1))-X(glo))}%"></span>`:''}</div></td></tr>`}
+   g=`<tr class="gg"><td class="c1"></td><td class="c2"><span class="gnm">${esc(a.grp||'Ungrouped')} <span class="sub">${ga.length} · ${w?Math.round(wc/w):0}%</span></span></td><td colspan="${ncol-2}"></td><td class="gt"><div class="gtr">${grid}${glo&&ghi?`<span class="gsum" style="left:${X(glo)}%;width:${Math.max(.4,X(addDays(ghi,1))-X(glo))}%"></span>`:''}</div></td></tr>`}
   const vr=s.var,pad=a.lv?`padding-left:${8+Math.min(a.lv,8)*14}px`:'';
-  if(a.sum){const sp=Math.round(schPct(a));return `<tr class="gg${CAN?' gx':''}" data-sid="${esc(a.id)}"><td class="sub">${esc(a.code||'')}</td><td style="${pad}">${esc(a.name)}</td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${nd(a.odur)}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.odur!==''&&a.odur!=null?nd(a.odur):''}</td>`}<td class="n">${sp?sp+'%':''}</td><td></td><td class="gt"><div class="gtr">${grid}${a.start&&a.finish?`<span class="gsum" style="left:${X(a.start)}%;width:${Math.max(.4,X(addDays(a.finish,1))-X(a.start))}%" title="${esc(a.name)}: ${esc(fd(a.start))} – ${esc(fd(a.finish))}"></span>`:''}</div></td></tr>`}
-  return g+`<tr data-sid="${esc(a.id)}"${CAN?' class="gx"':''}><td class="sub">${esc(a.code||'')}</td><td style="${pad}">${a.ms?'◆ ':''}${esc(a.name)}${vr?`<div class="sub" style="color:${vr>0?'var(--acc)':'var(--ok)'}">${vr>0?vr+'d later':-vr+'d earlier'} than baseline</div>`:''}</td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${a.odur!=null&&a.odur!==''?nd(a.odur):a.ms?'MS':schDur(a)+'d'}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.ms?'MS':(a.odur!=null&&a.odur!==''?nd(a.odur):schDur(a)+'d')}</td>`}<td class="n">${CAN?`<input class="gp" type="number" min="0" max="100" step="5" value="${schPct(a)}" data-sx="pct" data-id="${esc(a.id)}" aria-label="Percent complete for ${esc(a.name)}">`:(+a.pct||0)+'%'}</td><td>${s.k==='late'||s.k==='behind'?`<span class="chip late">${esc(s.l)}</span>`:s.k==='done'?`<span class="chip ok">${esc(s.l)}</span>`:`<span class="sub">${esc(s.l)}</span>`}</td><td class="gt"><div class="gtr">${grid}${bar(a)}</div></td></tr>`}).join('');
- return `<section class="sec">${head}
+  if(a.sum){const sp=Math.round(schPct(a));return `<tr class="gg${CAN?' gx':''}" data-sid="${esc(a.id)}"><td class="sub c1">${esc(a.code||'')}</td><td class="c2" style="${pad}" title="${esc(a.name)}"><span class="gnm">${esc(a.name)}</span></td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${nd(a.odur)}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.odur!==''&&a.odur!=null?nd(a.odur):''}</td>`}<td class="n">${sp?sp+'%':''}</td><td></td><td class="gt"><div class="gtr">${grid}${a.start&&a.finish?`<span class="gsum" style="left:${X(a.start)}%;width:${Math.max(.4,X(addDays(a.finish,1))-X(a.start))}%" title="${esc(a.name)}: ${esc(fd(a.start))} – ${esc(fd(a.finish))}"></span>`:''}</div></td></tr>`}
+  return g+`<tr data-sid="${esc(a.id)}"${CAN?' class="gx"':''}><td class="sub c1">${esc(a.code||'')}</td><td class="c2" style="${pad}" title="${esc(a.name)}"><span class="gnm">${a.ms?'◆ ':''}${esc(a.name)}</span></td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${a.odur!=null&&a.odur!==''?nd(a.odur):a.ms?'MS':schDur(a)+'d'}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.ms?'MS':(a.odur!=null&&a.odur!==''?nd(a.odur):schDur(a)+'d')}</td>`}<td class="n">${CAN?`<input class="gp" type="number" min="0" max="100" step="5" value="${schPct(a)}" data-sx="pct" data-id="${esc(a.id)}" aria-label="Percent complete for ${esc(a.name)}">`:(+a.pct||0)+'%'}</td><td class="gst">${s.k==='late'||s.k==='behind'?`<span class="chip late">${esc(s.l)}</span>`:s.k==='done'?`<span class="chip ok">${esc(s.l)}</span>`:`<span class="sub">${esc(s.l)}</span>`}${vr?` <span class="chip ${vr>0?'late':'ok'}" title="${vr>0?vr+' days later':-vr+' days earlier'} than baseline">${vr>0?'+':'−'}${Math.abs(vr)}d vs BL</span>`:''}</td><td class="gt"><div class="gtr">${grid}${bar(a)}</div></td></tr>`}).join('');
+ return `<section class="sec schsec">${head}
  <div class="gtiles">${tiles.map(([v,l,hot])=>`<div class="fig1${hot?' hot':''}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>
  <div class="filters"><div class="seg">${[['all','All'],['open','Not complete'],['next','Next 30 days'],['late','Late or behind'],['ms','Milestones']].map(([v,l])=>`<button data-sx="f" data-v="${v}" aria-pressed="${f.f===v}">${l}</button>`).join('')}</div>
- <div class="seg">${[['fit','Fit'],['month','Months'],['week','Weeks']].map(([v,l])=>`<button data-sx="zoom" data-v="${v}" aria-pressed="${f.zoom===v}">${l}</button>`).join('')}</div>
+ <div class="seg">${[['fit','Fit'],['qtr','Quarters'],['month','Months'],['week','Weeks'],['day','Days']].map(([v,l])=>`<button data-sx="zoom" data-v="${v}" aria-pressed="${f.zoom===v}">${l}</button>`).join('')}<button data-sx="today" title="Scroll the chart to today">Today</button></div>
  <div class="seg">${[['cur','Key dates'],['all','All dates']].map(([v,l])=>`<button data-sx="cols" data-v="${v}" aria-pressed="${f.cols===v}">${l}</button>`).join('')}</div>
  <div class="seg">${[['sched','Schedule order'],['start','By start']].map(([v,l])=>`<button data-sx="order" data-v="${v}" aria-pressed="${f.order===v}">${l}</button>`).join('')}</div>
  <input class="q" type="search" placeholder="Search ID, activity or area" value="${esc(f.q)}" data-sx="q" aria-label="Search the schedule"></div>
- ${rows.length?`<div class="gwrap"><table class="gant${ppd?' z':''}" style="--gw:${tw}"><thead><tr><th>ID</th><th>Activity</th><th class="n">Start</th><th class="n">Finish</th>${ALL?'<th class="n">Actual start</th><th class="n">Actual finish</th><th class="n">Baseline start</th><th class="n">Baseline finish</th><th class="n">Orig. dur.</th><th class="n">Rem. dur.</th><th class="n">Total float</th>':'<th class="n">Dur.</th>'}<th class="n">%</th><th>Status</th><th class="gt"><div class="gtr gh">${mhead}</div></th></tr></thead><tbody>${body}</tbody></table></div>
- <p class="sub" style="margin-top:8px">${rows.filter(r=>!r.a.sum).length} of ${all.filter(a=>!a.sum).length} activities${hasSum?` (plus ${all.filter(a=>a.sum).length} summary rows)`:''}. Bars show current start to finish with % complete filled in; the dark line on top is the actual span; the thin line under a bar is the baseline (planned); the red line is today. <b>A</b> marks an actual date. Durations without a figure from the contractor’s file are counted in working days (Mon–Fri).${CAN?' Click an activity to edit it.':''}</p>`:'<div class="empty">No activities match.</div>'}
+ ${rows.length?`<div class="gwrap" tabindex="0" aria-label="Schedule chart. Drag or use Shift and the mouse wheel to scroll sideways."><table class="gant${ppd?' z':''}" style="--gw:${tw}"><thead><tr><th class="c1">ID</th><th class="c2">Activity</th><th class="n">Start</th><th class="n">Finish</th>${ALL?'<th class="n">Actual start</th><th class="n">Actual finish</th><th class="n">Baseline start</th><th class="n">Baseline finish</th><th class="n">Orig. dur.</th><th class="n">Rem. dur.</th><th class="n">Total float</th>':'<th class="n">Dur.</th>'}<th class="n">%</th><th>Status</th><th class="gt"><div class="gtr gh${wk.length?' g2':''}">${mhead}${whead}</div></th></tr></thead><tbody>${body}</tbody></table></div>
+ <p class="sub" style="margin-top:8px">${rows.filter(r=>!r.a.sum).length} of ${all.filter(a=>!a.sum).length} activities${hasSum?` (plus ${all.filter(a=>a.sum).length} summary rows)`:''}. Bars show current start to finish with % complete filled in; the dark line on top is the actual span; the thin line under a bar is the baseline (planned); the red line is today. Drag the chart, or use Shift + mouse wheel, to scroll sideways; the activity names stay in place. <b>A</b> marks an actual date. Durations without a figure from the contractor’s file are counted in working days (Mon–Fri).${CAN?' Click an activity to edit it.':''}</p>`:'<div class="empty">No activities match.</div>'}
  </section>`;
 }
 
@@ -2046,6 +2077,10 @@ function schCsv(){const p=P(),doc=schOf(S.pid),A=schActs(S.pid),xk=[...new Set(A
  save(`${p.no||'Project'} contractor schedule${doc?.rev?' rev '+doc.rev:''}.csv`,csv([['Activity ID','Phase / area','Activity','Start','Finish','Actual start','Actual finish','Baseline start','Baseline finish','Original duration (days)','Remaining duration (days)','Total float (days)','% complete','Milestone','Variance vs baseline (days)','Status','Note',...xk],...A.map(a=>{const s=schState(a);return [a.code,a.grp,a.name,a.start,a.finish,a.as||'',a.af||'',a.bs||'',a.bf||'',a.odur!==''&&a.odur!=null?a.odur:schDur(a),a.rdur??'',a.tf??'',schPct(a),a.ms?'Yes':'',s.var??'',s.l,a.note||'',...xk.map(k=>(a.x||{})[k]??'')]})]))}
 function schTpl(){save('Schedule template.csv',csv([['Activity ID','Phase / area','Activity','Start','Finish','Duration (working days)','% complete','Milestone','Actual start','Actual finish','Baseline start','Baseline finish'],['A1000','Site work','Mobilize and site setup',today(),addDays(today(),4,true),5,0,''],['A1010','Site work','Excavation and shoring',addDays(today(),5,true),addDays(today(),19,true),15,0,''],['M100','Milestones','Substantial performance',addDays(today(),180,false),addDays(today(),180,false),0,0,'Yes']]))}
 
+let schDrag=null;
+document.addEventListener('pointerdown',e=>{const w=e.target.closest&&e.target.closest('.gwrap');if(!w||e.button!==0||!e.target.closest('.gt')||e.pointerType==='touch')return;schDrag={w,x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop,moved:false};w.classList.add('drag')});
+document.addEventListener('pointermove',e=>{if(!schDrag)return;const dx=e.clientX-schDrag.x,dy=e.clientY-schDrag.y;if(Math.abs(dx)+Math.abs(dy)>4)schDrag.moved=true;schDrag.w.scrollLeft=schDrag.l-dx;schDrag.w.scrollTop=schDrag.t-dy});
+document.addEventListener('pointerup',()=>{if(!schDrag)return;const d=schDrag;d.w.classList.remove('drag');schDrag=null;if(d.moved){const stop=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',stop,{capture:true}),50)}});
 /* events: own data-sx attribute so the main switch is untouched */
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-sx]');
@@ -2054,7 +2089,8 @@ document.addEventListener('click',async e=>{
  const busy=async fn=>{if(el.disabled)return;el.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){console.error(err);toast(err?.code==='invalid_argument'?'You have view-only access, so changes were not saved.':'Could not save. Try again.')}finally{el.disabled=false}};
  switch(a){
   case 'add':openSchAct('');break;
-  case 'f':case 'zoom':case 'order':case 'cols':S.sf[a]=el.dataset.v;render();if(a==='zoom'&&S.sf.zoom!=='fit'){const w=document.querySelector('.gwrap'),td=w&&w.querySelector('.gtd');if(td)w.scrollLeft=td.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/2}break;
+  case 'f':case 'zoom':case 'order':case 'cols':S.sf[a]=el.dataset.v;render();if(a==='zoom'||a==='f'||a==='cols'){S.sf.sl=null}break;
+  case 'today':schToday(1);break;
   case 'csv':schCsv();break;
   case 'tpl':schTpl();break;
   case 'details':openSchDetails();break;
