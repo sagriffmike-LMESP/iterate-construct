@@ -1722,9 +1722,10 @@ const schDoc=pid=>JSON.parse(JSON.stringify(schOf(pid)||{pid,acts:[],hist:[]}));
 
 function vSched(){
  const p=P(),doc=schOf(S.pid),all=schActs(S.pid),f=S.sf,sm=schSummary(S.pid),t=today();
- const btns=CAN?`<button class="btn pri sm" data-sx="add">Add activity</button><label class="btn sm" style="cursor:pointer">Import schedule<input type="file" hidden data-sx="file" accept=".csv,.xlsx,.xls,.xml,.xer,.pdf,.txt"></label>`:'';
- const head=`<div class="sh"><h2>Contractor’s schedule</h2>${btns}${all.length?`<button class="btn sm" data-sx="csv">Export CSV</button>${CAN?'<button class="btn sm" data-sx="details">Schedule details</button>':''}`:''}<span class="note">${all.length?esc([doc.rev?'Revision '+doc.rev:'',doc.recv?'received '+fd(doc.recv):'',doc.baseDate?'baseline set '+fd(doc.baseDate)+(doc.baseRev?' (rev '+doc.baseRev+')':''):'no baseline set'].filter(Boolean).join(' · ')):'The construction schedule submitted by '+esc(p.contractor||'the contractor')+'. Add activities one by one, or import the contractor’s file: Excel or CSV, MS Project XML, or a Primavera P6 .xer export.'}</span></div>`;
- if(!all.length)return `<section class="sec">${head}<div class="empty"><p>No schedule yet.</p><p class="sub">For Excel or CSV, any sheet with columns for activity name, start and finish works. ID, duration, % complete, phase/area and milestone columns are picked up when present.</p><button class="btn sm" data-sx="tpl">Download a blank template</button></div></section>`;
+ const btns=CAN?`<button class="btn pri sm" data-sx="add">Add activity</button><label class="btn sm" style="cursor:pointer">Import schedule<input type="file" hidden data-sx="file" accept=".pdf,.xml,.mpp,.xlsx,.xls,.csv,.xer,.txt"></label>`:'';
+ const rec=doc&&doc.pdf&&doc.pdf.a?`<span class="note" style="flex-basis:100%;margin-top:-4px">Schedule of record: <button class="lnk" data-sx="viewpdf" data-v="${esc(doc.pdf.a)}" data-n="${esc(doc.pdf.name||'')}">${esc(doc.pdf.name||'PDF')}</button>${doc.pdf.rev?' · rev '+esc(doc.pdf.rev):''}${doc.pdf.recv?' · received '+esc(fd(doc.pdf.recv)):''}</span>`:'';
+ const head=`<div class="sh"><h2>Contractor’s schedule</h2>${btns}${all.length||rec?`<button class="btn sm" data-sx="csv">Export CSV</button>${CAN?'<button class="btn sm" data-sx="details">Schedule details</button>':''}`:''}<span class="note">${all.length?esc([doc.rev?'Revision '+doc.rev:'',doc.recv?'received '+fd(doc.recv):'',doc.baseDate?'baseline set '+fd(doc.baseDate)+(doc.baseRev?' (rev '+doc.baseRev+')':''):'no baseline set'].filter(Boolean).join(' · ')):'The construction schedule submitted by '+esc(p.contractor||'the contractor')+'. Add activities one by one, or import the contractor’s file: PDF, Excel or CSV, MS Project (.xml export; .mpp files need saving as XML or PDF first), or a Primavera P6 .xer export.'}</span>${rec}</div>`;
+ if(!all.length)return `<section class="sec">${head}<div class="empty"><p>${rec?'No activities entered yet. Add them by hand, or import an Excel, XML or .xer version to get the timeline view.':'No schedule yet.'}</p><p class="sub">For Excel or CSV, any sheet with columns for activity name, start and finish works. ID, duration, % complete, phase/area and milestone columns are picked up when present.</p><button class="btn sm" data-sx="tpl">Download a blank template</button></div></section>`;
  const tiles=[[Math.round(sm.pct)+'%','Complete (duration-weighted)'],[fd(sm.hi),'Forecast finish'+(p.spTarget?' · target '+fd(p.spTarget):''),p.spTarget&&sm.hi>p.spTarget],[sm.late,'Past finish, not complete',sm.late>0],[sm.behind,'Behind plan',sm.behind>0]];
  if(doc.baseDate)tiles.push([sm.slip,'Later than baseline',sm.slip>0]);
  let rows=all.map((a,i)=>({a,i,s:schState(a)}));
@@ -1791,7 +1792,7 @@ function openSchDetails(){const doc=schOf(S.pid)||{};
  openDlg(`<div class="dh"><h3>Schedule details</h3></div><div class="db"><div class="fg">${F('rev','Current revision no.')}${F('recv','Date received',{t:'date'})}${F('note','Notes (e.g. reviewed and returned, comments to contractor)',{t:'ta',rows:3})}</div>
  <h4 style="margin:18px 0 6px">Baseline</h4><p class="sub">${doc.baseDate?'Set '+esc(fd(doc.baseDate))+(doc.baseRev?' from revision '+esc(doc.baseRev):'')+'. Every activity’s current start and finish were copied as its baseline.':'No baseline yet. Set one from the accepted schedule to track slippage in later revisions.'}</p>
  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-sx="base">${doc.baseDate?'Reset baseline to current dates':'Set current dates as baseline'}</button>${doc.baseDate?'<button class="btn sm" data-sx="unbase">Clear baseline</button>':''}<button class="btn sm" data-sx="clear">Delete the whole schedule</button></div>
- ${h.length?`<h4 style="margin:18px 0 6px">Revision history</h4><table class="stack"><thead><tr><th>Revision</th><th>Received</th><th>Imported</th><th class="n">Activities</th><th>Source</th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.rev||'—')}</td><td>${esc(r.recv?fd(r.recv):'—')}</td><td>${esc(r.at?fd(r.at.slice(0,10)):'')}</td><td class="n">${esc(r.n)}</td><td>${esc(r.src||'')}</td></tr>`).join('')}</tbody></table>`:''}</div>${schFoot(false)}`)}
+ ${h.length?`<h4 style="margin:18px 0 6px">Revision history</h4><table class="stack"><thead><tr><th>Revision</th><th>Received</th><th>Imported</th><th class="n">Activities</th><th>Source</th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.rev||'—')}</td><td>${esc(r.recv?fd(r.recv):'—')}</td><td>${esc(r.at?fd(r.at.slice(0,10)):'')}</td><td class="n">${esc(r.n)}</td><td>${esc(r.src||'')}${r.a?' · '+schPdfLink(r.a,'PDF'):''}</td></tr>`).join('')}</tbody></table>`:''}</div>${schFoot(false)}`)}
 async function saveSchDet(){readF();const doc=schDoc(S.pid);doc.rev=String(D.data.rev||'').trim();doc.recv=D.data.recv||'';doc.note=D.data.note||'';await schWrite(S.pid,doc);return true}
 
 /* ---------- import ---------- */
@@ -1856,26 +1857,62 @@ function schFromXer(txt){
   const start=d(t.act_start_date||t.restart_date||t.early_start_date||t.target_start_date),finish=d(t.act_end_date||t.reend_date||t.early_end_date||t.target_end_date);
   return {code:t.task_code||'',grp:wbs[t.wbs_id]||'',name:t.task_name||'',start:start||finish,finish:finish||start,pct:Math.round(num(t.phys_complete_pct)),ms,bs:'',bf:''}}).filter(a=>a.name&&a.start);
 }
+async function schPdf(b){
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:b,isEvalSupported:false}).promise,lines=[];
+ for(let pn=1;pn<=pdf.numPages;pn++){const pg=await pdf.getPage(pn),tc=await pg.getTextContent();
+  const its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
+  its.sort((a,b)=>b.y-a.y||a.x-b.x);const pl=[];
+  its.forEach(t=>{const l=pl.find(l=>Math.abs(l.y-t.y)<=Math.max(2,t.h*0.35));if(l)l.it.push(t);else pl.push({y:t.y,it:[t]})});
+  pl.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(4,t.h*0.6)){c.s+=(t.x-(c.x+c.w)>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});lines.push(cells)})}
+ // a) a header row with activity name and start/finish: cut every line into those columns by x position
+ let viaHdr=[];
+ for(const cells of lines){const m={};cells.forEach((c,ci)=>{for(const [k,re] of SCH_COLS){if(m[k]==null&&re.test(c.s)&&c.s.length<40){m[k]=ci;break}}});
+  if(m.name!=null&&(m.start!=null||m.finish!=null)){const xs=cells.map(c=>c.x),col=x=>{let k=0;for(let i=0;i<xs.length;i++)if(x>=xs[i]-14)k=i;return k};
+   const rows=[cells.map(c=>c.s)];lines.forEach(l=>{if(l===cells)return;const r=Array(xs.length).fill('');l.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});rows.push(r)});
+   try{viaHdr=schFromRows(rows)}catch(e){}break}}
+ // b) any line holding a date: text before the first date is the activity (leading ID split off)
+ const DT=/(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-\s\/][A-Za-z]{3}[A-Za-z]*[-\s\/,]+\d{2,4}|[A-Za-z]{3}[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})(\s*[A*])?/g;
+ const viaLine=[];
+ lines.forEach(cells=>{const txt=cells.map(c=>c.s).join('  ');const ds=[...txt.matchAll(DT)].map(m=>({i:m.index,d:schDate(m[0])})).filter(x=>x.d);if(!ds.length)return;
+  let pre=txt.slice(0,ds[0].i).trim(),code='',dur='',pct=0;
+  const pm=txt.match(/(\d{1,3})\s*%/);if(pm)pct=Math.min(100,+pm[1]);
+  let m=pre.match(/^([A-Z]{0,5}[-.]?\d[\w.-]*)\s+(.*)$/);if(m&&/\d/.test(m[1])&&m[2]){code=m[1];pre=m[2]}
+  pre=pre.replace(/\s+(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?$/i,'');
+  m=pre.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*(d|days?|wd|w)?$/i);if(m&&m[1]){pre=m[1];dur=m[2]}
+  pre=pre.replace(/\s+\d{1,3}\s*%$/,'').trim();
+  if(pre.length<2||/^(page|printed|data date|run date|date|start|finish)\b/i.test(pre))return;
+  let start=ds[0].d,finish=ds[1]?ds[1].d:ds[0].d;if(finish<start)[start,finish]=[finish,start];
+  viaLine.push({code,grp:'',name:pre,start,finish,pct,ms:ds.length===1||dur==='0',bs:'',bf:''})});
+ return viaHdr.length>=viaLine.length*0.8&&viaHdr.length?viaHdr:viaLine;
+}
 async function schRead(f){
  const b=new Uint8Array(await f.arrayBuffer()),n=f.name.toLowerCase();
  if(/\.xer$/.test(n))return {acts:schFromXer(new TextDecoder().decode(b)),src:'Primavera P6 (.xer)'};
  if(/\.xml$/.test(n))return {acts:schFromMsp(new TextDecoder().decode(b)),src:'MS Project XML'};
- if(/\.pdf$/.test(n))return {acts:schFromRows(await pdfGrid(b)),src:'PDF table'};
+ if(/\.pdf$/.test(n)||f.type==='application/pdf')return {acts:await schPdf(b),src:'PDF',pdf:1};
+ if(/\.(mpp|mpt)$/.test(n))return {mpp:1};
  const X=await loadXlsx(),wb=X.read(b,{type:'array',cellDates:true});let best=null,err=null;
  for(const sn of wb.SheetNames){try{const a=schFromRows(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}));if(!best||a.length>best.length)best=a}catch(e){err=e}}
  if(!best)throw err||new Error('the file is empty');
  return {acts:best,src:/\.csv$|\.txt$/.test(n)?'CSV':'Excel'};
 }
+function schMppHelp(name){D={kind:'schmpp',data:{},rows:{}};
+ openDlg(`<div class="dh"><h3>MS Project file</h3></div><div class="db"><p><b>${esc(name)}</b> is a native MS Project (.mpp) file. Browsers cannot read .mpp files directly, and the register can't store them, so it has to be saved in another format first. Any of these works:</p>
+ <ul><li><b>XML (best):</b> in MS Project, File › Save As › Save as type <i>XML Format (*.xml)</i>. Imports every task with its WBS, dates, % complete, milestones and baseline.</li><li><b>Excel:</b> File › Export › Save Project as File › Microsoft Excel Workbook.</li><li><b>PDF:</b> File › Export › Create PDF/XPS. The PDF is kept as the schedule of record and activities are read from its text.</li></ul>
+ <p class="sub">If the contractor only sends the .mpp, ask them for the XML or PDF export with the submission.</p></div><div class="df"><span class="sp"></span><button class="btn" data-a="close">OK</button></div>`)}
 async function schFile(f){
  toast('Reading '+f.name+'…');let r;
- try{r=await schRead(f)}catch(e){console.error(e);toast('The schedule could not be read: '+(e.message||e)+'.');return}
+ try{r=await schRead(f)}catch(e){console.error(e);if(/\.pdf$/i.test(f.name)){r={acts:[],src:'PDF',pdf:1}}else{toast('The schedule could not be read: '+(e.message||e)+'.');return}}
+ if(r.mpp){schMppHelp(f.name);return}
+ if(r.pdf){r.file=f}
+ if(!r.acts.length&&r.pdf){return schPdfOnly(r,f)}
  if(!r.acts.length){toast('No activities with dates were found in '+f.name+'.');return}
  const doc=schOf(S.pid),has=schActs(S.pid).length,anyBl=r.acts.some(a=>a.bs||a.bf);
  r.acts.forEach(a=>a.id=schId());
- D={kind:'schimp',imp:r,file:f.name,data:{mode:has?'merge':'replace',rev:String((+doc?.rev||0)+(has?1:0)||''),recv:today(),base:!doc?.baseDate&&!anyBl},rows:{}};
+ D={kind:'schimp',imp:r,file:f.name,data:{mode:has?'merge':'replace',rev:String((+doc?.rev||0)+(has?1:0)||''),recv:today(),base:!doc?.baseDate&&!anyBl,keep:!!r.pdf},rows:{}};
  const lo=r.acts.reduce((m,a)=>!m||a.start<m?a.start:m,''),hi=r.acts.reduce((m,a)=>a.finish>m?a.finish:m,'');
  openDlg(`<div class="dh"><h3>Import schedule</h3></div><div class="db"><p><b>${r.acts.length}</b> activities found in ${esc(f.name)} (${esc(r.src)}), ${esc(fd(lo))} to ${esc(fd(hi))}${r.acts.filter(a=>a.ms).length?', including '+r.acts.filter(a=>a.ms).length+' milestones':''}.</p>
- <div class="fg">${has?F('mode','How to bring it in',{t:'sel',opts:[['merge','Update matching activities (by ID or name), add new ones'],['replace','Replace the current schedule']]}):''}${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}${F('base',doc?.baseDate?'Reset the baseline to these dates':'Set these dates as the baseline',{t:'cb'})}</div>
+ <div class="fg">${has?F('mode','How to bring it in',{t:'sel',opts:[['merge','Update matching activities (by ID or name), add new ones'],['replace','Replace the current schedule']]}):''}${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}${F('base',doc?.baseDate?'Reset the baseline to these dates':'Set these dates as the baseline',{t:'cb'})}${r.pdf?F('keep','Keep this PDF as the schedule of record',{t:'cb'}):''}</div>${r.pdf?'<p class="sub" style="margin-top:10px">Activities were read from the PDF’s text. Rows with odd names or dates can be fixed or deleted after import; the PDF itself stays the official copy.</p>':''}
  <table class="stack" style="margin-top:14px"><thead><tr><th>ID</th><th>Phase / area</th><th>Activity</th><th>Start</th><th>Finish</th><th class="n">%</th></tr></thead><tbody>${r.acts.slice(0,12).map(a=>`<tr><td>${esc(a.code)}</td><td>${esc(a.grp)}</td><td>${a.ms?'◆ ':''}${esc(a.name)}</td><td>${esc(fd(a.start))}</td><td>${esc(fd(a.finish))}</td><td class="n">${a.pct}</td></tr>`).join('')}</tbody></table>${r.acts.length>12?`<p class="sub">…and ${r.acts.length-12} more.</p>`:''}
  <p class="sub">Check a few dates against the contractor’s file before importing. Dates written like 03/04/2026 are read month first unless the day is over 12.</p></div>
  <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sx="impsave">Import ${r.acts.length} activities</button></div>`);
@@ -1887,9 +1924,23 @@ async function saveSchImp(){readF();const x=D.data,r=D.imp,doc=schDoc(S.pid);
   const kept=new Set(acts.map(key));doc.acts.filter(a=>!kept.has(key(a))).forEach(a=>acts.push(a))}
  doc.acts=acts;doc.rev=String(x.rev||'').trim();doc.recv=x.recv||'';
  if(x.base){doc.acts.forEach(a=>{a.bs=a.start;a.bf=a.finish});doc.baseDate=today();doc.baseRev=doc.rev}
- (doc.hist=doc.hist||[]).push({rev:doc.rev,recv:doc.recv,at:new Date().toISOString(),by:ME||'',n:r.acts.length,src:D.file+' · '+r.src});
+ const pa=x.keep&&r.file?await schUpload(r.file):'';if(pa)doc.pdf={a:pa,name:D.file,rev:doc.rev,recv:doc.recv,at:new Date().toISOString()};
+ (doc.hist=doc.hist||[]).push({rev:doc.rev,recv:doc.recv,at:new Date().toISOString(),by:ME||'',n:r.acts.length,src:D.file+' · '+r.src,a:pa||''});
  if(doc.hist.length>40)doc.hist=doc.hist.slice(-40);
  await schWrite(S.pid,doc);toast(r.acts.length+' activities imported.');return true}
+async function schUpload(f){if(!assets){toast('File storage is not available here, so the PDF was not kept.');return ''}
+ if(f.size>20*1048576){toast('The PDF is over 20 MB, so it was not kept. Activities were still imported.');return ''}
+ try{const up=await assets.upload(f.slice(0,f.size,'application/pdf'),{type:'application/pdf'});return up.id}catch(e){console.error(e);toast('The PDF could not be stored.');return ''}}
+function schPdfOnly(r,f){const doc=schOf(S.pid),has=schActs(S.pid).length;
+ D={kind:'schpdf',imp:r,file:f.name,data:{rev:String((+doc?.rev||0)+(has||doc?.pdf?1:0)||''),recv:today()},rows:{}};
+ openDlg(`<div class="dh"><h3>Save schedule PDF</h3></div><div class="db"><p>No activity rows could be read from <b>${esc(f.name)}</b>. It may be a scanned image or a chart drawn without text. It can still be kept as the schedule of record, and activities can be added by hand.</p><div class="fg">${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}</div></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sx="pdfsave">Save the PDF</button></div>`)}
+async function saveSchPdf(){readF();const r=D.imp,a=await schUpload(r.file);if(!a)return false;const doc=schDoc(S.pid),now=new Date().toISOString();
+ doc.rev=String(D.data.rev||'').trim();doc.recv=D.data.recv||'';doc.pdf={a,name:D.file,rev:doc.rev,recv:doc.recv,at:now};
+ (doc.hist=doc.hist||[]).push({rev:doc.rev,recv:doc.recv,at:now,by:ME||'',n:0,src:D.file+' · PDF only',a});if(doc.hist.length>40)doc.hist=doc.hist.slice(-40);
+ await schWrite(S.pid,doc);toast('Schedule PDF saved.');return true}
+const schPdfLink=(a,label)=>/^[\w.-]+$/.test(a||'')?`<a class="lnk" href="/_blob/${esc(a)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
+function openSchPdf(a,name){if(!/^[\w.-]+$/.test(a||''))return;D={kind:'schview',data:{},rows:{}};openDlg(`<div class="dh"><h3>${esc(name||'Schedule PDF')}</h3></div><div class="db"><object data="/_blob/${esc(a)}" type="application/pdf" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:10px"><p>This view can’t show PDFs inline. ${schPdfLink(a,'Open the PDF')}</p></object><p>${schPdfLink(a,'Open in a new tab')}</p></div>`);dlg.classList.add('wide')}
 function schCsv(){const p=P(),doc=schOf(S.pid);
  save(`${p.no||'Project'} contractor schedule${doc?.rev?' rev '+doc.rev:''}.csv`,csv([['Activity ID','Phase / area','Activity','Start','Finish','Duration (working days)','% complete','Milestone','Baseline start','Baseline finish','Variance (days)','Status'],...schActs(S.pid).map(a=>{const s=schState(a);return [a.code,a.grp,a.name,a.start,a.finish,schDur(a),+a.pct||0,a.ms?'Yes':'',a.bs,a.bf,s.var??'',s.l]})]))}
 function schTpl(){save('Schedule template.csv',csv([['Activity ID','Phase / area','Activity','Start','Finish','Duration (working days)','% complete','Milestone'],['A1000','Site work','Mobilize and site setup',today(),addDays(today(),4,true),5,0,''],['A1010','Site work','Excavation and shoring',addDays(today(),5,true),addDays(today(),19,true),15,0,''],['M100','Milestones','Substantial performance',addDays(today(),180,false),addDays(today(),180,false),0,0,'Yes']]))}
@@ -1908,6 +1959,8 @@ document.addEventListener('click',async e=>{
   case 'details':openSchDetails();break;
   case 'save':if(D?.kind==='schact')busy(saveSchAct);else if(D?.kind==='schdet')busy(saveSchDet);break;
   case 'impsave':busy(saveSchImp);break;
+  case 'pdfsave':busy(saveSchPdf);break;
+  case 'viewpdf':openSchPdf(el.dataset.v,el.dataset.n);break;
   case 'del':if(await ask('Delete this activity from the schedule?','Delete'))busy(async()=>{const doc=schDoc(S.pid);doc.acts=doc.acts.filter(x=>x.id!==D.id);await schWrite(S.pid,doc)});break;
   case 'base':if(await ask('Copy every activity’s current start and finish into its baseline? Later revisions are compared against these dates.','Set baseline'))busy(async()=>{const doc=schDoc(S.pid);doc.acts.forEach(x=>{x.bs=x.start;x.bf=x.finish});doc.baseDate=today();doc.baseRev=doc.rev||'';await schWrite(S.pid,doc)});break;
   case 'unbase':if(await ask('Clear the baseline dates from every activity?','Clear'))busy(async()=>{const doc=schDoc(S.pid);doc.acts.forEach(x=>{x.bs='';x.bf=''});doc.baseDate='';doc.baseRev='';await schWrite(S.pid,doc)});break;
@@ -1919,7 +1972,6 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
  if(t.dataset.sx==='pct'){const doc=schDoc(S.pid),x=doc.acts.find(a=>a.id===t.dataset.id);if(!x)return;x.pct=Math.max(0,Math.min(100,num(t.value)));try{await schWrite(S.pid,doc);render()}catch(err){toast('Could not save. Try again.')}}
 },true);
 let schQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sx==='q'){S.sf.q=t.value;clearTimeout(schQT);schQT=setTimeout(()=>{render();const q=document.querySelector('[data-sx=q]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
-
 /* ---------- routing ---------- */
 const VIEWS=['dashboard','drawings','fsrs','specs','changes','payments','deficiencies','actions','closeout','project','schedule',...Object.keys(DOCV)];
 const view=()=>{const h=location.hash.slice(1);return h==='log'?'rfis':h==='field-reviews'?'fsrs':/^changes\//.test(h)?'changes':VIEWS.includes(h)?h:'dashboard'};
