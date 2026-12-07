@@ -2373,6 +2373,11 @@ async function docPdf(o){
  const para=(t,x,w,sz,st,col,gap)=>{const L=lines(t,w,sz,st),lh=sz*1.32;L.forEach(l=>{need(lh);font(sz,st,col);doc.text(l,x,y+sz*0.9);y+=lh});y+=gap??4};
  const rule=(yy,col)=>{doc.setDrawColor(...(col||LINE));doc.setLineWidth(0.5);doc.line(M,yy,W-M,yy)};
  const head=t=>{need(44);y+=8;font(9,'bold',BLUE);doc.text(pdfTxt(String(t).toUpperCase()),M,y+9,{charSpace:0.6});y+=14;rule(y,BLUE);y+=8};
+ /* a table row taller than the space left continues on the next page, so no lines are lost */
+ const rowSplit=(L,lh,frame,line)=>{const total=Math.max(1,...L.map(c=>c.length)),full=Math.floor((BOT-TOP-8)/lh);let done=0;
+  while(done<total){const avail=Math.floor((BOT-y-8)/lh),rest=total-done;
+   if(avail<1||(done===0&&rest>avail&&rest<=full)){page();continue}
+   const n=Math.min(rest,avail),hh=n*lh+8;frame(y,hh);L.forEach((c,ci)=>c.slice(done,done+n).forEach((ln,li)=>line(ln,ci,y+4+li*lh)));y+=hh;done+=n;if(done<total)page()}};
  const stl=r=>r.b&&r.i?'bolditalic':r.b?'bold':r.i?'italic':'normal';
  /* wrap styled runs into lines of segments */
  const wrapRuns=(runs,w,sz,base)=>{
@@ -2401,10 +2406,9 @@ async function docPdf(o){
    const ind=Math.max(0,b.lvl)*16,x=x0+ind,w=w0-ind;
    if(b.k==='hr'){need(10);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.line(x0,y+4,x0+w0,y+4);y+=10;return}
    if(b.k==='table'){const nc=Math.max(...b.rows.map(r=>r.length)),cw=(w0-ind)/nc,fs=Math.max(7.5,sz-1);
-    b.rows.forEach(r=>{const cells=r.map(c=>wrapRuns(c.runs,cw-8,fs,{}));const hh=Math.max(1,...cells.map(c=>c.length))*fs*1.3+8;need(hh);
-     r.forEach((c,ci)=>{const cx=x+ci*cw;if(c.th){doc.setFillColor(238,242,248);doc.rect(cx,y,cw,hh,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);doc.rect(cx,y,cw,hh);cells[ci].forEach((ln,li)=>drawLine(ln,cx+4,y+4+fs*0.95+li*fs*1.3,fs,col))});
-     for(let ci=r.length;ci<nc;ci++){doc.setDrawColor(...LINE);doc.rect(x+ci*cw,y,cw,hh)}
-     y+=hh});y+=6;return}
+    b.rows.forEach(r=>{const cells=r.map(c=>wrapRuns(c.runs,cw-8,fs,{}));
+     rowSplit(cells,fs*1.3,(yy,hh)=>{r.forEach((c,ci)=>{const cx=x+ci*cw;if(c.th){doc.setFillColor(238,242,248);doc.rect(cx,yy,cw,hh,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);doc.rect(cx,yy,cw,hh)});for(let ci=r.length;ci<nc;ci++){doc.setDrawColor(...LINE);doc.rect(x+ci*cw,yy,cw,hh)}},
+      (ln,ci,yy)=>drawLine(ln,x+ci*cw+4,yy+fs*0.95,fs,col))});y+=6;return}
    const fs=b.k==='h3'?sz+2.5:b.k==='h4'?sz+1:sz,base=b.k==='h3'||b.k==='h4'?{b:1}:b.q?{i:1}:{},lh=fs*1.36;
    if(b.k==='h3'||b.k==='h4')y+=4;
    const mk=b.mark?(b.mark==='•'?'•':b.mark):'',mw=mk?14:0;
@@ -2421,7 +2425,7 @@ async function docPdf(o){
  para(o.title||'',M,W-2*M,18,'bold',INK,2);
  if(o.sub)para(o.sub,M,W-2*M,9.5,'normal',GREY,10);
  if(o.tiles&&o.tiles.length){const n=o.tiles.length,tw=(W-2*M-8*(n-1))/n,fs=n>3?11:13,TL=o.tiles.map(([l,v])=>lines(v||'—',tw-20,fs,'bold')),th=26+Math.max(...TL.map(t=>t.length))*fs*1.2+6;need(th);o.tiles.forEach(([l,v],i)=>{const x=M+i*(tw+8);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.rect(x,y,tw,th);font(7.5,'bold',GREY);doc.text(lines(String(l).toUpperCase(),tw-20,7.5,'bold')[0],x+10,y+15,{charSpace:0.5});font(fs,'bold',INK);TL[i].forEach((t,j)=>doc.text(t,x+10,y+21+fs*0.95+j*fs*1.2))});y+=th+14}
- (o.fields||[]).filter(f=>f&&String(f[1]??'').trim()!=='').forEach(([l,v])=>{const L=lines(v,W-2*M-140,10),LL=lines(String(l).toUpperCase(),124,8,'bold'),hh=Math.max(L.length*13,LL.length*10.5);need(hh+4);font(8,'bold',GREY);LL.forEach((t,i)=>doc.text(t,M,y+8+i*10.5));font(10,'normal',INK);L.forEach((t,i)=>doc.text(t,M+140,y+8+i*13));y+=hh+5});
+ (o.fields||[]).filter(f=>f&&String(f[1]??'').trim()!=='').forEach(([l,v])=>{const L=lines(v,W-2*M-140,10),LL=lines(String(l).toUpperCase(),124,8,'bold');need(Math.min(LL.length*10.5,26)+4);font(8,'bold',GREY);LL.forEach((t,i)=>doc.text(t,M,y+8+i*10.5));const y0=y;let yy=y;L.forEach(t=>{if(yy+13>BOT){page();yy=y}font(10,'normal',INK);doc.text(t,M+140,yy+8);yy+=13});y=Math.max(yy,y===y0?y0+LL.length*10.5:yy)+5});
  if(o.notice){y+=6;const L=lines(o.notice,W-2*M-24,8.8),h=L.length*11.6+14;need(h);doc.setFillColor(244,246,250);doc.rect(M,y,W-2*M,h,'F');doc.setFillColor(...BLUE);doc.rect(M,y,2.5,h,'F');font(8.8,o.noticeBold?'bold':'normal',INK);L.forEach((l,i)=>doc.text(l,M+12,y+12+i*11.6));y+=h+4}
  }
  // ---- body blocks ----
@@ -2432,8 +2436,10 @@ async function docPdf(o){
   if(b.html!=null)rich(b.html,M,W-2*M,b.sz||10);
   if(b.text!=null)para(b.text,M,W-2*M,b.sz||10,b.st||'normal',b.col||INK,6);
   if(b.table){const cols=b.table.cols,ws=b.table.w,tot=ws.reduce((a,c)=>a+c,0),k=(W-2*M)/tot,fs=b.table.sz||9;
-   const row=(cells,th)=>{const L=cells.map((c,i)=>lines(c==null?'':String(c),ws[i]*k-10,fs,th?'bold':'normal'));const hh=Math.max(1,...L.map(l=>l.length))*fs*1.3+8;need(hh);let x=M;
-    cells.forEach((c,i)=>{const cw=ws[i]*k;if(th){doc.setFillColor(238,242,248);doc.rect(x,y,cw,hh,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);doc.rect(x,y,cw,hh);font(fs,th?'bold':'normal',INK);L[i].forEach((t,j)=>doc.text(t,x+5,y+4+fs*0.95+j*fs*1.3));x+=cw});y+=hh};
+   const xs=[];{let xx=M;ws.forEach(v=>{xs.push(xx);xx+=v*k})}
+   const row=(cells,th)=>{const L=cells.map((c,i)=>lines(c==null?'':String(c),ws[i]*k-10,fs,th?'bold':'normal'));
+    rowSplit(L,fs*1.3,(yy,hh)=>cells.forEach((c,i)=>{const cw=ws[i]*k;if(th){doc.setFillColor(238,242,248);doc.rect(xs[i],yy,cw,hh,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);doc.rect(xs[i],yy,cw,hh)}),
+     (t,i,yy)=>{font(fs,th?'bold':'normal',INK);doc.text(t,xs[i]+5,yy+fs*0.95)})};
    row(cols,1);b.table.rows.forEach(r=>row(r,0));y+=8}
   if(b.images&&b.images.length){for(const im0 of b.images){const im=await imgData('/_blob/'+im0.a);if(!im)continue;const mw=W-2*M,mh=300,s=Math.min(mw/im.w,mh/im.h,1),w=im.w*s,h=im.h*s;need(h+24);doc.addImage(im.du,im.t,M,y,w,h,undefined,'FAST');y+=h+4;font(8,'normal',GREY);doc.text(pdfTxt(im0.cap||''),M,y+8);y+=18}}
   if(b.list&&b.list.length){b.list.forEach(l=>para('•  '+l,M,W-2*M,9.5,'normal',INK,1));y+=4}
