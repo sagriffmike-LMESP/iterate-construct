@@ -6,17 +6,17 @@
 <title>iterate-construct</title>
 <meta name="claude:search" content="A contract administration workspace for building projects: registers for RFIs, submittals, changes and progress claims, plus drawings, field reviews, deficiencies and closeout. A dark desk layout with a side menu, a project title block with live figures and an optional project photo behind it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: LM-ESP's ITERATE tools: quiet, dark, precise; a working desk, not a brochure.
    IDEA: the ITERATE shell from iterate-hub.com: top bar with the network mark and wordmark, dark canvas, panels.
    PICTURE: the project title block with live figures in panels; the registers sit under it.
-   COLOUR and TYPE: canvas #121314, panel #1c1d1f, ink #ededee, accent #7ea6e6 / #2f6bc0; Avenir Next / Open Sans, Montserrat wordmark.
+   COLOUR and TYPE: canvas #121314, panel #1c1d1f, ink #ededee, accent #7ea6e6 / #2f6bc0; Avenir Next LT Pro (Nunito Sans fallback), Montserrat wordmark.
    LAYOUT: 56px bar, title block, tabs, one working column up to 1240px; tables stack under 600px. */
 :root{color-scheme:dark;--bg:#121314;--card:#1c1d1f;--panel2:#18191b;--s1:#ffffff0a;--s2:#ffffff14;--s3:#ffffff21;--line:#ffffff1a;--edge2:#ffffff2e;--ink:#ededee;--mute:#b0b3b8;--soft:#9a9da2;--faint:#ffffff61;--sky:#7ea6e6;--accs:#2f6bc0;--accsoft:#7ea6e629;--acc:#f08a80;--acci:#ff9f0a;--ok:#32d74b;--hud:#2c2d30;--mark:#d4837a}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f4f5;--card:#fff;--panel2:#f8f9fa;--s1:#14141308;--s2:#1414130f;--s3:#1414131a;--line:#1414131a;--edge2:#1414132e;--ink:#1f2022;--mute:#4b4d4f;--soft:#5c5e61;--faint:#14141361;--sky:#215aa8;--accsoft:#215aa81f;--acc:#b44137;--acci:#8a5300;--ok:#176c32;--hud:#2c2d30;--mark:#215aa8}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next",Avenir,"Open Sans",-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans","Open Sans",-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:600;line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
@@ -48,7 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tb .meta{font-size:13.5px;color:var(--mute);margin-top:6px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .fig1{padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.fig1 .v{font:600 clamp(20px,2.2vw,26px)/1.15 "Avenir Next",Avenir,"Open Sans",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig1 .v{font:600 clamp(20px,2.2vw,26px)/1.15 "Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans","Open Sans",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fig1 .l{font-size:12.5px;color:var(--mute)}
 .fig1.hot{border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
 .fig1.hot .v{color:var(--acc)}
@@ -456,7 +456,7 @@ table.chreg tfoot td{border-top:2px solid var(--line);background:var(--s1)}
 
 :host{color-scheme:dark;--accs:#2f6bc0;--acc:#7ea6e6;--acsoft:#7ea6e629;--pn:#1c1d1f;--pn2:#18191b;--dk:#1b1f24;--blue:#0b57d0;--blue-d:#0842a0;--red:#d32f2f;--amber:#e08a00;--green:#188038;--hl:#ffd500;--grey:#80868b;--pur:#6a3fb5;--slate:#4a5560;--bg:#121314;--ink:#ededee;--mut:#b0b3b8;--line:#ffffff1f;--hdr:72px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-:host{all:initial;position:fixed;inset:0;z-index:40;display:block;overflow:hidden;font-family:"Avenir Next",Avenir,"Open Sans","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.35;color:var(--ink);background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+:host{all:initial;position:fixed;inset:0;z-index:40;display:block;overflow:hidden;font-family:"Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans","Open Sans","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.35;color:var(--ink);background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
 button,input,textarea,select{font-family:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -5110,7 +5110,7 @@ const LOGO=document.querySelector('.foot img').src;
 const fileName=s=>s.replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,120);
 function formHTML(p,title,refTxt,fields,sections,sigs,extra){
  const r=s=>esc(s).replace(/\n/g,'<br>');
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(refTxt+' '+title)}</title><style>body{font:10.5pt/1.45 'Avenir Next',Avenir,'Open Sans',Arial,sans-serif;color:#111;max-width:7.5in;margin:.6in auto}h1{font-size:18pt;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:10pt 0}td,th{border:1px solid #999;padding:5pt 7pt;vertical-align:top;text-align:left}th{background:#eef2f8;width:32%;font-weight:600}h2{font-size:12pt;margin:16pt 0 4pt;border-bottom:1.5pt solid #111}.hd{display:flex;justify-content:space-between;border-bottom:2pt solid #215aa8;padding-bottom:8pt;margin-bottom:12pt}.sig{display:grid;grid-template-columns:1fr 1fr;gap:28pt;margin-top:34pt}.sig div{border-top:1px solid #111;padding-top:4pt;font-size:9.5pt}.n{text-align:right}@media print{body{margin:0}}</style></head><body><div class="hd"><div><img alt="LM-ESP" src="${LOGO}" style="height:22px"><br><span style="font-size:9pt;color:#4b4d4f">Contract Administration</span></div><div style="text-align:right"><b>${esc(refTxt)}</b><br>${esc(fd(today()))}</div></div><h1>${esc(title)}</h1><table>${[['Project',(p.no?p.no+' – ':'')+p.name],['Owner',p.owner],['Contractor',p.contractor],['Contract',p.form],...fields].filter(x=>x[1]!==''&&x[1]!=null).map(([a,b])=>`<tr><th>${esc(a)}</th><td>${r(b)}</td></tr>`).join('')}</table>${extra||''}${sections.filter(s=>s[1]).map(([h,t])=>`<h2>${esc(h)}</h2><div>${rtHtml(t)}</div>`).join('')}<div class="sig">${sigs.map(s=>`<div>${esc(s)}<br><br>Signature and date</div>`).join('')}</div><p style="font-size:8.5pt;color:#555;margin-top:24pt">Prepared in iterate-construct. Open in a browser and print to PDF.</p></body></html>`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(refTxt+' '+title)}</title><style>body{font:10.5pt/1.45 'Avenir Next LT Pro','Avenir Next',Avenir,'Nunito Sans','Open Sans',Arial,sans-serif;color:#111;max-width:7.5in;margin:.6in auto}h1{font-size:18pt;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:10pt 0}td,th{border:1px solid #999;padding:5pt 7pt;vertical-align:top;text-align:left}th{background:#eef2f8;width:32%;font-weight:600}h2{font-size:12pt;margin:16pt 0 4pt;border-bottom:1.5pt solid #111}.hd{display:flex;justify-content:space-between;border-bottom:2pt solid #215aa8;padding-bottom:8pt;margin-bottom:12pt}.sig{display:grid;grid-template-columns:1fr 1fr;gap:28pt;margin-top:34pt}.sig div{border-top:1px solid #111;padding-top:4pt;font-size:9.5pt}.n{text-align:right}@media print{body{margin:0}}</style></head><body><div class="hd"><div><img alt="LM-ESP" src="${LOGO}" style="height:22px"><br><span style="font-size:9pt;color:#4b4d4f">Contract Administration</span></div><div style="text-align:right"><b>${esc(refTxt)}</b><br>${esc(fd(today()))}</div></div><h1>${esc(title)}</h1><table>${[['Project',(p.no?p.no+' – ':'')+p.name],['Owner',p.owner],['Contractor',p.contractor],['Contract',p.form],...fields].filter(x=>x[1]!==''&&x[1]!=null).map(([a,b])=>`<tr><th>${esc(a)}</th><td>${r(b)}</td></tr>`).join('')}</table>${extra||''}${sections.filter(s=>s[1]).map(([h,t])=>`<h2>${esc(h)}</h2><div>${rtHtml(t)}</div>`).join('')}<div class="sig">${sigs.map(s=>`<div>${esc(s)}<br><br>Signature and date</div>`).join('')}</div><p style="font-size:8.5pt;color:#555;margin-top:24pt">Prepared in iterate-construct. Open in a browser and print to PDF.</p></body></html>`;
 }
 async function save(name,data){
  if(!dl){try{await navigator.clipboard.writeText(data);toast('Downloads are not available here, so the content was copied instead.')}catch(e){toast('Downloads are not available in this view.')}return}
@@ -5309,19 +5309,20 @@ $('#newp').addEventListener('click',()=>openProject(true));
 <style id="polish">
 /* ---------- design polish layer (Dec 8) ----------
    Visual only: type, accents, depth, motion. No layout or workflow changes.
-   Montserrat (the wordmark face) for headings and figures; a fine drawing-grid in the title block;
+   Avenir Next LT Pro throughout (Nunito Sans where it is not installed); a fine drawing-grid in the title block;
    soft depth on panels; one accent bar per section heading; status chips with a dot; calmer empty states. */
-:root{--ease:cubic-bezier(.2,.7,.2,1);--sh1:0 1px 2px rgba(0,0,0,.28),0 1px 1px rgba(0,0,0,.18);--sh2:0 6px 20px -6px rgba(0,0,0,.55),0 2px 6px -2px rgba(0,0,0,.35);--hi:inset 0 1px 0 rgba(255,255,255,.05);--brandgrad:linear-gradient(90deg,#2f6bc0,#7ea6e6 55%,#d4837a)}
+:root{--font:"Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans","Open Sans",-apple-system,"Segoe UI",system-ui,sans-serif;--ease:cubic-bezier(.2,.7,.2,1);--sh1:0 1px 2px rgba(0,0,0,.28),0 1px 1px rgba(0,0,0,.18);--sh2:0 6px 20px -6px rgba(0,0,0,.55),0 2px 6px -2px rgba(0,0,0,.35);--hi:inset 0 1px 0 rgba(255,255,255,.05);--brandgrad:linear-gradient(90deg,#2f6bc0,#7ea6e6 55%,#d4837a)}
 :root[data-theme=light]{--sh1:0 1px 2px rgba(20,20,19,.06),0 1px 1px rgba(20,20,19,.04);--sh2:0 8px 24px -10px rgba(20,30,60,.22),0 2px 6px -2px rgba(20,30,60,.08);--hi:inset 0 1px 0 rgba(255,255,255,.8)}
 ::selection{background:color-mix(in srgb,var(--sky) 35%,transparent)}
 *{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:99px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:var(--edge2);background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 
-/* headings and figures in the wordmark face */
-.tb h1,.sh h2,.dh h3{font-family:Montserrat,"Avenir Next",Avenir,"Open Sans",sans-serif;font-weight:600;letter-spacing:-.015em}
+/* headings and figures: Avenir Next LT Pro, demi weight */
+body,button,input,select,textarea{font-family:var(--font)}
+.tb h1,.sh h2,.dh h3{font-family:var(--font);font-weight:600;letter-spacing:-.015em}
 .tb h1{letter-spacing:-.025em}
-.fig1 .v,.recon .v{font-family:Montserrat,"Avenir Next",Avenir,"Open Sans",sans-serif;letter-spacing:-.02em}
+.fig1 .v,.recon .v{font-family:var(--font);letter-spacing:-.02em}
 .card h3,.grid2 h3{letter-spacing:-.01em}
 
 /* top bar: soft gradient and a thin LM-ESP accent rule */
