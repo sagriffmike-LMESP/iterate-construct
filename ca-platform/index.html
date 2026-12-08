@@ -1534,8 +1534,8 @@ async function connect(){
   setSync(); if(!db){ rebuild(); return; }
   const timer=setTimeout(()=>{ stale=true; setSync(); },10000);
   let gotI=false, gotP=false;
-  UNSUB.push(db.collection('pins').where('pid','==',CTX.pid).onSnapshot(snap=>{ SNAP=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})); if(!snap.metadata.fromCache){ gotI=true; ls.set(PK+'-cache',SNAP); } if(gotI&&gotP){ clearTimeout(timer); live=true; stale=false; } rebuild(); flush(); },()=>{ live=false; stale=true; setSync(); }));
-  UNSUB.push(db.collection('pinphotos').where('pid','==',CTX.pid).onSnapshot(snap=>{ PSNAP=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()})); if(!snap.metadata.fromCache){ gotP=true; ls.set(PK+'-pcache',PSNAP); } if(gotI&&gotP){ clearTimeout(timer); live=true; stale=false; } rebuild(); },()=>{ live=false; stale=true; setSync(); }));
+  UNSUB.push(db.collection('pins').where('pid','==',CTX.pid).onSnapshot(snap=>{ SNAP=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); if(!snap.metadata.fromCache){ gotI=true; ls.set(PK+'-cache',SNAP); } if(gotI&&gotP){ clearTimeout(timer); live=true; stale=false; } rebuild(); flush(); },()=>{ live=false; stale=true; setSync(); }));
+  UNSUB.push(db.collection('pinphotos').where('pid','==',CTX.pid).onSnapshot(snap=>{ PSNAP=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); if(!snap.metadata.fromCache){ gotP=true; ls.set(PK+'-pcache',PSNAP); } if(gotI&&gotP){ clearTimeout(timer); live=true; stale=false; } rebuild(); },()=>{ live=false; stale=true; setSync(); }));
   if(SUBJ) renderPanel();
 }
 
@@ -1629,6 +1629,19 @@ const TYPES={
  MIN:{st:['Draft','Issued'],open:[],ours:['Draft'],long:'Meeting minutes'}};
 const TORDER=['RFI','SUB','SI','PC','CD','CO','FSR','MIN'];
 const RTT=['SI','PC','CD','CO','SUB','QT'];
+/* db snapshots arrive frozen; the app edits its copies in place, so keep a plain, writable copy */
+/* every write goes out as plain JSON (no undefined or NaN), and a write that meets a passing outage is retried once */
+const wrapDb=raw=>{if(!raw)return raw;
+ const once=f=>async(...a)=>{try{return await f(...a)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,500+Math.random()*700));return f(...a)}throw e}};
+ const clean=d=>d==null?d:JSON.parse(JSON.stringify(d));
+ const q=x=>({get:once(()=>x.get()),onSnapshot:(n,e)=>x.onSnapshot(n,e),where:(a,o,v)=>q(x.where(a,o,v)),orderBy:(a,d)=>q(x.orderBy(a,d)),limit:n=>q(x.limit(n))});
+ const ref=r=>({id:r.id,path:r.path,get:once(()=>r.get()),set:once(d=>r.set(clean(d))),update:once(d=>r.update(clean(d))),delete:once(()=>r.delete()),acquire:o=>r.acquire(o),onSnapshot:(n,e)=>r.onSnapshot(n,e),collection:p=>col(r.collection(p))});
+ const col=c=>({...q(c),path:c.path,doc:(...a)=>ref(c.doc(...a)),add:async d=>{const r=ref(c.doc());await r.set(d);return r}});
+ return {doc:p=>ref(raw.doc(p)),collection:p=>col(raw.collection(p))};
+};
+/* one wording for a failed save: say what went wrong instead of a bare "try again" */
+const saveErr=err=>{const c=err&&err.code;if(c==='invalid_argument')return CAN?'This record could not be saved: '+(err.message||'the change was refused')+'.':'You have view-only access, so changes were not saved.';if(c==='quota_exceeded')return 'The register is full; delete old records first.';if(c==='unavailable'||c==='resource_exhausted')return 'The connection is busy. Wait a moment and save again.';if(c==='revoked')return 'Your access to this page changed. Reload it to keep working.';return 'Could not save'+(err&&err.message?': '+err.message:'. Try again.')};
+const thaw=d=>d==null?d:JSON.parse(JSON.stringify(d));
 const DOCV={rfis:'RFI',submittals:'SUB',instructions:'SI','proposed-changes':'PC',directives:'CD','change-orders':'CO','field-reviews':'FSR',minutes:'MIN'};
 const VOFT=Object.fromEntries(Object.entries(DOCV).map(([v,t])=>[t,v]));
 const RESULTS=['','Reviewed','Reviewed as noted','Revise and resubmit','Rejected','For information only'];
@@ -2093,7 +2106,7 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-sx]');
  if(!el){const tr=e.target.closest('tr[data-sid]');if(tr&&CAN&&!e.target.closest('input,select,button,a,label'))openSchAct(tr.dataset.sid);return}
  const a=el.dataset.sx;if(a==='file'||a==='pct'||a==='q')return;
- const busy=async fn=>{if(el.disabled)return;el.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){console.error(err);toast(err?.code==='invalid_argument'?'You have view-only access, so changes were not saved.':'Could not save. Try again.')}finally{el.disabled=false}};
+ const busy=async fn=>{if(el.disabled)return;el.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){console.error(err);toast(saveErr(err))}finally{el.disabled=false}};
  switch(a){
   case 'add':openSchAct('');break;
   case 'f':case 'zoom':case 'order':case 'cols':S.sf[a]=el.dataset.v;render();if(a==='zoom'||a==='f'||a==='cols'){S.sf.sl=null}break;
@@ -2840,7 +2853,7 @@ async function imgData(url){
   return {du,w:dim[0],h:dim[1],t:/png/.test(du.slice(0,20))?'PNG':'JPEG'};
  }catch(e){return null}
 }
-const pdfTxt=s=>String(s??'').replace(/[\u2010\u2011\u2012]/g,'-').replace(/\u00a0/g,' ').replace(/[^\x09\x0a\x0d\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g,'?');
+const pdfTxt=s=>String(s??'').replace(/[\u2010\u2011\u2012\u2212]/g,'-').replace(/\u2264/g,'<=').replace(/\u2265/g,'>=').replace(/\u2192/g,'->').replace(/[\u2713\u2714]/g,'x').replace(/\u2032/g,"'").replace(/\u2033/g,'"').replace(/[\u200b\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[^\x09\x0a\x0d\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g,'?');
 async function buildFsrPdf(pid,it){
  const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=50,TOP=72,BOT=H-56,BLUE=[33,90,168],INK=[31,32,34],GREY=[92,94,97],LINE=[210,212,215];
  const p=pj(pid),std=fsrStd(p),X=String(it.num).padStart(2,'0'),obs=fsrObs(pid,it),car=fsrCarried(pid,it),vis=visitOf(pid,it.rday)||{},gnotes=D&&D.gnotes!=null?D.gnotes:(vis.notes||'');
@@ -3416,7 +3429,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&MK&&MK.dir
 window.addEventListener('pagehide',()=>{if(MK&&MK.dirty)mkSaveNow().catch(()=>{})});
 function mkStat(t){const e=MK&&MK.el&&MK.el.querySelector('.mkstat');if(e)e.textContent=t}
 async function mkLoadMarks(){
- for(const f of MK.files){try{const s=await db.doc('marks/'+MK.id+'_'+f.id).get();const d=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;MK.marks[f.id]={pages:(d&&d.pages)||{}}}catch(e){MK.marks[f.id]={pages:{}}}}
+ for(const f of MK.files){try{const s=await db.doc('marks/'+MK.id+'_'+f.id).get();const d=s&&s.exists?thaw(typeof s.data==='function'?s.data():s.data):null;MK.marks[f.id]={pages:(d&&d.pages)||{}}}catch(e){MK.marks[f.id]={pages:{}}}}
 }
 async function mkOpenDoc(f){
  if(MK.docs[f.id])return MK.docs[f.id];
@@ -3504,7 +3517,7 @@ function mkWire(){
  const el=MK.el,pages=el.querySelector('.mkpages'),sc=el.querySelector('.mkscroll');
  sc.addEventListener('scroll',()=>{clearTimeout(MK.rT);MK.rT=setTimeout(mkRenderVisible,80)},{passive:true});
  sc.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();mkZoom(Math.max(0.15,Math.min(6,MK.z*(e.deltaY<0?1.15:1/1.15))))},{passive:false});
- window.addEventListener('resize',()=>{if(MK){clearTimeout(MK.rT);MK.rT=setTimeout(mkRenderVisible,120)}});
+ if(!el._mkw)window.addEventListener('resize',()=>{if(MK){clearTimeout(MK.rT);MK.rT=setTimeout(mkRenderVisible,120)}});
  /* one gesture owner at a time: the pen or mouse draws; fingers zoom and pan; a resting palm is ignored while the pen is down */
  MK.touches=new Map();MK.gid=null;MK.penAt=0;
  const mid=()=>{const v=[...MK.touches.values()];return [(v[0].x+v[1].x)/2,(v[0].y+v[1].y)/2,Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)]};
@@ -3568,9 +3581,9 @@ function mkWire(){
  };
  pages.addEventListener('pointerup',up);pages.addEventListener('pointercancel',up);pages.addEventListener('lostpointercapture',e=>{if(MK&&e.pointerId===MK.gid)up(e)});
  /* finishing a comment by tapping anywhere else (toolbar, side panel) keeps its text */
- el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages'))mkEdClose(true)},true);
+ if(!el._mkw)el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages'))mkEdClose(true)},true);
  pages.addEventListener('dblclick',e=>{const pg=e.target.closest('.mkpg');if(!pg||!CAN)return;const p=+pg.dataset.p,[x,y]=mkPt(e,pg),h=mkHitAt(p,x,y);if(h){const sh=mkCur().pages[p][h.i];if(['note','text'].includes(sh.k))mkEdOpen(p,h.i,false)}});
- el.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b||!MK)return;const m=b.dataset.m;
+ if(!el._mkw)el.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b||!MK)return;const m=b.dataset.m;
   if(m==='close')return mkClose();
   if(m==='tool'){MK.tool=b.dataset.v;MK.sel=null;mkTools();MK.files&&MK.doc&&MK.doc.pages.forEach((_,i)=>mkDrawPage(i+1));return}
   if(m==='col'){MK.col=b.dataset.v;el.querySelectorAll('[data-m=col]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===MK.col));if(MK.sel){const sh=mkCur().pages[MK.sel.p][MK.sel.i];if(sh&&sh.k!=='stamp'&&sh.k!=='hl'){mkSnap();sh.c=MK.col;mkDrawPage(MK.sel.p);mkDirty()}}return}
@@ -3584,16 +3597,17 @@ function mkWire(){
   if(m==='dlpdf'||m==='finish'){b.disabled=true;try{await mkExport(m==='finish')}catch(err){console.error(err);mkStat(err&&err.message?err.message:'The PDF could not be made.')}finally{if(b.isConnected)b.disabled=false}return}
   if(m==='edok')return mkEdClose(true);if(m==='edx')return mkEdClose(false);
  });
- el.addEventListener('change',async e=>{const t=e.target;if(!MK)return;
+ if(!el._mkw)el.addEventListener('change',async e=>{const t=e.target;if(!MK)return;
   if(t.dataset.m==='file')return mkShowFile(+t.value);
   if(t.id==='mk_res'||t.id==='mk_by'||t.id==='mk_date'){MK.res=el.querySelector('#mk_res').value;MK.by=el.querySelector('#mk_by').value;MK.date=el.querySelector('#mk_date').value;mkRestamp();return}
   if(t.id==='mk_disc'||t.id==='mk_ok'){const v={t:el.querySelector('#mk_disc').value,ok:el.querySelector('#mk_ok').checked};MK.stamp=v;try{await db.doc('projects/'+MK.pid).update({subStamp:v});if(S.projects[MK.pid])S.projects[MK.pid].subStamp=v}catch(err){}mkRestamp();mkSide();return}
  });
- el.addEventListener('input',e=>{const t=e.target;if(t.dataset.m==='ntext'){const sh=mkCur().pages[+t.dataset.p][+t.dataset.i];if(sh){sh.t=t.value;mkDrawPage(+t.dataset.p);MK.rev=(MK.rev||0)+1;MK.dirty=true;clearTimeout(MK.saveT);mkStat('Unsaved changes…');MK.saveT=setTimeout(()=>mkSaveNow().catch(()=>{}),900)}}});
- el.addEventListener('keydown',e=>{if(!MK||e.target.closest('textarea,input,select'))return;
+ if(!el._mkw)el.addEventListener('input',e=>{const t=e.target;if(t.dataset.m==='ntext'){const sh=mkCur().pages[+t.dataset.p][+t.dataset.i];if(sh){sh.t=t.value;mkDrawPage(+t.dataset.p);MK.rev=(MK.rev||0)+1;MK.dirty=true;clearTimeout(MK.saveT);mkStat('Unsaved changes…');MK.saveT=setTimeout(()=>mkSaveNow().catch(()=>{}),900)}}});
+ if(!el._mkw)el.addEventListener('keydown',e=>{if(!MK||e.target.closest('textarea,input,select'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();mkUndo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&MK.sel){e.preventDefault();mkDelSel();return}
   if(!CAN||e.ctrlKey||e.metaKey||e.altKey)return;const k={v:'sel',p:'pen',h:'hl',a:'arrow',b:'rect',c:'cloud',n:'note',t:'text',s:MK.rfi?'':'stamp'}[e.key.toLowerCase()];if(k){MK.tool=k;MK.sel=null;mkTools()}});
+ el._mkw=1;
 }
 function mkTools(){MK.el.querySelectorAll('[data-m=tool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===MK.tool));mkCursor()}
 function mkRestamp(){let ch=0;Object.entries(mkCur().pages).forEach(([p,a])=>a.forEach(s=>{if(s.k==='stamp'){Object.assign(s,mkStampData());ch=1}}));if(ch){MK.doc.pages.forEach((_,i)=>mkDrawPage(i+1));mkDirty()}}
@@ -3691,7 +3705,7 @@ async function markSheet(it,notes){
 }
 /* markups saved for an item's files, for PDFs built outside the viewer */
 async function marksFor(id,files){
- const m={};for(const f of files){try{const s=await db.doc('marks/'+id+'_'+f.id).get();const d=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;if(d&&d.pages&&Object.values(d.pages).some(a=>a&&a.length))m[f.id]=d.pages}catch(e){}}return m;
+ const m={};for(const f of files){try{const s=await db.doc('marks/'+id+'_'+f.id).get();const d=s&&s.exists?thaw(typeof s.data==='function'?s.data():s.data):null;if(d&&d.pages&&Object.values(d.pages).some(a=>a&&a.length))m[f.id]=d.pages}catch(e){}}return m;
 }
 const marksNotes=(files,m)=>{const n=[];files.forEach(f=>Object.entries(m[f.id]||{}).forEach(([pg,a])=>a.forEach(s=>{if(s.k==='note'&&String(s.t||'').trim())n.push({n:s.n,t:s.t,where:(f.name||'File')+' · sheet '+pg})})));return n.sort((a,b)=>a.n-b.n)};
 
@@ -4207,7 +4221,7 @@ function stLabel(i){
 const stOpts=it=>(TYPES[it.type]||{st:[]}).st.map(s=>s==='Issued in CO'&&it.inCO&&S.items[it.inCO]?[s,'Issued in '+ref({id:it.inCO,...S.items[it.inCO]},P())]:s==='Included in CO'&&it.co&&S.items[it.co]?[s,'Included in '+ref({id:it.co,...S.items[it.co]},P())]:s);
 const changeAmt=i=>{if(i.type==='PC'||i.type==='CD'){const a=qtAmt(i);if(a)return a}return num(i.amount)};
 const changeDays=i=>{if(i.type==='PC'||i.type==='CD'){const qs=quotesOf(i.pid||S.pid,i.id).filter(q=>['Approved','Included in CO'].includes(q.status));if(qs.length)return qs.reduce((t,q)=>t+num(q.days),0)}return i.days===''||i.days==null?'':num(i.days)};
-async function freshItem(id){try{const r=await db.doc('items/'+id).get();const d=r&&r.exists?(typeof r.data==='function'?r.data():r.data):null;if(d){S.items[id]=d;return d}}catch(e){}return S.items[id]}
+async function freshItem(id){try{const r=await db.doc('items/'+id).get();const d=r&&r.exists?thaw(typeof r.data==='function'?r.data():r.data):null;if(d){S.items[id]=d;return d}}catch(e){}return S.items[id]}
 async function upItem(id,ch,msg){
  const cur=await freshItem(id);if(!cur)return;const log=msg?[...(cur.log||[]),{t:new Date().toISOString(),u:ME||'',m:msg}].slice(-60):undefined;
  const u={...ch,...(log?{log}:{}),updated:new Date().toISOString()};await db.doc('items/'+id).update(JSON.parse(JSON.stringify(u)));Object.assign(S.items[id],u);
@@ -5103,18 +5117,27 @@ async function saveBulk(){readF();const {src,trade,text}=D.data;const lines=Stri
  let n=nextDefNum(S.pid)-1;
  for(const l of lines){const parts=l.replace(/^(?:[-•*]\s+|\d+[.)]\s+)/,'').split('|').map(s=>s.trim());const d=parts.length>=3?{loc:parts[0],trade:parts[1]||trade,desc:parts.slice(2).join(' | ')}:parts.length===2?{loc:parts[0],trade,desc:parts[1]}:{loc:'',trade,desc:parts[0]};
   await db.collection('defs').doc().set({pid:S.pid,num:++n,status:'Open',raised:today(),src,...d})}
- toast(lines.length+' deficiencies added.');return true}
+ toast(lines.length+(lines.length===1?' deficiency':' deficiencies')+' added.');return true}
 
 /* ---------- generated forms ---------- */
 const LOGO=document.querySelector('.foot img').src;
-const fileName=s=>s.replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,120);
+/* keep the extension when a long title is cut short: the download is refused without one */
+const fileName=s=>{s=String(s||'').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim();const m=s.match(/\.[A-Za-z0-9]{2,5}$/),ext=m?m[0]:'';let base=ext?s.slice(0,-ext.length):s;base=base.slice(0,120-ext.length).replace(/[ ._-]+$/,'')||'file';return base+ext};
 function formHTML(p,title,refTxt,fields,sections,sigs,extra){
  const r=s=>esc(s).replace(/\n/g,'<br>');
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(refTxt+' '+title)}</title><style>body{font:10.5pt/1.45 'Avenir Next LT Pro','Avenir Next',Avenir,'Nunito Sans','Open Sans',Arial,sans-serif;color:#111;max-width:7.5in;margin:.6in auto}h1{font-size:18pt;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:10pt 0}td,th{border:1px solid #999;padding:5pt 7pt;vertical-align:top;text-align:left}th{background:#eef2f8;width:32%;font-weight:600}h2{font-size:12pt;margin:16pt 0 4pt;border-bottom:1.5pt solid #111}.hd{display:flex;justify-content:space-between;border-bottom:2pt solid #215aa8;padding-bottom:8pt;margin-bottom:12pt}.sig{display:grid;grid-template-columns:1fr 1fr;gap:28pt;margin-top:34pt}.sig div{border-top:1px solid #111;padding-top:4pt;font-size:9.5pt}.n{text-align:right}@media print{body{margin:0}}</style></head><body><div class="hd"><div><img alt="LM-ESP" src="${LOGO}" style="height:22px"><br><span style="font-size:9pt;color:#4b4d4f">Contract Administration</span></div><div style="text-align:right"><b>${esc(refTxt)}</b><br>${esc(fd(today()))}</div></div><h1>${esc(title)}</h1><table>${[['Project',(p.no?p.no+' – ':'')+p.name],['Owner',p.owner],['Contractor',p.contractor],['Contract',p.form],...fields].filter(x=>x[1]!==''&&x[1]!=null).map(([a,b])=>`<tr><th>${esc(a)}</th><td>${r(b)}</td></tr>`).join('')}</table>${extra||''}${sections.filter(s=>s[1]).map(([h,t])=>`<h2>${esc(h)}</h2><div>${rtHtml(t)}</div>`).join('')}<div class="sig">${sigs.map(s=>`<div>${esc(s)}<br><br>Signature and date</div>`).join('')}</div><p style="font-size:8.5pt;color:#555;margin-top:24pt">Prepared in iterate-construct. Open in a browser and print to PDF.</p></body></html>`;
 }
 async function save(name,data){
- if(!dl){try{await navigator.clipboard.writeText(data);toast('Downloads are not available here, so the content was copied instead.')}catch(e){toast('Downloads are not available in this view.')}return}
- try{await dl.save({filename:fileName(name),data})}catch(e){if(e?.code!=='declined')toast(e?.code==='host_unavailable'?'Open this page in a browser to save files.':'The file could not be saved.')}
+ if(!dl){if(typeof data==='string'){try{await navigator.clipboard.writeText(data);toast('Downloads are not available here, so the content was copied instead.');return}catch(e){}}toast('Downloads are not available in this view. Open the page on claude.ai in a browser to save files.');return}
+ if(data==null||(data.size??data.byteLength??data.length??0)===0){toast('The file came out empty, so it was not saved. Try again.');return}
+ const fn=fileName(name);
+ for(let i=0;i<2;i++){
+  try{await dl.save({filename:fn,data});return true}
+  catch(e){const c=e?.code;console.warn('download',c,e?.message);
+   if(c==='declined')return false;
+   if(c==='rate_limited'&&!i){toast('Finish the download prompt that is already open, then this one will follow.');await new Promise(r=>setTimeout(r,2500));continue}
+   toast(c==='host_unavailable'?'This app cannot save files. Open the page in a browser to download it.':c==='rate_limited'?'Too many downloads at once. Wait a moment and try again.':c==='too_large'?'The file is too large to download here.':c==='rejected_extension'||c==='bad_request'?'The file name was refused ('+fn+'). Shorten the title and try again.':'The file could not be saved ('+(c||'error')+'). Try again.');return false}
+ }
 }
 function dlItem(){syncRows();readF();const p=P(),it=D.data,t=it.type,rt=ref(it,p);
  const sec={RFI:[['Question',it.desc],['Response',it.resp]],SUB:[['Description',it.desc],['Review comments',it.resp]],SI:[['Instruction',it.desc],['','']],PC:[['Description of proposed change',it.desc]],CO:[['Description of change',it.desc]],CD:[['Description of change',it.desc],['Basis for valuation',it.resp]],FSR:[['Observations',it.desc],['Instructions and actions required',it.resp]],MIN:[['Minutes',it.desc]]}[t];
@@ -5145,7 +5168,7 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-def]')){openDef(e.target.closest('[data-def]').dataset.def);return}
  if(!a&&tr&&!e.target.closest('select,input,textarea,a,label')){if(tr.dataset.item){const it=S.items[tr.dataset.item];if(it&&it.pid!==S.pid){S.pid=it.pid;ls.set('ca.pid',it.pid);render()}openItem(tr.dataset.item)}else openClaim(tr.dataset.claim,tr.dataset.pid);return}
  if(!a)return;
- const busy=async fn=>{const b=el;if(b.disabled)return;b.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){toast(err?.code==='quota_exceeded'?'The register is full; delete old records first.':err?.code==='invalid_argument'?'You have view-only access, so changes were not saved.':'Could not save. Try again.');console.error(err)}finally{b.disabled=false}};
+ const busy=async fn=>{const b=el;if(b.disabled)return;b.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){toast(err?.code==='quota_exceeded'?'The register is full; delete old records first.':saveErr(err));console.error(err)}finally{b.disabled=false}};
  switch(a){
   case 'newp':openProject(true);break;
   case 'showpin':{const pn=pinsOf(S.pid).find(x=>x.id===el.dataset.id);if(pn&&pn.pid&&pn.pid!==S.pid){S.pid=pn.pid}S.frFocus=el.dataset.id;closeDlg();if(view()==='drawings'&&FRI){FRI.focus(S.frFocus);S.frFocus=''}else location.hash='#drawings';break}
@@ -5242,7 +5265,7 @@ dlg.addEventListener('close',()=>{pend=0});
 (async()=>{
  render();
  const timer=setTimeout(()=>{if(!S.ready){$('#pmeta').textContent='The shared register cannot be reached yet. It will appear when the connection returns.'}},10000);
- try{db=await claude.use('db')}catch(e){db=null}
+ try{db=wrapDb(await claude.use('db'))}catch(e){db=null}
  if(!db){clearTimeout(timer);S.ready=-1;render();return}
  try{user=await claude.use('user')}catch(e){}
  try{dl=await claude.use('downloads')}catch(e){}
@@ -5251,7 +5274,7 @@ dlg.addEventListener('close',()=>{pend=0});
  if(user){try{ME=await user.id()}catch(e){};try{const c=await user.can('data.write');CAN=c!==false}catch(e){}}
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
- const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
+ const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=thaw(d.data())});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
  sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');
  render();
 })();
