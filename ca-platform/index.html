@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>iterate-construct</title>
+<meta name="claude:search" content="A contract administration workspace for building projects: registers for RFIs, submittals, changes and progress claims, plus drawings, field reviews, deficiencies and closeout. A dark desk layout with a side menu, a project title block with live figures and an optional project photo behind it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +79,59 @@ nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px 
 nav.tabs .in{max-width:1240px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,16px)}
 nav.tabs a{flex:none;padding:13px 14px 11px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14.5px;border-bottom:2px solid transparent}
 nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--sky)}
+/* contractor's schedule (Gantt) */
+.gtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:14px}
+.gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table.gant{width:100%;border-collapse:collapse}
+table.gant td,table.gant th{padding:6px 8px;vertical-align:middle;font-size:13.5px}
+table.gant td:nth-child(2){min-width:200px;max-width:340px}
+table.gant tr.gx{cursor:pointer}
+table.gant tr.gx:hover td{background:var(--s2)}
+table.gant .gt{padding:0 8px;min-width:320px;width:55%;position:relative}
+.gtr{position:relative;height:26px;width:var(--gw,auto)}
+table.gant.z{width:max-content;min-width:100%}
+table.gant.z .gt{width:auto}
+.gtr.gh{height:20px}
+.gml{position:absolute;top:2px;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;padding-left:3px;text-transform:none;letter-spacing:0}
+.gm{position:absolute;top:-6px;bottom:-6px;border-left:1px solid var(--line)}
+.gtd{position:absolute;top:-6px;bottom:-6px;border-left:2px solid var(--acc);opacity:.8;z-index:2}
+.gb{position:absolute;top:5px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--sky) 35%,transparent);overflow:hidden;z-index:1}
+.gb i{display:block;height:100%;background:var(--sky)}
+.gb.late,.gb.behind{background:color-mix(in srgb,var(--acc) 35%,transparent)}.gb.late i,.gb.behind i{background:var(--acc)}
+.gb.done{background:var(--ok)}.gb.done i{background:var(--ok)}
+.gbl{position:absolute;top:20px;height:3px;border-radius:2px;background:var(--soft);opacity:.7}
+.gbl.ms{width:6px;height:6px;margin-left:-3px;top:18px;transform:rotate(45deg);border-radius:1px}
+.gms{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:var(--sky);z-index:1}
+.gms.late,.gms.behind{background:var(--acc)}.gms.done{background:var(--ok)}
+.gsum{position:absolute;top:9px;height:6px;background:var(--mute);border-radius:1px}
+tr.gg td{background:var(--s2);font-weight:600}
+.gp{width:4.6em;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--s1);text-align:end}
+
+.gac{position:absolute;top:2px;height:3px;border-radius:2px;background:var(--ink);opacity:.85;z-index:2}
+.ga{font-size:10px;color:var(--ok);font-weight:700;margin-left:2px}
+/* full-width schedule with sticky names and header */
+main:has(.schsec){max-width:none}
+.schsec .gwrap{scroll-margin-top:calc(var(--hdr,60px) + 8px);max-height:calc(100vh - var(--hdr,60px) - 40px);min-height:360px;overflow:auto;overscroll-behavior:contain;cursor:grab}
+.schsec .gwrap.drag{cursor:grabbing;user-select:none}
+.schsec table.gant{border-collapse:separate;border-spacing:0}
+.schsec table.gant th{position:sticky;top:0;z-index:5;background:var(--card);vertical-align:bottom}
+.schsec table.gant td,.schsec table.gant th{border-bottom:1px solid var(--line);white-space:nowrap}
+.schsec table.gant td{padding:4px 8px;background:var(--bg)}
+.schsec table.gant tr.gg td{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.schsec table.gant tr.gx:hover td{background:color-mix(in srgb,var(--sky) 10%,var(--bg))}
+.schsec table.gant .c1{position:sticky;left:0;z-index:3;width:56px;min-width:56px;max-width:56px;overflow:hidden;text-overflow:ellipsis}
+.schsec table.gant .c2{position:sticky;left:56px;z-index:3;width:300px;min-width:300px;max-width:300px;box-shadow:1px 0 0 var(--edge2)}
+.schsec table.gant th.c1,.schsec table.gant th.c2{z-index:7}
+.schsec .gnm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schsec table.gant td:nth-child(2){max-width:300px}
+.schsec .gp{width:4em;padding:2px 5px}
+.schsec .gst .chip{font-size:11.5px;padding:1px 8px}
+.gtr.gh.g2{height:34px}
+.gtr.gh .gml{top:0}
+.gwl{position:absolute;top:18px;font-size:10px;color:var(--faint);transform:translateX(-1px);padding-left:2px;text-transform:none;letter-spacing:0}
+.gwl.mo{color:var(--soft)}
+.gw{position:absolute;top:-6px;bottom:-6px;border-left:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+@media(max-width:700px){.schsec table.gant .c2{width:170px;min-width:170px;max-width:170px}}
 </style>
 <header class="bar">
   <div class="top">
@@ -86,13 +140,45 @@ nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--sky)}
     <button class="btn sm" id="newp" hidden>New project</button>
   </div>
 </header>
-<nav class="tabs side" aria-label="Sections"><div class="in" id="tabs"><div class="ng"><span class="nh">Overview</span><a href="#dashboard"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg><span class="nl">Dashboard</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Contract records</span><a href="#submittals" data-docs><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h7"/></svg><span class="nl">Submittals</span><span class="nc" data-nc="subs"></span></a><a href="#rfis"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/></svg><span class="nl">RFIs</span><span class="nc" data-nc="rfis"></span></a><a href="#changes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/></svg><span class="nl">Changes</span><span class="nc" data-nc=""></span></a><a href="#payments"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span class="nl">Payments</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Site</span><a href="#drawings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span class="nl">Drawings</span><span class="nc" data-nc=""></span></a><a href="#fsrs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M9 4.5h6v2H9zM8.5 13l2.3 2.3 4.7-4.8"/></svg><span class="nl">FSRs</span><span class="nc" data-nc="fsrs"></span></a><a href="#minutes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="2.8"/><circle cx="15.5" cy="8.5" r="2.8"/><path d="M3.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5M10.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5"/></svg><span class="nl">Meetings</span><span class="nc" data-nc=""></span></a><a href="#deficiencies"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="nl">Deficiencies</span><span class="nc" data-nc="defs"></span></a><a href="#actions"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg><span class="nl">Action items</span><span class="nc" data-nc="acts"></span></a><a href="#specs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.5-5-2-8.5-1.5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5zM12 6.5v13"/></svg><span class="nl">Specs</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Wrap-up</span><a href="#closeout"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h11l-2.5 4 2.5 4h-11"/></svg><span class="nl">Closeout</span><span class="nc" data-nc=""></span></a><a href="#project"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.4-3.4 2.6-5.5 5.5-5.5s5.1 2.1 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.4 5 4.3"/></svg><span class="nl">Project &amp; team</span><span class="nc" data-nc=""></span></a></div></div></nav>
+<nav class="tabs side" aria-label="Sections"><div class="in" id="tabs"><div class="ng"><span class="nh">Overview</span><a href="#dashboard"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg><span class="nl">Dashboard</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Contract records</span><a href="#submittals" data-docs><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h7"/></svg><span class="nl">Submittals</span><span class="nc" data-nc="subs"></span></a><a href="#rfis"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/></svg><span class="nl">RFIs</span><span class="nc" data-nc="rfis"></span></a><a href="#changes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/></svg><span class="nl">Changes</span><span class="nc" data-nc=""></span></a><a href="#payments"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span class="nl">Payments</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Site</span><a href="#drawings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span class="nl">Drawings</span><span class="nc" data-nc=""></span></a><a href="#fsrs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M9 4.5h6v2H9zM8.5 13l2.3 2.3 4.7-4.8"/></svg><span class="nl">FSRs</span><span class="nc" data-nc="fsrs"></span></a><a href="#minutes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="2.8"/><circle cx="15.5" cy="8.5" r="2.8"/><path d="M3.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5M10.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5"/></svg><span class="nl">Meetings</span><span class="nc" data-nc=""></span></a><a href="#deficiencies"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="nl">Deficiencies</span><span class="nc" data-nc="defs"></span></a><a href="#actions"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg><span class="nl">Action items</span><span class="nc" data-nc="acts"></span></a><a href="#specs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.5-5-2-8.5-1.5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5zM12 6.5v13"/></svg><span class="nl">Specs</span><span class="nc" data-nc=""></span></a><a href="#schedule"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7M4 10h11M4 14.5h6M4 19h13"/><rect x="11" y="4" width="8" height="3" rx="1.2"/><rect x="15" y="8.5" width="6" height="3" rx="1.2"/><rect x="10" y="13" width="5" height="3" rx="1.2"/></svg><span class="nl">Schedule</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Wrap-up</span><a href="#closeout"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h11l-2.5 4 2.5 4h-11"/></svg><span class="nl">Closeout</span><span class="nc" data-nc=""></span></a><a href="#project"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.4-3.4 2.6-5.5 5.5-5.5s5.1 2.1 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.4 5 4.3"/></svg><span class="nl">Project &amp; team</span><span class="nc" data-nc=""></span></a></div></div></nav>
 <section class="hero">
   <div class="tb">
     <div><h1 id="ptitle">Contract administration</h1><div class="meta" id="pmeta">Connecting to the shared register…</div></div>
     <div class="figs" id="figs"></div>
   </div>
 </section>
+<style>
+/* project photo in the dashboard header */
+.hero{position:relative;isolation:isolate}
+.hp-bg{position:absolute;inset:0;z-index:-1;display:none;gap:2px;overflow:hidden;background:#0d0e10}
+.hp-bg i{flex:1;background:center/cover no-repeat;opacity:0;transform:scale(1.03);transition:opacity .5s ease,transform 1.2s ease}
+.hp-bg i.ld{opacity:1;transform:none}
+.hp-bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,10,12,.86) 0%,rgba(9,10,12,.6) 42%,rgba(9,10,12,.28) 100%),linear-gradient(0deg,rgba(9,10,12,.78) 0%,rgba(9,10,12,0) 62%)}
+.hero.hp-on{min-height:clamp(210px,24vw,300px);display:flex;align-items:flex-end;padding-top:58px;border-bottom:1px solid var(--line)}
+.hero.hp-on .hp-bg{display:flex}
+.hero.hp-on .tb{width:100%}
+.hero.hp-on .tb h1{color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.5)}
+.hero.hp-on .tb .meta{color:rgba(255,255,255,.84);text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.hero.hp-on .fig1{background:rgba(14,15,18,.52);border-color:rgba(255,255,255,.16);color:#fff;-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.hero.hp-on .fig1 .l{color:rgba(255,255,255,.78)}
+.hero.hp-on .fig1.hot{border-color:rgba(240,138,128,.6)}
+.hero.hp-on .fig1.hot .v{color:#ffa399}
+.hp-ctl{position:absolute;top:12px;inset-inline-end:max(4vw,16px);display:flex;gap:6px;z-index:1}
+.hp-ctl .btn{background:rgba(14,15,18,.55);color:#fff;border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hp-ctl .btn:hover{background:rgba(14,15,18,.75)}
+.hp-add{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:32px;padding:0 11px;border-radius:10px;border:1px dashed var(--edge2);background:none;color:var(--mute);font-size:13px;font-weight:600;cursor:pointer}
+.hp-add[hidden]{display:none}
+.hp-add:hover{color:var(--ink);border-color:var(--sky);background:var(--s1)}
+.hp-add svg,.hp-ctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hp-ctl .btn{display:inline-flex;align-items:center;gap:6px}
+.hero.hp-busy .hp-ctl .btn,.hero.hp-busy .hp-add{opacity:.6;pointer-events:none}
+.hero.hp-brand .hp-bg::after{background:linear-gradient(90deg,rgba(9,14,26,.55) 0%,rgba(9,14,26,.15) 55%,rgba(9,14,26,0) 100%)}
+.hp-brand-bg{background:radial-gradient(120% 140% at 85% 0%,#2f6bc0 0%,#1a4486 38%,#0c2148 72%,#081733 100%)!important}
+.hp-logo{position:absolute;top:50%;right:max(2vw,12px);width:min(72%,880px);aspect-ratio:640/137;transform:translateY(-50%);background:#fff;opacity:.09;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:right center;pointer-events:none}
+.hero.hp-brand{min-height:clamp(190px,20vw,250px)}
+.hero.hp-on.hp-slim{min-height:clamp(170px,16vw,210px)}
+@media(max-width:600px){.hero.hp-on{min-height:220px;padding-top:62px}.hero.hp-on.hp-slim{min-height:180px}.hp-ctl .btn .hpl{display:none}}
+</style>
 
 
 <style>
@@ -159,6 +245,13 @@ select.sm{min-height:36px;font-size:14px}
 .obs .ph figure{margin:0}.obs .ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .obs .ph figcaption{font-size:11.5px;color:var(--mute);margin-top:2px}
 @media(max-width:640px){.obs{grid-template-columns:1fr}}
+.txg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:6px}
+.txp{margin:0;position:relative}.txp img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.txp figcaption{font-size:11.5px;color:var(--mute);margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txp select{width:100%;font-size:12px}.txg .txp>.btn{position:absolute;top:4px;right:4px;padding:2px 8px;min-height:0}
+.obs.txoff{opacity:.5}
+.txl{display:grid;gap:4px;max-height:260px;overflow:auto}
+.txr{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--ink);font:inherit;cursor:pointer}.txr:hover{background:var(--s2)}
 .notice{border-inline-start:3px solid var(--sky);padding:8px 12px;color:var(--mute);font-size:14px;background:var(--s1);border-radius:0 12px 12px 0}
 .carried td{font-size:14px}
 .split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}
@@ -583,6 +676,11 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
 .carry{font-size:13px;color:var(--acc);margin:2px 0 4px}
 #oldbar{position:fixed;left:50%;top:calc(var(--hdr) + 12px);transform:translateX(-50%);z-index:16;background:#2c2d30;color:#ededee;border:1px solid #ff9f0a88;border-radius:22px;padding:8px 8px 8px 18px;display:none;align-items:center;gap:12px;font-size:15px}
 #oldbar.on{display:flex}
+#oldbar{padding:6px 8px;gap:8px;max-width:calc(100vw - 24px)}
+#oldbar #oldtx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oldbar.cur{background:#2c2d30;border-color:#ffffff22;font-size:13px}
+#oldbar.on~#hint{top:calc(var(--hdr) + 70px)}
+#oldbar .btn:disabled{opacity:.35}
 #visit{right:0;transform:translateX(105%)}#visit.open{transform:none}
 :host(.visit-open) #keybar{right:calc(min(500px,100vw) + 14px)}
 #visit .sec label{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:#9a9da2;margin:14px 0 6px}
@@ -671,7 +769,7 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
   <div class="cbar"><button class="btn" id="camX">Cancel</button><span class="cinfo" id="camN">Tap the red button to take a photo</span><button class="shut" id="camS" aria-label="Take photo"></button><button class="btn" id="camSw">Switch camera</button><button class="btn primary" id="camD">Done</button></div></div>
 <input type="file" id="fImport" accept=".json,application/json" class="hide">
 <aside class="drawer" id="visit" aria-label="Site visit notes"><div class="dh"><div class="t"><h2 style="font-size:22px">Site visit notes</h2><div class="sub">General notes for the FSR, not tied to a spot on the drawings</div></div><button class="btn" id="vClose" aria-label="Close">✕</button></div><div class="scroll sec"><label for="vDay">Site review date</label><input class="in" id="vDay" type="date"><label for="vWeather">Weather</label><input class="in" id="vWeather" placeholder="e.g. -6 °C, overcast"><label for="vAttend">Attendees</label><input class="in" id="vAttend" placeholder="Name and company, separated by commas"><label for="vNotes">General notes</label><textarea id="vNotes" placeholder="Site conditions, progress, who was met, items discussed. Notes tied to a room, door or spot go on the drawing instead."></textarea><div id="vState" role="status"></div><div id="vInfo"></div><button class="btn primary" id="vFsr" style="width:100%">Open this day's FSR</button></div></aside>
-<div id="oldbar"><span id="oldtx"></span><button class="btn sm" id="oldBack">Back to current</button></div>
+<div id="oldbar"><button class="btn sm" id="oldPrev" title="Older revision" aria-label="Older revision">‹</button><span id="oldtx"></span><button class="btn sm" id="oldNext" title="Newer revision" aria-label="Newer revision">›</button><button class="btn sm" id="oldBack">Current</button></div>
 <div id="hint">Tap a door or a yellow room tag to log an item on it · Tap any other spot, on any drawing, to drop a pin · Drag to move · Pinch to zoom</div>
 <div id="toast" role="status"></div>
 
@@ -780,41 +878,62 @@ function buildTabs(){
 }
 function tabCounts(){ SHEETS.forEach((s,i)=>{ const n=SHEETOPEN[i]||0; const el=$('tc'+i); if(el) el.textContent=n?`${n} open`:(s.rooms.length?`${s.rooms.length} rooms`:'no items'); }); }
 function showSheet(i,after){
-  if(OLD!=null&&i!==cur){ OLD=null; $('oldbar').classList.remove('on'); }
+  if(OLD!=null&&i!==cur){ OLD=null; OLDR=-1; }
   if(i===cur){ after&&after(); return; }
   cur=i; $('loading').style.display='flex'; $('loading').textContent='Loading sheet…';
   buildTabs();
   const t=SR.querySelector(`.tab[data-s="${i}"]`); t&&t.scrollIntoView({inline:'nearest',block:'nearest'});
   const sh=SHEETS[i]; plan.style.width=sh.w+'px'; plan.style.height=sh.h+'px'; world.style.width=sh.w+'px'; world.style.height=sh.h+'px';
   plan.onload=()=>{$('loading').style.display='none'}; plan.onerror=()=>{$('loading').textContent=MODE==='app'?'This drawing is not saved on this device yet – connect once, or use Device → Save all drawings for offline use.':MODE==='file'?'This drawing is not in this offline copy.':'Sheet image could not load – check the connection, or use the offline copy.'};
-  plan.src=sh.img; drawMarks(); ls.set('sheet',i);
+  plan.src=sh.img; drawMarks(); revBar(); ls.set('sheet',i);
   if(after) after(); else fit(false);
 }
-let OLD=null;
-function showOld(i){ const V=(SHEETS[i]||{}).revs||[]; if(V.length<2) return; const pv=V[V.length-2];
-  const go=()=>{ OLD=i; plan.src=pv.img; $('oldtx').textContent=`${SHEETS[i].num}: superseded ${pv.rev}${pv.date?' ('+pv.date+')':''}. Notes show on the current revision.`; $('oldbar').classList.add('on'); marks.innerHTML=''; };
+/* revisions: every change that reissues a sheet adds a slip sheet on top (sheet.revs, oldest first, last = current).
+   OLD = the sheet showing a superseded slip sheet, OLDR = which one. Notes, rooms and doors are drawn on it in its own position. */
+let OLD=null, OLDR=-1;
+const revList=i=>(SHEETS[i]||{}).revs||[];
+const revName=r=>!r||r==='Current'?'Original issue':r;
+function toRev(i,j){ /* current-sheet point -> point on slip sheet j (undo each later revision's shift) */
+  const V=revList(i), fs=[]; for(let m=V.length-1;m>j;m--){ const t=V[m].xf; if(t&&(t[0]!==1||t[1]||t[2])) fs.push(t); }
+  return fs.length?(x,y)=>{ for(const t of fs){ x=(x-t[1])/t[0]; y=(y-t[2])/t[0]; } return [x,y]; }:null; }
+function onRev(n,i,j){ /* was this note already on slip sheet j? */
+  const V=revList(i); if(j>=V.length-1) return true;
+  if(n.s===i&&n.r){ const ri=V.findIndex(v=>v.rev===n.r); if(ri>=0) return ri<=j; }
+  const cut=Date.parse(V[j+1].at||V[j+1].date||''); return !(cut>0)||!(n.at>cut); }
+function revBar(){
+  const V=cur>=0?revList(cur):[], bar=$('oldbar');
+  if(V.length<2){ bar.classList.remove('on','cur'); return; }
+  const j=OLD!=null?OLDR:V.length-1, v=V[j];
+  $('oldtx').innerHTML=`<b>${esc(SHEETS[cur].num)}</b> · ${esc(j<V.length-1?revName(v.rev):v.rev||'Current')}${v.date?' · '+esc(v.date):''} <span style="opacity:.75">(${j===V.length-1?'current':'superseded by '+esc(V[j+1].rev)}, ${j+1} of ${V.length})</span>`;
+  $('oldPrev').disabled=j<=0; $('oldNext').disabled=j>=V.length-1; $('oldBack').style.display=j<V.length-1?'':'none';
+  bar.classList.add('on'); bar.classList.toggle('cur',OLD==null); }
+function showRev(i,j){ const V=revList(i); if(V.length<2) return;
+  if(j<0) j=0; if(j>=V.length-1){ if(i!==cur) showSheet(i); else leaveOld(); return; }
+  const go=()=>{ OLD=i; OLDR=j; plan.src=V[j].img; draft=null; drawMarks(); revBar(); };
   if(i!==cur) showSheet(i,()=>{ fit(false); go(); }); else go(); }
-function leaveOld(){ if(OLD==null) return; OLD=null; $('oldbar').classList.remove('on'); plan.src=SHEETS[cur].img; drawMarks(); }
+function showOld(i){ showRev(i,revList(i).length-2); }
+function leaveOld(){ if(OLD==null) return; OLD=null; OLDR=-1; plan.src=SHEETS[cur].img; drawMarks(); revBar(); }
 function drawMarks(){
-  if(cur<0||OLD!=null) return;
+  if(cur<0) return;
   const sh=SHEETS[cur]; let h=''; const seen=new Set();
+  const RV=OLD===cur?toRev(cur,OLDR):null, P=(x,y)=>RV?RV(x,y):[x,y], here=n=>OLD!==cur||onRev(n,cur,OLDR);
   const aRoom=SUBJ&&SUBJ.t==='room'?SUBJ.id:null, aDoor=SUBJ&&SUBJ.t==='door'?SUBJ.id:null;
-  for(const [k,x,y] of sh.rooms){
-    let b='';
+  for(const [k,x0,y0] of sh.rooms){
+    let b=''; const [x,y]=P(x0,y0);
     if(!seen.has(k)){ seen.add(k); const t=tagItems(k,sh.ceil).filter(n=>n.kind!=='cond'); const o=t.filter(isOpen); if(o.length) b=`<span class="rb">${o.length}</span>`; else if(t.length) b='<span class="rb c">✓</span>'; }
     h+=`<button class="rm${k===aRoom?' on':''}" data-r="${esc(k)}" style="left:${x}px;top:${y}px" aria-label="Room ${esc(k)}">${b}</button>`;
   }
-  for(const l of (DOORLOCS[cur]||[])){ const d=l.d;
+  for(const l0 of (DOORLOCS[cur]||[])){ const d=l0.d, [lx,ly]=P(l0.x,l0.y), l={d,x:lx,y:ly,r:l0.r};
     const on=d.id===aDoor?' on':''; if(!on&&!visDoor(d)) continue;
     const st=d.soo?' i':'', n=doorOpen(d.id), all=doorItems(d.id).filter(x=>x.kind!=='cond'&&x.kind!=='note').length, b=n?`<span class="badge">${n}</span>`:(all?'<span class="badge c">✓</span>':'');
     h+=`<div class="ring${st}${on}" style="left:${l.x-l.r}px;top:${l.y-l.r}px;width:${2*l.r}px;height:${2*l.r}px"></div>`;
     h+=`<button class="dot${st}${on}" data-d="${esc(d.id)}" style="left:${l.x}px;top:${l.y}px" aria-label="Door ${esc(d.id)}">${b}</button>`;
     h+=`<button class="pin${st}${on}" data-d="${esc(d.id)}" style="left:${l.x}px;top:${l.y-l.r+4}px"><span class="lab">${esc(d.id)}</span>${b}</button>`;
   }
-  for(const n of ITEMS){ if(n.door||!n._m) continue; const q=n._m.get(cur); if(!q) continue; if(isClosed(n)&&!showClosed&&n.id!==focusId) continue;
+  for(const n of ITEMS){ if(n.door||!n._m) continue; const q0=n._m.get(cur); if(!q0) continue; if(isClosed(n)&&!showClosed&&n.id!==focusId) continue; if(!here(n)) continue; const q=P(q0[0],q0[1]);
     const c=isClosed(n)?' c':(n.kind==='cond'||n.kind==='note')?' r':''; const ph=(PHOTOS.get(n.id)||[]).length?' ph':''; const on=n.id===focusId?' on':''; const mr=n.s!==cur?' mir':'';
     h+=`<button class="ip${c}${ph}${on}${mr}" data-i="${esc(n.id)}" style="left:${q[0]}px;top:${q[1]}px" aria-label="${esc(KIND[n.kind]||'Item')} in ${esc(n.room)}"></button>`; }
-  if(draft&&draft.s===cur) h+=`<div class="dp" style="left:${draft.x}px;top:${draft.y}px"></div>`;
+  if(draft&&draft.s===cur&&OLD==null) h+=`<div class="dp" style="left:${draft.x}px;top:${draft.y}px"></div>`;
   marks.innerHTML=h;
 }
 
@@ -915,7 +1034,7 @@ function noteCard(n){
   <div class="k">${esc(KIND[k])} · ${st}${n._pending?(MODE==='file'?' · on this device':MODE==='app'?'':' · waiting to sync'):''}</div>
   ${n.text?`<div class="tx">${esc(n.text)}</div>`:''}
   ${n.act?`<div class="act"><b>Action required:</b> ${esc(n.act)}</div>`:''}
-  ${n._carried?`<div class="carry">Carried forward from ${esc(n._carried)} to ${esc(SHEETS[n.s].rev||'the current revision')}${n._carriedBy?' ('+esc(n._carriedBy)+')':''}</div>`:''}
+  ${n._carried?`<div class="carry">Carried forward from ${esc(revName(n._carried))} to ${esc(SHEETS[n.s].rev||'the current revision')}${n._carriedBy?' ('+esc(n._carriedBy)+')':''}</div>`:''}
   ${n.dn?`<div class="m">Deficiency no. ${esc(n.dn)}${n.dst&&n.dst!=='Open'&&n.dst!=='Closed'?' · '+esc(n.dst):''}</div>`:''}
   ${n.resp?`<div class="m"><b>Responsible:</b> ${esc(n.resp)}</div>`:''}
   ${ph.length?`<div class="thumbs">${ph.map(thumbHtml).join('')}</div>`:''}
@@ -1318,7 +1437,7 @@ function buildSheets(){
     if(sh.ser!==last){ h+=`<div class="gh">${esc(sh.ser||'')}</div>`; last=sh.ser; }
     const n=SHEETOPEN[i]||0;
     const V=sh.revs||[], pv=V.length>1?V[V.length-2]:null;
-    h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(pv.rev)}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}</button>`; }
+    h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(revName(pv.rev))}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}</button>`; }
   $('slist').innerHTML=h||'<p class="empty" style="padding:16px">No matching drawings.</p>';
 }
 function openListView(v){ list.classList.add('open'); HOST.classList.add('list-open'); if(innerWidth<=900) closePanel(); lview=v; syncLtabs(); apply(false); if(v==='sheets') setTimeout(()=>{ const el=$('slist').querySelector('.item.on'); el&&el.scrollIntoView({block:'center'}); },30); }
@@ -1375,6 +1494,7 @@ function tapAt(p,hit){
   if(hit&&(hit.classList.contains('pin')||hit.classList.contains('dot'))){ draft=null; openDoor(hit.dataset.d,{tab:'items',focus:null}); if(PHONE()) setTimeout(()=>centerOn(wx,wy,0,true),30); focusText(); return; }
   if(hit&&hit.classList.contains('rm')){ draft=null; openRoom(hit.dataset.r,{tab:'items',focus:null}); if(PHONE()) setTimeout(()=>centerOn(wx,wy,0,true),30); focusText(); return; }
   if(wx<0||wy<0||wx>SHEETS[cur].w||wy>SHEETS[cur].h) return;
+  if(OLD!=null){ toast(`This is a superseded revision (${revName(revList(cur)[OLDR].rev)}). Go to the current revision to add a note.`); return; }
   let room=(nearestRooms(cur,wx,wy,1)[0]||[])[0];
   if(!room){ for(const [si,q] of mirrors(cur,wx,wy)){ if(si===cur||!SHEETS[si].rooms.length) continue; const r=nearestRooms(si,q[0],q[1],1)[0]; if(r&&r[1]<700){ room=r[0]; break; } } }
   if(!tapAdd){ draft=null; if(room) openRoom(room,{tab:'items'}); else openSubj({t:'sheet',id:cur},{tab:'items'}); return; }
@@ -1439,6 +1559,8 @@ async function connect(){
 
 $('btnBack').onclick=()=>CTX.onBack();
 $('oldBack').onclick=()=>leaveOld();
+$('oldPrev').onclick=()=>{ const V=revList(cur); showRev(cur,(OLD!=null?OLDR:V.length-1)-1); };
+$('oldNext').onclick=()=>{ if(OLD!=null) showRev(cur,OLDR+1); };
 const vis=$('visit'); let vDay='', vT=null, vDirty=false;
 function fillVisit(){ vDay=$('vDay').value||CTX.today(); $('vDay').value=vDay; const v=(CTX.visit&&CTX.visit.get(vDay))||{}; $('vWeather').value=v.weather||''; $('vAttend').value=v.attend||''; $('vNotes').value=v.notes||''; $('vInfo').textContent=CTX.visit?CTX.visit.info(vDay):''; $('vState').textContent=v.updated?'Saved':''; }
 function flushVisit(){ clearTimeout(vT); if(!vDirty||!CTX.visit) return Promise.resolve(); vDirty=false; const d=vDay; $('vState').textContent='Saving…';
@@ -1598,13 +1720,409 @@ function header(){
  figs([[its.filter(i=>i.type==='RFI'&&isOpen(i)).length,'Open RFIs'],[its.filter(i=>i.type==='SUB'&&isOpen(i)).length,'Submittals in review'],[late,'Overdue',late>0],[k$(ct.revised),'Revised contract sum'],[last?Math.round(claimCalc(p,last,claimsOf(S.pid)).pctAll)+'%':'0%','Certified complete']]);
 }
 
+/* ---------- contractor's schedule ----------
+   One doc per project at sched/<pid>: {pid, acts:[{id,code,grp,name,start,finish,as,af,bs,bf,odur,rdur,tf,pct,ms,note,x:{other column:value}}], rev, recv, note,
+   baseDate, baseRev, hist:[{rev,recv,at,by,n,src}], updated}. Activities keep the contractor's order. Imports read
+   CSV/Excel (header row detected), MS Project XML and Primavera P6 XER; a PDF table is tried as a last resort. */
+S.sched=S.sched||{};S.sf={f:'all',q:'',zoom:'month',order:'sched',cols:'cur',sl:null,st:0,pid:''};
+const schOf=pid=>S.sched[pid]||null;
+const schActs=pid=>(schOf(pid)?.acts||[]).filter(a=>a&&a.name!=null);
+const schId=()=>Math.random().toString(36).slice(2,10);
+const wdays=(a,b)=>{const x=pd(a),y=pd(b);if(!x||!y||y<x)return 0;let n=0;const d=new Date(x);while(d<=y){const w=d.getDay();if(w&&w<6)n++;d.setDate(d.getDate()+1);if(n>4000)break}return n};
+const schDur=a=>a.ms?0:wdays(a.start,a.finish);
+const schPct=a=>a.af?100:Math.max(0,Math.min(100,+a.pct||0));
+function schState(a){
+ const t=today(),pct=schPct(a),out={k:'ok',l:'',var:null};
+ if(a.bf&&a.finish)out.var=dd(a.bf,a.finish);
+ if(pct>=100||a.af){out.k='done';out.l='Complete'+(a.af?' '+fd(a.af):'');return out}
+ if(a.finish&&a.finish<t){out.k='late';out.l=dd(a.finish,t)+'d past finish';return out}
+ const st=a.as||a.start;
+ if(st&&st<=t){const span=Math.max(1,dd(st,a.finish||st)+1),plan=Math.min(100,(dd(st,t)+1)/span*100);
+  if(!pct&&!a.as&&st<t){out.k='behind';out.l='Not started';return out}
+  if(plan-pct>=15){out.k='behind';out.l='Behind ('+Math.round(plan)+'% planned)';return out}
+  out.k='prog';out.l='In progress'+(a.as?' since '+fd(a.as):'');return out}
+ out.k='up';out.l=a.start?'Starts in '+dd(t,a.start)+'d':'';return out;
+}
+function schSummary(pid){
+ const acts=schActs(pid).filter(a=>!a.sum);let w=0,wc=0,lo='',hi='';
+ acts.forEach(a=>{const d=Math.max(1,schDur(a));w+=d;wc+=d*schPct(a);if(a.start&&(!lo||a.start<lo))lo=a.start;if(a.finish&&(!hi||a.finish>hi))hi=a.finish});
+ const st=acts.map(schState);
+ return {n:acts.length,ms:acts.filter(a=>a.ms).length,pct:w?wc/w:0,lo,hi,late:st.filter(s=>s.k==='late').length,behind:st.filter(s=>s.k==='behind').length,slip:st.filter(s=>s.var>0).length};
+}
+let schQ=Promise.resolve();
+function schWrite(pid,doc){doc.pid=pid;doc.updated=new Date().toISOString();S.sched[pid]=doc;const body=JSON.parse(JSON.stringify(doc));
+ const p=schQ.then(()=>db.doc('sched/'+pid).set(body));schQ=p.catch(()=>{});return p}
+const schDoc=pid=>JSON.parse(JSON.stringify(schOf(pid)||{pid,acts:[],hist:[]}));
+
+function schToday(smooth){const w=document.querySelector('.schsec .gwrap'),td=w&&w.querySelector('tbody .gtd'),c2=w&&w.querySelector('th.c2');if(!td)return;const off=(c2?c2.getBoundingClientRect().right:w.getBoundingClientRect().left);w.scrollTo({left:w.scrollLeft+td.getBoundingClientRect().left-off-(w.clientWidth-(off-w.getBoundingClientRect().left))*0.25,behavior:smooth?'smooth':'auto'})}
+function schAfter(){setTimeout(()=>{const w=document.querySelector('.schsec .gwrap');if(!w)return;
+ if(S.sf.pid!==S.pid||S.sf.sl==null){S.sf.pid=S.pid;schToday();S.sf.sl=w.scrollLeft;S.sf.st=0}else{w.scrollLeft=S.sf.sl;w.scrollTop=S.sf.st}
+ w.addEventListener('scroll',()=>{S.sf.sl=w.scrollLeft;S.sf.st=w.scrollTop},{passive:true})},0)}
+function vSched(){
+ const p=P(),doc=schOf(S.pid),all=schActs(S.pid),f=S.sf,sm=schSummary(S.pid),t=today();
+ const btns=CAN?`<button class="btn pri sm" data-sx="add">Add activity</button><label class="btn sm" style="cursor:pointer">Import schedule<input type="file" hidden data-sx="file" accept=".pdf,.xml,.mpp,.xlsx,.xls,.csv,.xer,.txt"></label>`:'';
+ const rec=doc&&doc.pdf&&doc.pdf.a?`<span class="note" style="flex-basis:100%;margin-top:-4px">Schedule of record: <button class="lnk" data-sx="viewpdf" data-v="${esc(doc.pdf.a)}" data-n="${esc(doc.pdf.name||'')}">${esc(doc.pdf.name||'PDF')}</button>${doc.pdf.rev?' · rev '+esc(doc.pdf.rev):''}${doc.pdf.recv?' · received '+esc(fd(doc.pdf.recv)):''}</span>`:'';
+ const head=`<div class="sh"><h2>Contractor’s schedule</h2>${btns}${all.length||rec?`<button class="btn sm" data-sx="csv">Export CSV</button>${CAN?'<button class="btn sm" data-sx="details">Schedule details</button>':''}`:''}<span class="note">${all.length?esc([doc.rev?'Revision '+doc.rev:'',doc.recv?'received '+fd(doc.recv):'',doc.baseDate?'baseline set '+fd(doc.baseDate)+(doc.baseRev?' (rev '+doc.baseRev+')':''):all.some(a=>a.bf)?'baseline dates from the contractor’s file':'no baseline set'].filter(Boolean).join(' · ')):'The construction schedule submitted by '+esc(p.contractor||'the contractor')+'. Add activities one by one, or import the contractor’s file: PDF, Excel or CSV, MS Project (.xml export; .mpp files need saving as XML or PDF first), or a Primavera P6 .xer export.'}</span>${rec}</div>`;
+ if(!all.length)return `<section class="sec">${head}<div class="empty"><p>${rec?'No activities entered yet. Add them by hand, or import an Excel, XML or .xer version to get the timeline view.':'No schedule yet.'}</p><p class="sub">For Excel or CSV, any sheet with columns for activity name, start and finish works. ID, duration, % complete, phase/area and milestone columns are picked up when present.</p><button class="btn sm" data-sx="tpl">Download a blank template</button></div></section>`;
+ const tiles=[[Math.round(sm.pct)+'%','Complete (duration-weighted)'],[fd(sm.hi),'Forecast finish'+(p.spTarget?' · target '+fd(p.spTarget):''),p.spTarget&&sm.hi>p.spTarget],[sm.late,'Past finish, not complete',sm.late>0],[sm.behind,'Behind plan',sm.behind>0]];
+ if(doc.baseDate||all.some(a=>a.bf))tiles.push([sm.slip,'Later than baseline',sm.slip>0]);
+ let rows=all.map((a,i)=>({a,i,s:schState(a)}));const hasSum=all.some(a=>a.sum);
+ if(f.f!=='all'||f.q||f.order!=='sched')rows=rows.filter(r=>!r.a.sum);
+ schAfter();const t30=addDays(t,30,false);
+ if(f.f==='late')rows=rows.filter(r=>r.s.k==='late'||r.s.k==='behind');
+ else if(f.f==='next')rows=rows.filter(r=>r.s.k!=='done'&&r.a.start<=t30&&(r.a.finish||r.a.start)>=t);
+ else if(f.f==='ms')rows=rows.filter(r=>r.a.ms);
+ else if(f.f==='open')rows=rows.filter(r=>r.s.k!=='done');
+ if(f.q){const q=f.q.toLowerCase();rows=rows.filter(r=>[r.a.code,r.a.name,r.a.grp].join(' ').toLowerCase().includes(q))}
+ if(f.order==='start')rows.sort((x,y)=>String(x.a.start||'9').localeCompare(String(y.a.start||'9'))||String(x.a.finish||'').localeCompare(String(y.a.finish||'')));
+ // timeline range: whole schedule, padded to month starts
+ let lo=sm.lo,hi=sm.hi;all.forEach(a=>{if(a.bs&&a.bs<lo)lo=a.bs;if(a.bf&&a.bf>hi)hi=a.bf});
+ if(!lo)lo=t;if(!hi||hi<lo)hi=lo;
+ const L=pd(lo);L.setDate(1);const H=pd(hi);H.setMonth(H.getMonth()+1,1);const s0=ymd(L),span=Math.max(1,dd(s0,ymd(H)));
+ const ppd={fit:0,qtr:1.4,month:4,week:14,day:34}[f.zoom]||0,tw=ppd?Math.round(span*ppd)+'px':'100%';
+ const X=d=>Math.max(0,Math.min(100,dd(s0,d)/span*100));
+ const months=[];{const m=new Date(L);while(m<H){const a=ymd(m);m.setMonth(m.getMonth()+1);months.push([a,ymd(m)])}}
+ const every=ppd?1:Math.ceil(months.length/14);
+const grid0=`${months.map(([a],i)=>`<span class="gm" style="left:${X(a)}%"></span>`).join('')}${t>=s0&&t<=ymd(H)?`<span class="gtd" style="left:${X(t)}%"></span>`:''}`;
+ const wk=[];if(ppd>=10){const d=pd(s0);while(d.getDay()!==1)d.setDate(d.getDate()+1);while(ymd(d)<ymd(H)){wk.push(ymd(d));d.setDate(d.getDate()+(ppd>=30?1:7))}}
+ const whead=wk.map(d=>`<span class="gwl${ppd>=30&&pd(d).getDay()===1?' mo':''}" style="left:${X(d)}%">${pd(d).getDate()}</span>`).join('');
+ const wgrid=ppd>=10?wk.filter(d=>pd(d).getDay()===1).map(d=>`<span class="gw" style="left:${X(d)}%"></span>`).join(''):'';
+ const mhead=months.map(([a,b],i)=>i%every?'':`<span class="gml" style="left:${X(a)}%;width:${X(b)-X(a)}%">${esc(pd(a).toLocaleDateString('en-CA',{month:'short'})+(pd(a).getMonth()===0||i===0?' '+pd(a).getFullYear():''))}</span>`).join('');
+  const grid=grid0+wgrid;
+ const bar=a=>{const pct=Math.min(100,+a.pct||0),s=schState(a);let h='';
+  if(a.bs&&a.bf)h+=a.ms?`<span class="gbl ms" style="left:${X(a.bf)}%" title="Baseline ${esc(fd(a.bf))}"></span>`:`<span class="gbl" style="left:${X(a.bs)}%;width:${Math.max(.3,X(addDays(a.bf,1))-X(a.bs))}%" title="Baseline ${esc(fd(a.bs))} – ${esc(fd(a.bf))}"></span>`;
+  if(a.ms&&(a.finish||a.start))h+=`<span class="gms ${s.k}" style="left:${X(a.finish||a.start)}%" title="${esc(a.name)}: ${esc(fd(a.finish||a.start))}"></span>`;
+  else if(a.start&&a.finish)h+=`<span class="gb ${s.k}" style="left:${X(a.start)}%;width:${Math.max(.4,X(addDays(a.finish,1))-X(a.start))}%" title="${esc(a.name)}: ${esc(fd(a.start))} – ${esc(fd(a.finish))}, ${pct}% complete"><i style="width:${pct}%"></i></span>`;
+  const aS=a.as,aF=a.af||(a.as?(t<(a.finish||t)?t:a.finish):'');
+  if(aS&&aF&&aF>=aS)h+=`<span class="gac" style="left:${X(aS)}%;width:${Math.max(.3,X(addDays(aF,1))-X(aS))}%" title="Actual ${esc(fd(aS))} – ${a.af?esc(fd(a.af)):'in progress'}"></span>`;
+  return h};
+ const ALL=f.cols==='all',ncol=ALL?14:7;
+ const ad=(d,act)=>d?esc(fd(d))+(act?' <b class="ga" title="Actual">A</b>':''):'<span class="sub">—</span>';
+ const nd=v=>v===''||v==null?'<span class="sub">—</span>':esc(Math.round(num(v)*10)/10)+'d';
+ let lastG=null;const showG=f.order==='sched'&&!hasSum&&all.some(a=>a.grp);
+ const body=rows.map(({a,s})=>{let g='';
+  if(showG&&a.grp!==lastG){lastG=a.grp;const ga=all.filter(x=>x.grp===a.grp);let glo='',ghi='',w=0,wc=0;ga.forEach(x=>{if(x.start&&(!glo||x.start<glo))glo=x.start;if(x.finish&&(!ghi||x.finish>ghi))ghi=x.finish;const d=Math.max(1,schDur(x));w+=d;wc+=d*schPct(x)});
+   g=`<tr class="gg"><td class="c1"></td><td class="c2"><span class="gnm">${esc(a.grp||'Ungrouped')} <span class="sub">${ga.length} · ${w?Math.round(wc/w):0}%</span></span></td><td colspan="${ncol-2}"></td><td class="gt"><div class="gtr">${grid}${glo&&ghi?`<span class="gsum" style="left:${X(glo)}%;width:${Math.max(.4,X(addDays(ghi,1))-X(glo))}%"></span>`:''}</div></td></tr>`}
+  const vr=s.var,pad=a.lv?`padding-left:${8+Math.min(a.lv,8)*14}px`:'';
+  if(a.sum){const sp=Math.round(schPct(a));return `<tr class="gg${CAN?' gx':''}" data-sid="${esc(a.id)}"><td class="sub c1">${esc(a.code||'')}</td><td class="c2" style="${pad}" title="${esc(a.name)}"><span class="gnm">${esc(a.name)}</span></td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${nd(a.odur)}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.odur!==''&&a.odur!=null?nd(a.odur):''}</td>`}<td class="n">${sp?sp+'%':''}</td><td></td><td class="gt"><div class="gtr">${grid}${a.start&&a.finish?`<span class="gsum" style="left:${X(a.start)}%;width:${Math.max(.4,X(addDays(a.finish,1))-X(a.start))}%" title="${esc(a.name)}: ${esc(fd(a.start))} – ${esc(fd(a.finish))}"></span>`:''}</div></td></tr>`}
+  return g+`<tr data-sid="${esc(a.id)}"${CAN?' class="gx"':''}><td class="sub c1">${esc(a.code||'')}</td><td class="c2" style="${pad}" title="${esc(a.name)}"><span class="gnm">${a.ms?'◆ ':''}${esc(a.name)}</span></td><td class="n">${ad(a.start,a.as&&a.as===a.start)}</td><td class="n">${ad(a.finish,a.af&&a.af===a.finish)}</td>${ALL?`<td class="n">${ad(a.as)}</td><td class="n">${ad(a.af)}</td><td class="n">${ad(a.bs)}</td><td class="n">${ad(a.bf)}</td><td class="n">${a.odur!=null&&a.odur!==''?nd(a.odur):a.ms?'MS':schDur(a)+'d'}</td><td class="n">${nd(a.rdur)}</td><td class="n">${nd(a.tf)}</td>`:`<td class="n">${a.ms?'MS':(a.odur!=null&&a.odur!==''?nd(a.odur):schDur(a)+'d')}</td>`}<td class="n">${CAN?`<input class="gp" type="number" min="0" max="100" step="5" value="${schPct(a)}" data-sx="pct" data-id="${esc(a.id)}" aria-label="Percent complete for ${esc(a.name)}">`:(+a.pct||0)+'%'}</td><td class="gst">${s.k==='late'||s.k==='behind'?`<span class="chip late">${esc(s.l)}</span>`:s.k==='done'?`<span class="chip ok">${esc(s.l)}</span>`:`<span class="sub">${esc(s.l)}</span>`}${vr?` <span class="chip ${vr>0?'late':'ok'}" title="${vr>0?vr+' days later':-vr+' days earlier'} than baseline">${vr>0?'+':'−'}${Math.abs(vr)}d vs BL</span>`:''}</td><td class="gt"><div class="gtr">${grid}${bar(a)}</div></td></tr>`}).join('');
+ return `<section class="sec schsec">${head}
+ <div class="gtiles">${tiles.map(([v,l,hot])=>`<div class="fig1${hot?' hot':''}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>
+ <div class="filters"><div class="seg">${[['all','All'],['open','Not complete'],['next','Next 30 days'],['late','Late or behind'],['ms','Milestones']].map(([v,l])=>`<button data-sx="f" data-v="${v}" aria-pressed="${f.f===v}">${l}</button>`).join('')}</div>
+ <div class="seg">${[['fit','Fit'],['qtr','Quarters'],['month','Months'],['week','Weeks'],['day','Days']].map(([v,l])=>`<button data-sx="zoom" data-v="${v}" aria-pressed="${f.zoom===v}">${l}</button>`).join('')}<button data-sx="today" title="Scroll the chart to today">Today</button></div>
+ <div class="seg">${[['cur','Key dates'],['all','All dates']].map(([v,l])=>`<button data-sx="cols" data-v="${v}" aria-pressed="${f.cols===v}">${l}</button>`).join('')}</div>
+ <div class="seg">${[['sched','Schedule order'],['start','By start']].map(([v,l])=>`<button data-sx="order" data-v="${v}" aria-pressed="${f.order===v}">${l}</button>`).join('')}</div>
+ <input class="q" type="search" placeholder="Search ID, activity or area" value="${esc(f.q)}" data-sx="q" aria-label="Search the schedule"></div>
+ ${rows.length?`<div class="gwrap" tabindex="0" aria-label="Schedule chart. Drag or use Shift and the mouse wheel to scroll sideways."><table class="gant${ppd?' z':''}" style="--gw:${tw}"><thead><tr><th class="c1">ID</th><th class="c2">Activity</th><th class="n">Start</th><th class="n">Finish</th>${ALL?'<th class="n">Actual start</th><th class="n">Actual finish</th><th class="n">Baseline start</th><th class="n">Baseline finish</th><th class="n">Orig. dur.</th><th class="n">Rem. dur.</th><th class="n">Total float</th>':'<th class="n">Dur.</th>'}<th class="n">%</th><th>Status</th><th class="gt"><div class="gtr gh${wk.length?' g2':''}">${mhead}${whead}</div></th></tr></thead><tbody>${body}</tbody></table></div>
+ <p class="sub" style="margin-top:8px">${rows.filter(r=>!r.a.sum).length} of ${all.filter(a=>!a.sum).length} activities${hasSum?` (plus ${all.filter(a=>a.sum).length} summary rows)`:''}. Bars show current start to finish with % complete filled in; the dark line on top is the actual span; the thin line under a bar is the baseline (planned); the red line is today. Drag the chart, or use Shift + mouse wheel, to scroll sideways; the activity names stay in place. <b>A</b> marks an actual date. Durations without a figure from the contractor’s file are counted in working days (Mon–Fri).${CAN?' Click an activity to edit it.':''}</p>`:'<div class="empty">No activities match.</div>'}
+ </section>`;
+}
+
+/* edit one activity */
+function schFoot(del){return `<div class="df">${del&&CAN?'<button class="btn" data-sx="del">Delete activity</button>':''}<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-sx="save">Save</button>':''}</div>`}
+function openSchAct(id){
+ const a=id?schActs(S.pid).find(x=>x.id===id):null;if(id&&!a)return;
+ const grps=[...new Set(schActs(S.pid).map(x=>x.grp).filter(Boolean))];
+ D={kind:'schact',id:id||'',data:a?{as:'',af:'',odur:'',rdur:'',tf:'',...a,dur:a.ms?'':(a.odur!==''&&a.odur!=null?a.odur:schDur(a)),ms:!!a.ms}:{code:'',grp:'',name:'',start:'',finish:'',as:'',af:'',dur:'',rdur:'',tf:'',pct:0,ms:false,bs:'',bf:'',note:''},rows:{}};
+ const xs=a&&a.x?Object.entries(a.x).filter(([k,v])=>v!==''&&v!=null):[];
+ openDlg(`<div class="dh"><h3>${a?'Edit activity':'New activity'}</h3></div><div class="db"><div class="fg">${F('code','Activity ID')}${F('name','Activity',{w:1})}${F('grp','Phase / area / WBS',{ph:grps.slice(0,3).join(', ')})}${F('ms','Milestone',{t:'cb'})}${F('start','Start (current / forecast)',{t:'date'})}${F('finish','Finish (current / forecast)',{t:'date'})}${F('as','Actual start',{t:'date'})}${F('af','Actual finish',{t:'date'})}${F('bs','Baseline / planned start',{t:'date'})}${F('bf','Baseline / planned finish',{t:'date'})}${F('dur','Original duration (days)',{t:'number',ph:'Fills in the finish if it is blank'})}${F('rdur','Remaining duration (days)',{t:'number'})}${F('tf','Total float (days)',{t:'number'})}${F('pct','% complete',{t:'number'})}${F('note','Note',{t:'ta',rows:2})}</div>
+ ${xs.length?`<h4 style="margin:16px 0 6px">Other columns from the contractor’s file</h4><table class="stack"><tbody>${xs.map(([k,v])=>`<tr><th style="width:40%">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`:''}</div>${schFoot(!!a)}`);
+}
+async function saveSchAct(){readF();const x=D.data;
+ if(!String(x.name||'').trim()){toast('Name the activity.');return false}
+ if(!x.start)x.start=x.as||x.bs||'';if(!x.finish)x.finish=x.af||x.bf||'';
+ if(!x.start&&!x.finish){toast('Give a start or finish date.');return false}
+ if(x.ms){if(!x.finish)x.finish=x.start;if(!x.start)x.start=x.finish}
+ else{if(!x.finish&&x.start&&num(x.dur)>0)x.finish=addDays(x.start,Math.max(0,num(x.dur)-1),true);if(!x.start&&x.finish&&num(x.dur)>0){let d=pd(x.finish),k=num(x.dur)-1;while(k>0){d.setDate(d.getDate()-1);const w=d.getDay();if(w&&w<6)k--}x.start=ymd(d)}if(!x.finish)x.finish=x.start;if(!x.start)x.start=x.finish}
+ if(x.finish<x.start){toast('The finish is before the start.');return false}
+ if(x.af&&x.as&&x.af<x.as){toast('The actual finish is before the actual start.');return false}
+ const old=D.id?schActs(S.pid).find(a=>a.id===D.id):null,nv=v=>String(v??'').trim()===''?'':num(v);
+ const doc=schDoc(S.pid),rec={id:D.id||schId(),code:String(x.code||'').trim(),grp:String(x.grp||'').trim(),name:String(x.name).trim(),start:x.start,finish:x.finish,as:x.as||'',af:x.af||'',bs:x.bs||'',bf:x.bf||'',odur:x.ms?0:nv(x.dur),rdur:nv(x.rdur),tf:nv(x.tf),pct:x.af&&!num(x.pct)?100:Math.max(0,Math.min(100,num(x.pct))),ms:!!x.ms,note:x.note||'',x:old?.x||{},sum:old?.sum||undefined,lv:old?.lv||0};
+ const i=doc.acts.findIndex(a=>a.id===rec.id);
+ if(i>=0)doc.acts[i]=rec;else{const gi=rec.grp?doc.acts.map(a=>a.grp).lastIndexOf(rec.grp):-1;if(gi>=0)doc.acts.splice(gi+1,0,rec);else doc.acts.push(rec)}
+ await schWrite(S.pid,doc);return true}
+function openSchDetails(){const doc=schOf(S.pid)||{};
+ D={kind:'schdet',data:{rev:doc.rev||'',recv:doc.recv||'',note:doc.note||''},rows:{}};
+ const h=(doc.hist||[]).slice().reverse();
+ openDlg(`<div class="dh"><h3>Schedule details</h3></div><div class="db"><div class="fg">${F('rev','Current revision no.')}${F('recv','Date received',{t:'date'})}${F('note','Notes (e.g. reviewed and returned, comments to contractor)',{t:'ta',rows:3})}</div>
+ <h4 style="margin:18px 0 6px">Baseline</h4><p class="sub">${doc.baseDate?'Set '+esc(fd(doc.baseDate))+(doc.baseRev?' from revision '+esc(doc.baseRev):'')+'. Every activity’s current start and finish were copied as its baseline.':'No baseline yet. Set one from the accepted schedule to track slippage in later revisions.'}</p>
+ <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-sx="base">${doc.baseDate?'Reset baseline to current dates':'Set current dates as baseline'}</button>${doc.baseDate?'<button class="btn sm" data-sx="unbase">Clear baseline</button>':''}<button class="btn sm" data-sx="clear">Delete the whole schedule</button></div>
+ ${h.length?`<h4 style="margin:18px 0 6px">Revision history</h4><table class="stack"><thead><tr><th>Revision</th><th>Received</th><th>Imported</th><th class="n">Activities</th><th>Source</th></tr></thead><tbody>${h.map(r=>`<tr><td>${esc(r.rev||'—')}</td><td>${esc(r.recv?fd(r.recv):'—')}</td><td>${esc(r.at?fd(r.at.slice(0,10)):'')}</td><td class="n">${esc(r.n)}</td><td>${esc(r.src||'')}${r.a?' · '+schPdfLink(r.a,'PDF'):''}</td></tr>`).join('')}</tbody></table>`:''}</div>${schFoot(false)}`)}
+async function saveSchDet(){readF();const doc=schDoc(S.pid);doc.rev=String(D.data.rev||'').trim();doc.recv=D.data.recv||'';doc.note=D.data.note||'';await schWrite(S.pid,doc);return true}
+
+/* ---------- import ---------- */
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function schDate(v){
+ if(v==null||v==='')return '';
+ if(v instanceof Date)return isNaN(v)?'':ymd(new Date(v.getFullYear(),v.getMonth(),v.getDate()+(v.getHours()>=23?1:0)));
+ if(typeof v==='number'){if(v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return ymd(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}return ''}
+ let s=String(v).trim().replace(/\s*[A*]$/,'').replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+/i,'').trim();
+ let m;
+ if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return ymd(new Date(+m[1],m[2]-1,+m[3]));
+ if(m=s.match(/^(\d{1,2})[-\s\/]([a-z]{3})[a-z]*[-\s\/,]+(\d{2,4})/i)){const mo=MON[m[2].toLowerCase()];if(mo!=null)return ymd(new Date(+m[3]<100?2000+ +m[3]:+m[3],mo,+m[1]))}
+ if(m=s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{2,4})/i)){const mo=MON[m[1].toLowerCase()];if(mo!=null)return ymd(new Date(+m[3]<100?2000+ +m[3]:+m[3],mo,+m[2]))}
+ if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;let mo=a,da=b;if(a>12&&b<=12){mo=b;da=a}return ymd(new Date(y,mo-1,da))}
+ const d=new Date(s);return isNaN(d)?'':ymd(d);
+}
+const SCH_COLS=[
+ ['as',/actual\s*start|^act\.?\s*start|^as$|start\s*\(?actual/i],
+ ['af',/actual\s*(finish|end|completion)|^act\.?\s*(finish|end)|^af$|(finish|end)\s*\(?actual/i],
+ ['bs',/(baseline|^bl\d?|planned|original|target|plan)\s*\d?\s*(start|begin)/i],
+ ['bf',/(baseline|^bl\d?|planned|original|target|plan)\s*\d?\s*(finish|end|completion)/i],
+ ['sum',/^row kind$/i],
+ ['_x',/late\s*(start|finish)|free\s*float|constraint|resource|predecessor|successor|calendar|budget|cost|^remaining\s*(start|finish)/i],
+ ['start',/^(early\s*|forecast\s*|scheduled\s*|current\s*|projected\s*)?start(\s*date)?$|^start\b|^begin/i],
+ ['finish',/^(early\s*|forecast\s*|scheduled\s*|current\s*|projected\s*)?(finish|end)(\s*date)?$|^(finish|end)\b|completion\s*date/i],
+ ['rdur',/rem(aining|\.)?\s*dur/i],
+ ['odur',/dur/i],
+ ['tf',/total\s*float|^tf$|total\s*slack|^float$|^slack$/i],
+ ['pct',/%|percent|pct|progress|complete\b(?!.*date)/i],
+ ['code',/^(activity|act|task)\s*(id|no\.?|#|code|number)$|^(id|no\.?|#|code|task code|unique id)$/i],
+ ['name',/activity\s*name|task\s*name|^description$|^activity$|^task$|^name$|^item$|^work\s*item|description|^activity\s*description/i],
+ ['grp',/wbs|phase|area|group|zone|section|level|trade|stage|category|outline/i],
+ ['ms',/milestone|activity\s*type|task\s*type|^type$/i]];
+function schCols(hdr){const m={},x={};
+ hdr.forEach((c,ci)=>{const h=String(c??'').replace(/\s+/g,' ').trim();if(!h||h.length>48)return;let hit=0;
+  for(const [k,re] of SCH_COLS){if(re.test(h)){if(k==='_x')break;if(m[k]==null){m[k]=ci;hit=1}break}}
+  if(!hit)x[ci]=h});
+ return {m,x,ok:m.name!=null&&['start','finish','as','af','bs','bf'].some(k=>m[k]!=null)};
+}
+const isAct=v=>/\d\s*A\s*$|\d\s*\*\s*$/.test(String(v??'').trim())&&!/\bAM$/i.test(String(v));
+const durDays=v=>{const s=String(v??'').trim();if(!s)return '';const n=num(s);if(!isFinite(n))return '';return /w(k|eek)/i.test(s)?n*5:/mo/i.test(s)?n*20:/h(r|our)/i.test(s)&&!/d/i.test(s)?n/8:n};
+function schFromRows(rows){
+ let hi=-1,cm=null;
+ for(let r=0;r<Math.min(rows.length,60)&&hi<0;r++){const c=schCols(rows[r]||[]);if(c.ok){hi=r;cm=c}}
+ if(!cm)throw new Error('no header row with an activity name and a start or finish column was found');
+ const map=cm.m,out=[];
+ const body=rows.slice(hi+1).filter(r=>(r||[]).some(v=>String(v??'').trim()!==''));
+ const coded=map.code!=null?body.filter(r=>String(r[map.code]??'').trim()).length:0,useCodes=coded>=body.length*0.5;
+ let curGrp='';
+ for(const r of body){const g=k=>map[k]!=null?r[map[k]]:'';const name=String(g('name')??'').replace(/\s+/g,' ').trim();
+  if(!name){const f=r.filter(v=>String(v??'').trim()!=='');if(f.length===1&&!schDate(f[0])&&!/^\d+(\.\d+)?%?$/.test(String(f[0]).trim())&&!/^page\b/i.test(String(f[0])))curGrp=String(f[0]).trim();continue}
+  if(schCols(r).ok)continue; // header repeated on a later page
+  const raw={start:g('start'),finish:g('finish')};
+  let start=schDate(raw.start),finish=schDate(raw.finish),as=schDate(g('as')),af=schDate(g('af')),bs=schDate(g('bs')),bf=schDate(g('bf'));
+  if(!as&&isAct(raw.start))as=start;if(!af&&isAct(raw.finish))af=finish;
+  const code=String(g('code')??'').trim();
+  const any=start||finish||as||af||bs||bf,sum=/summary/i.test(String(g('sum')||''));
+  if(!sum&&(!any||(useCodes&&!code&&map.grp==null))){curGrp=name;if(!any)continue;if(useCodes&&!code)continue}
+  const od=durDays(g('odur'));
+  if(!start)start=as||bs;if(!finish)finish=af||bf;
+  if(start&&!finish&&od>0)finish=addDays(start,od-1,true);
+  if(!start)start=finish;if(!finish)finish=start;if(finish<start)[start,finish]=[finish,start];
+  const pr=g('pct');let pct=num(pr);if(pct>0&&pct<=1&&!/%/.test(String(pr))&&typeof pr==='number')pct*=100;if(af&&!String(pr??'').trim())pct=100;
+  const mv=String(g('ms')||'');
+  const x={};Object.entries(cm.x).forEach(([ci,h])=>{const v=r[ci];if(v!==''&&v!=null)x[h]=v instanceof Date?schDate(v):String(v).trim()});
+  out.push({code,grp:(map.grp!=null&&String(g('grp')??'').trim())||curGrp,name,sum:sum||undefined,lv:r.lv||0,start,finish,as,af,bs,bf,odur:od,rdur:durDays(g('rdur')),tf:durDays(g('tf')),pct:Math.max(0,Math.min(100,Math.round(pct))),ms:/mile|^y(es)?$|^true$|^x$|^1$|^start\s*mile|finish\s*mile/i.test(mv)||(od===0&&String(g('odur')).trim()!==''),x})}
+ return out;
+}
+function schFromMsp(txt){
+ const x=new DOMParser().parseFromString(txt,'application/xml');if(x.querySelector('parsererror'))throw new Error('the XML could not be read');
+ const kid=(t,n)=>[...t.children].find(c=>c.localName===n),v=(t,n)=>{const e=kid(t,n);return e?e.textContent.trim():''};
+ const hpd=(+v(x.documentElement,'MinutesPerDay')||480)/60;
+ const pt=s=>{const m=String(s||'').match(/^-?PT(\d+(?:\.\d+)?)H(\d+(?:\.\d+)?)M/);return m?Math.round((+m[1]+ +m[2]/60)/hpd*10)/10:''};
+ const d=s=>String(s||'').slice(0,10);
+ const out=[],path=[];
+ [...x.getElementsByTagName('Task')].forEach(t=>{if(v(t,'UID')==='0'||v(t,'IsNull')==='1')return;const lvl=+v(t,'OutlineLevel')||1,name=v(t,'Name');if(!name)return;
+  const sum=v(t,'Summary')==='1';const grp=path.slice(0,lvl-1).filter(Boolean).join(' › ');if(sum){path[lvl-1]=name;path.length=lvl}
+  const as=d(v(t,'ActualStart')),af=d(v(t,'ActualFinish'));let start=d(v(t,'Start')),finish=d(v(t,'Finish'));
+  if(!start&&!finish&&!as&&!af)return;start=start||as||finish;finish=finish||af||start;
+  const bl=[...t.children].find(c=>c.localName==='Baseline'&&(v(c,'Number')||'0')==='0');
+  const ts=v(t,'TotalSlack'),ex={};
+  [['EarlyStart','Early start'],['EarlyFinish','Early finish'],['LateStart','Late start'],['LateFinish','Late finish'],['ConstraintDate','Constraint date'],['Deadline','Deadline']].forEach(([k,l])=>{const val=d(v(t,k));if(val)ex[l]=val});
+  if(v(t,'Critical')==='1')ex['Critical']='Yes';
+  out.push({code:v(t,'WBS')||v(t,'ID'),grp,name,sum:sum||undefined,lv:lvl-1,start,finish,as,af,bs:bl?d(v(bl,'Start')):'',bf:bl?d(v(bl,'Finish')):'',
+   odur:pt(v(t,'Duration')),rdur:pt(v(t,'RemainingDuration')),tf:ts!==''?Math.round(+ts/(hpd*600)*10)/10:'',pct:+v(t,'PercentComplete')||0,ms:v(t,'Milestone')==='1',note:v(t,'Notes'),x:ex})});
+ return out;
+}
+function schFromXer(txt){
+ const T={};let cur=null,flds=null;
+ txt.split(/\r?\n/).forEach(l=>{const c=l.split('\t');if(c[0]==='%T'){cur=c[1];T[cur]=[];flds=null}else if(c[0]==='%F'){flds=c.slice(1)}else if(c[0]==='%R'&&cur&&flds){const o={};flds.forEach((f,i)=>o[f]=c[i+1]||'');T[cur].push(o)}});
+ if(!T.TASK)throw new Error('no TASK table was found in the .xer file');
+ const wbs={};(T.PROJWBS||[]).forEach(w=>wbs[w.wbs_id]=w);
+ const wpath=id=>{const p=[];let w=wbs[id],n=0;while(w&&n++<12){if(w.proj_node_flag!=='Y')p.unshift(w.wbs_name);w=wbs[w.parent_wbs_id]}return p.join(' › ')};
+ const hrs={};(T.CALENDAR||[]).forEach(c=>hrs[c.clndr_id]=+c.day_hr_cnt||8);
+ const d=s=>String(s||'').slice(0,10);
+ return T.TASK.filter(t=>t.task_type!=='TT_WBS').map(t=>{const ms=/Mile/.test(t.task_type),h=hrs[t.clndr_id]||8,dy=v=>v===''||v==null?'':Math.round(num(v)/h*10)/10;
+  const as=d(t.act_start_date),af=d(t.act_end_date);
+  const start=as||d(t.early_start_date||t.restart_date||t.target_start_date),finish=af||d(t.early_end_date||t.reend_date||t.target_end_date);
+  const ex={};[['late_start_date','Late start'],['late_end_date','Late finish'],['cstr_date','Constraint date'],['expect_end_date','Expected finish']].forEach(([k,l])=>{if(d(t[k]))ex[l]=d(t[k])});
+  if(t.free_float_hr_cnt!=='')ex['Free float (days)']=dy(t.free_float_hr_cnt);if(t.task_type==='TT_LOE')ex['Type']='Level of effort';
+  const pc=t.complete_pct_type==='CP_Drtn'&&t.target_drtn_hr_cnt?Math.round((1-num(t.remain_drtn_hr_cnt)/num(t.target_drtn_hr_cnt))*100):num(t.phys_complete_pct);
+  return {code:t.task_code||'',grp:wpath(t.wbs_id),name:t.task_name||'',start:start||finish,finish:finish||start,as,af,bs:d(t.target_start_date),bf:d(t.target_end_date),odur:dy(t.target_drtn_hr_cnt),rdur:dy(t.remain_drtn_hr_cnt),tf:dy(t.total_float_hr_cnt),pct:Math.max(0,Math.min(100,Math.round(af?100:pc))),ms,x:ex}}).filter(a=>a.name&&a.start);
+}
+async function schPdf(b){
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:b,isEvalSupported:false}).promise,pages=[];
+ const DTS=/^((mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}-[A-Za-z]{3}-\d{2,4})/i;
+ for(let pn=1;pn<=pdf.numPages;pn++){const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),vp=pg.getViewport({scale:1});
+  // page coordinates as seen on screen, so rotated (landscape) pages read left to right
+  const its=[];tc.items.forEach(t=>{if(!t.str||!t.str.trim())return;const m=L.Util.transform(vp.transform,t.transform);if(Math.abs(m[1])>Math.abs(m[0])+0.01)return;
+   const h=Math.hypot(m[2],m[3])||8,w=t.width*(Math.hypot(m[0],m[1])/(Math.hypot(t.transform[0],t.transform[1])||1));its.push({s:t.str.trim(),x:m[4],y:-m[5],w,h})});
+  its.sort((a,b)=>b.y-a.y||a.x-b.x);const pl=[];
+  its.forEach(t=>{const l=pl.find(l=>Math.abs(l.y-t.y)<=Math.max(1,t.h*0.35));if(l)l.it.push(t);else pl.push({y:t.y,h:t.h,it:[t]})});
+  pl.sort((a,b)=>b.y-a.y);
+  pl.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(1.2,t.h*0.3)&&!DTS.test(t.s)&&!DTS.test(c.s)){c.s+=(t.x-(c.x+c.w)>t.h*0.12?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
+  pages.push(pl)}
+ // a) table read: header found on each page (or carried from the last page), two-line headers joined, cells cut by column x.
+ //    Timeline headings (Qtr, months, years) end the table: bar labels drawn on the chart are ignored.
+ const TL=/^(qtr|quarter|q[1-4]\b|half\s*\d|h[12]\b|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|week|wk\s*\d|20\d\d$|'?\d\d$)/i;
+ let H=null,rows=[],hdrRow=null,nHdr=0,cut=Infinity;
+ pages.forEach(pl=>{
+  for(let i=0;i<pl.length;i++){let cells=pl[i].cells.map(c=>({...c}));
+   const up=pl[i-1],dn=pl[i+1],ov=(a,b)=>a.x<b.x+b.w+2&&b.x<a.x+a.w+2;
+   const join=(o,pre)=>{if(o&&Math.abs(o.y-pl[i].y)<pl[i].h*2.2)cells.forEach(c=>{const m=o.cells.find(u=>ov(u,c)&&u.s.length<24&&!schDate(u.s)&&!TL.test(u.s));if(m)c.s=pre?m.s+' '+c.s:c.s+' '+m.s})};
+   const nk=c=>Object.keys(c.m).length,hdrish=o=>o&&o.cells.every(u=>!schDate(u.s)&&u.s.length<24);
+   let c=schCols(cells.map(c=>c.s));
+   if(c.ok)for(const [o,pre] of [[up,1],[dn,0]]){if(!hdrish(o))continue;const keep=cells;cells=cells.map(c=>({...c}));join(o,pre);const c2=schCols(cells.map(c=>c.s));if(c2.ok&&nk(c2)>nk(c))c=c2;else cells=keep}
+   if(!c.ok){for(const [o,pre] of [[up,1],[dn,0]]){if(!hdrish(o))continue;const keep=cells;cells=cells.map(c=>({...c}));join(o,pre);const c2=schCols(cells.map(c=>c.s));if(c2.ok){c=c2;break}cells=keep}}
+   if(c.ok&&cells.length>=3){
+    // where the chart starts: first timeline heading on this line or the line below
+    const tl=[...cells,...(dn?dn.cells:[])].filter(u=>TL.test(u.s)&&u.x>cells[0].x).map(u=>u.x);
+    const k=cells.findIndex(u=>TL.test(u.s));if(k>0)cells=cells.slice(0,k);
+    cut=tl.length?Math.min(...tl)-2:Infinity;
+    H={xs:cells.map(c=>c.x),y:pl[i].y,page:pl,i,cut};if(!hdrRow)hdrRow=cells.map(c=>c.s);nHdr++;break}}
+  if(!H)return;
+  const xs=H.xs,col=x=>{let k=0;for(let j=0;j<xs.length;j++)if(x>=xs[j]-6)k=j;return k};
+  const hm=hdrRow?schCols(hdrRow).m:{},nameCol=hm.name??1,codeCol=hm.code;let prev=null;
+  pl.forEach((l,li)=>{if(H.page===pl&&l.y>=H.y-1)return;
+   const cs=l.it.filter(c=>c.x<H.cut);if(!cs.length)return;
+   if(H.page===pl&&H.y-l.y<l.h*2.6&&cs.every(u=>!schDate(u.s)&&u.s.length<24)&&cs.some(u=>TL.test(u.s)))return;
+   const r=Array(xs.length).fill('');let ind=null;cs.forEach(c=>{const k=col(c.x);if(k===nameCol&&ind==null)ind=c.x;r[k]=r[k]?r[k]+' '+c.s:c.s});
+   if(schCols(r).ok)return;
+   if(/^page\s*\d/i.test(r.join(' ').trim()))return;
+   const filled=r.map((v,k)=>v?k:-1).filter(k=>k>=0),dated=r.some(v=>schDate(v));
+   // a wrapped activity name: only the name column has text, right under a row that has dates
+   if(prev&&filled.length===1&&filled[0]===nameCol&&prev.y-l.y<l.h*2.2&&prev.dated){prev.r[nameCol]+=' '+r[nameCol];prev.y=l.y;return}
+   // name on one line, its figures on the next (no ID or name of their own)
+   if(prev&&!prev.dated&&dated&&!r[nameCol]&&(codeCol==null||!r[codeCol])&&prev.y-l.y<l.h*3){r.forEach((v,k)=>{if(v&&!prev.r[k])prev.r[k]=v});prev.dated=true;prev.y=l.y;return}
+   prev={r,y:l.y,dated,ind};rows.push(prev)});
+ });
+ // outline: a row whose next row is indented further is a summary (MS Project / P6 band); its name becomes the group path
+ const nameCol=hdrRow?(schCols(hdrRow).m.name??1):1;
+ if(rows.length){const inds=[...new Set(rows.map(r=>r.ind).filter(v=>v!=null).map(v=>Math.round(v)))].sort((a,b)=>a-b);
+  const lvl=r=>r.ind==null?0:inds.findIndex(v=>Math.abs(v-r.ind)<1.5);const path=[];
+  rows.forEach((r,i)=>{const lv=lvl(r),nx=rows[i+1];r.lv=lv;r.sum=!!nx&&nx.ind!=null&&r.ind!=null&&nx.ind>r.ind+1.5;path.length=lv;r.grp=path.filter(Boolean).join(' › ');if(r.sum)path[lv]=r.r[nameCol]})}
+ rows=rows.map(o=>Object.assign([...o.r,o.grp||'',o.sum?'Summary':''],{lv:o.lv}));
+ let viaHdr=[];if(hdrRow){const hasG=schCols(hdrRow).m.grp!=null;try{viaHdr=schFromRows([[...hdrRow,hasG?'Outline path':'Outline group','Row kind'],...rows])}catch(e){console.warn(e)}}
+ // b) line read: any line holding dates; text before the first date is the activity (leading ID and duration split off)
+ const DT=/(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-\s\/][A-Za-z]{3}[A-Za-z]*[-\s\/,]+\d{2,4}|[A-Za-z]{3}[a-z]*\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})(\s*[A*](?![a-z]))?/g;
+ const viaLine=[];let lastAct=null;
+ pages.forEach(pl=>pl.forEach(l=>{const txt=l.cells.map(c=>c.s).join('  ');const ds=[...txt.matchAll(DT)].map(m=>({i:m.index,d:schDate(m[0]),a:!!m[2]})).filter(x=>x.d);
+  if(!ds.length){if(lastAct&&lastAct.y-l.y<l.h*1.9&&/^[a-z(&,-]/.test(txt)&&txt.length<60){lastAct.a.name+=' '+txt.trim();lastAct.y=l.y}return}
+  let pre=txt.slice(0,ds[0].i).trim(),code='',dur='',pct=0;
+  const pm=txt.match(/(\d{1,3})\s*%/);if(pm)pct=Math.min(100,+pm[1]);
+  let m=pre.match(/^([A-Z]{0,5}[-.]?\d[\w.-]*)\s+(.*)$/);if(m&&/\d/.test(m[1])&&m[2]){code=m[1];pre=m[2]}
+  pre=pre.replace(/\s+(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?$/i,'');
+  m=pre.match(/^(.*?)\s+(\d+(?:\.\d+)?)\s*(d|days?|wd|w|wks?)?$/i);if(m&&m[1]){pre=m[1];dur=durDays(m[2]+(m[3]||''))}
+  pre=pre.replace(/\s+\d{1,3}\s*%$/,'').trim();
+  if(pre.length<2||/^(page|printed|data date|run date|date|start|finish|project)\b/i.test(pre))return;
+  let start=ds[0].d,finish=ds[1]?ds[1].d:ds[0].d;if(finish<start)[start,finish]=[finish,start];
+  const x={};if(ds.length>2)x['Other dates on the line']=ds.slice(2).map(z=>fd(z.d)).join(', ');
+  const a={code,grp:'',name:pre,start,finish,as:ds[0].a?ds[0].d:'',af:ds[1]&&ds[1].a?ds[1].d:'',bs:'',bf:'',odur:dur,rdur:'',tf:'',pct:ds[1]&&ds[1].a&&!pm?100:pct,ms:ds.length===1||dur===0,x};
+  viaLine.push(a);lastAct={a,y:l.y}}));
+ const r=viaHdr.length>=viaLine.length*0.8&&viaHdr.length?viaHdr:viaLine;r.pages=pages.length;r.how=r===viaHdr?'table columns':'dated lines';return r;
+}
+async function schRead(f){
+ const b=new Uint8Array(await f.arrayBuffer()),n=f.name.toLowerCase();
+ if(/\.xer$/.test(n))return {acts:schFromXer(new TextDecoder().decode(b)),src:'Primavera P6 (.xer)'};
+ if(/\.xml$/.test(n))return {acts:schFromMsp(new TextDecoder().decode(b)),src:'MS Project XML'};
+ if(/\.pdf$/.test(n)||f.type==='application/pdf'){const a=await schPdf(b);return {acts:a,src:'PDF, '+a.pages+' page'+(a.pages===1?'':'s')+' read by '+a.how,pdf:1}}
+ if(/\.(mpp|mpt)$/.test(n))return {mpp:1};
+ const X=await loadXlsx(),wb=X.read(b,{type:'array',cellDates:true});let best=null,err=null;
+ for(const sn of wb.SheetNames){try{const a=schFromRows(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}));if(!best||a.length>best.length)best=a}catch(e){err=e}}
+ if(!best)throw err||new Error('the file is empty');
+ return {acts:best,src:/\.csv$|\.txt$/.test(n)?'CSV':'Excel'};
+}
+function schMppHelp(name){D={kind:'schmpp',data:{},rows:{}};
+ openDlg(`<div class="dh"><h3>MS Project file</h3></div><div class="db"><p><b>${esc(name)}</b> is a native MS Project (.mpp) file. Browsers cannot read .mpp files directly, and the register can't store them, so it has to be saved in another format first. Any of these works:</p>
+ <ul><li><b>XML (best):</b> in MS Project, File › Save As › Save as type <i>XML Format (*.xml)</i>. Imports every task with its WBS, dates, % complete, milestones and baseline.</li><li><b>Excel:</b> File › Export › Save Project as File › Microsoft Excel Workbook.</li><li><b>PDF:</b> File › Export › Create PDF/XPS. The PDF is kept as the schedule of record and activities are read from its text.</li></ul>
+ <p class="sub">If the contractor only sends the .mpp, ask them for the XML or PDF export with the submission.</p></div><div class="df"><span class="sp"></span><button class="btn" data-a="close">OK</button></div>`)}
+async function schFile(f){
+ toast('Reading '+f.name+'…');let r;
+ try{r=await schRead(f)}catch(e){console.error(e);if(/\.pdf$/i.test(f.name)){r={acts:[],src:'PDF',pdf:1}}else{toast('The schedule could not be read: '+(e.message||e)+'.');return}}
+ if(r.mpp){schMppHelp(f.name);return}
+ if(r.pdf){r.file=f}
+ if(!r.acts.length&&r.pdf){return schPdfOnly(r,f)}
+ if(!r.acts.length){toast('No activities with dates were found in '+f.name+'.');return}
+ const doc=schOf(S.pid),has=schActs(S.pid).length,anyBl=r.acts.some(a=>a.bs||a.bf);
+ r.acts.forEach(a=>a.id=schId());
+ D={kind:'schimp',imp:r,file:f.name,data:{mode:has?'merge':'replace',rev:String((+doc?.rev||0)+(has?1:0)||''),recv:today(),base:!doc?.baseDate&&!anyBl,keep:!!r.pdf},rows:{}};
+ const lo=r.acts.reduce((m,a)=>!m||a.start<m?a.start:m,''),hi=r.acts.reduce((m,a)=>a.finish>m?a.finish:m,'');
+ openDlg(`<div class="dh"><h3>Import schedule</h3></div><div class="db"><p><b>${r.acts.length}</b> line items found in ${esc(f.name)}${r.acts.some(a=>a.sum)?` (${r.acts.filter(a=>!a.sum).length} activities and ${r.acts.filter(a=>a.sum).length} summary rows)`:''} (${esc(r.src)}), ${esc(fd(lo))} to ${esc(fd(hi))}${r.acts.filter(a=>a.ms).length?', including '+r.acts.filter(a=>a.ms).length+' milestones':''}.</p>
+ <div class="fg">${has?F('mode','How to bring it in',{t:'sel',opts:[['merge','Update matching activities (by ID or name), add new ones'],['replace','Replace the current schedule']]}):''}${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}${F('base',doc?.baseDate?'Reset the baseline to these dates':'Set these dates as the baseline',{t:'cb'})}${r.pdf?F('keep','Keep this PDF as the schedule of record',{t:'cb'}):''}</div>${r.pdf?'<p class="sub" style="margin-top:10px">Activities were read from the PDF’s text. Rows with odd names or dates can be fixed or deleted after import; the PDF itself stays the official copy.</p>':''}
+ ${(()=>{const has=k=>r.acts.some(a=>a[k]!==''&&a[k]!=null),cols=[['as','Actual start',1],['af','Actual finish',1],['bs','Baseline start',1],['bf','Baseline finish',1],['odur','Orig. dur.'],['rdur','Rem. dur.'],['tf','Float']].filter(([k])=>has(k)),xk=[...new Set(r.acts.flatMap(a=>Object.keys(a.x||{})))];
+ return `<p class="sub" style="margin-top:10px">Fields found: start, finish${cols.map(c=>', '+c[1].toLowerCase()).join('')}${r.acts.some(a=>a.ms)?', milestones':''}${r.acts.some(a=>+a.pct)?', % complete':''}${xk.length?'; also kept: '+esc(xk.join(', ')):''}.</p>
+ <div class="gwrap" style="max-height:46vh;overflow:auto;margin-top:8px"><table class="gant"><thead><tr><th>ID</th><th>Phase / area</th><th>Activity</th><th class="n">Start</th><th class="n">Finish</th>${cols.map(c=>`<th class="n">${c[1]}</th>`).join('')}<th class="n">%</th></tr></thead><tbody>${r.acts.map(a=>`<tr${a.sum?' class="gg"':''}><td class="sub">${esc(a.code)}</td><td class="sub">${esc(a.grp)}</td><td style="padding-left:${8+Math.min(a.lv||0,8)*12}px">${a.ms?'◆ ':''}${esc(a.name)}</td><td class="n">${esc(fd(a.start))}</td><td class="n">${esc(fd(a.finish))}</td>${cols.map(([k,,dt])=>`<td class="n">${a[k]===''||a[k]==null?'—':dt?esc(fd(a[k])):esc(a[k])}</td>`).join('')}<td class="n">${a.pct}</td></tr>`).join('')}</tbody></table></div>`})()}
+ <p class="sub">Check a few dates against the contractor’s file before importing. Dates written like 03/04/2026 are read month first unless the day is over 12.</p></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sx="impsave">Import ${r.acts.length} activities</button></div>`);
+}
+async function saveSchImp(){readF();const x=D.data,r=D.imp,doc=schDoc(S.pid);
+ let acts=r.acts;
+ if(x.mode==='merge'&&doc.acts.length){const key=a=>(a.code?'c:'+a.code:'n:'+a.name).toLowerCase(),old=new Map(doc.acts.map(a=>[key(a),a]));
+  acts=r.acts.map(a=>{const o=old.get(key(a));return o?{...o,...a,id:o.id,as:a.as||o.as||'',af:a.af||o.af||'',bs:a.bs||o.bs||'',bf:a.bf||o.bf||'',note:a.note||o.note||'',x:{...(o.x||{}),...(a.x||{})}}:a});
+  const kept=new Set(acts.map(key));doc.acts.filter(a=>!kept.has(key(a))).forEach(a=>acts.push(a))}
+ doc.acts=acts;doc.rev=String(x.rev||'').trim();doc.recv=x.recv||'';
+ if(x.base){doc.acts.forEach(a=>{a.bs=a.start;a.bf=a.finish});doc.baseDate=today();doc.baseRev=doc.rev}
+ const pa=x.keep&&r.file?await schUpload(r.file):'';if(pa)doc.pdf={a:pa,name:D.file,rev:doc.rev,recv:doc.recv,at:new Date().toISOString()};
+ (doc.hist=doc.hist||[]).push({rev:doc.rev,recv:doc.recv,at:new Date().toISOString(),by:ME||'',n:r.acts.length,src:D.file+' · '+r.src,a:pa||''});
+ if(doc.hist.length>40)doc.hist=doc.hist.slice(-40);
+ await schWrite(S.pid,doc);toast(r.acts.length+' activities imported.');return true}
+async function schUpload(f){if(!assets){toast('File storage is not available here, so the PDF was not kept.');return ''}
+ if(f.size>20*1048576){toast('The PDF is over 20 MB, so it was not kept. Activities were still imported.');return ''}
+ try{const up=await assets.upload(f.slice(0,f.size,'application/pdf'),{type:'application/pdf'});return up.id}catch(e){console.error(e);toast('The PDF could not be stored.');return ''}}
+function schPdfOnly(r,f){const doc=schOf(S.pid),has=schActs(S.pid).length;
+ D={kind:'schpdf',imp:r,file:f.name,data:{rev:String((+doc?.rev||0)+(has||doc?.pdf?1:0)||''),recv:today()},rows:{}};
+ openDlg(`<div class="dh"><h3>Save schedule PDF</h3></div><div class="db"><p>No activity rows could be read from <b>${esc(f.name)}</b>. It may be a scanned image or a chart drawn without text. It can still be kept as the schedule of record, and activities can be added by hand.</p><div class="fg">${F('rev','Revision no.')}${F('recv','Date received',{t:'date'})}</div></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sx="pdfsave">Save the PDF</button></div>`)}
+async function saveSchPdf(){readF();const r=D.imp,a=await schUpload(r.file);if(!a)return false;const doc=schDoc(S.pid),now=new Date().toISOString();
+ doc.rev=String(D.data.rev||'').trim();doc.recv=D.data.recv||'';doc.pdf={a,name:D.file,rev:doc.rev,recv:doc.recv,at:now};
+ (doc.hist=doc.hist||[]).push({rev:doc.rev,recv:doc.recv,at:now,by:ME||'',n:0,src:D.file+' · PDF only',a});if(doc.hist.length>40)doc.hist=doc.hist.slice(-40);
+ await schWrite(S.pid,doc);toast('Schedule PDF saved.');return true}
+const schPdfLink=(a,label)=>/^[\w.-]+$/.test(a||'')?`<a class="lnk" href="/_blob/${esc(a)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
+function openSchPdf(a,name){if(!/^[\w.-]+$/.test(a||''))return;D={kind:'schview',data:{},rows:{}};openDlg(`<div class="dh"><h3>${esc(name||'Schedule PDF')}</h3></div><div class="db"><object data="/_blob/${esc(a)}" type="application/pdf" style="width:100%;height:75vh;border:1px solid var(--line);border-radius:10px"><p>This view can’t show PDFs inline. ${schPdfLink(a,'Open the PDF')}</p></object><p>${schPdfLink(a,'Open in a new tab')}</p></div>`);dlg.classList.add('wide')}
+function schCsv(){const p=P(),doc=schOf(S.pid),A=schActs(S.pid),xk=[...new Set(A.flatMap(a=>Object.keys(a.x||{})))];
+ save(`${p.no||'Project'} contractor schedule${doc?.rev?' rev '+doc.rev:''}.csv`,csv([['Activity ID','Phase / area','Activity','Start','Finish','Actual start','Actual finish','Baseline start','Baseline finish','Original duration (days)','Remaining duration (days)','Total float (days)','% complete','Milestone','Variance vs baseline (days)','Status','Note',...xk],...A.map(a=>{const s=schState(a);return [a.code,a.grp,a.name,a.start,a.finish,a.as||'',a.af||'',a.bs||'',a.bf||'',a.odur!==''&&a.odur!=null?a.odur:schDur(a),a.rdur??'',a.tf??'',schPct(a),a.ms?'Yes':'',s.var??'',s.l,a.note||'',...xk.map(k=>(a.x||{})[k]??'')]})]))}
+function schTpl(){save('Schedule template.csv',csv([['Activity ID','Phase / area','Activity','Start','Finish','Duration (working days)','% complete','Milestone','Actual start','Actual finish','Baseline start','Baseline finish'],['A1000','Site work','Mobilize and site setup',today(),addDays(today(),4,true),5,0,''],['A1010','Site work','Excavation and shoring',addDays(today(),5,true),addDays(today(),19,true),15,0,''],['M100','Milestones','Substantial performance',addDays(today(),180,false),addDays(today(),180,false),0,0,'Yes']]))}
+
+let schDrag=null;
+document.addEventListener('pointerdown',e=>{const w=e.target.closest&&e.target.closest('.gwrap');if(!w||e.button!==0||!e.target.closest('.gt')||e.pointerType==='touch')return;schDrag={w,x:e.clientX,y:e.clientY,l:w.scrollLeft,t:w.scrollTop,moved:false};w.classList.add('drag')});
+document.addEventListener('pointermove',e=>{if(!schDrag)return;const dx=e.clientX-schDrag.x,dy=e.clientY-schDrag.y;if(Math.abs(dx)+Math.abs(dy)>4)schDrag.moved=true;schDrag.w.scrollLeft=schDrag.l-dx;schDrag.w.scrollTop=schDrag.t-dy});
+document.addEventListener('pointerup',()=>{if(!schDrag)return;const d=schDrag;d.w.classList.remove('drag');schDrag=null;if(d.moved){const stop=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',stop,{capture:true}),50)}});
+/* events: own data-sx attribute so the main switch is untouched */
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-sx]');
+ if(!el){const tr=e.target.closest('tr[data-sid]');if(tr&&CAN&&!e.target.closest('input,select,button,a,label'))openSchAct(tr.dataset.sid);return}
+ const a=el.dataset.sx;if(a==='file'||a==='pct'||a==='q')return;
+ const busy=async fn=>{if(el.disabled)return;el.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){console.error(err);toast(err?.code==='invalid_argument'?'You have view-only access, so changes were not saved.':'Could not save. Try again.')}finally{el.disabled=false}};
+ switch(a){
+  case 'add':openSchAct('');break;
+  case 'f':case 'zoom':case 'order':case 'cols':S.sf[a]=el.dataset.v;render();if(a==='zoom'||a==='f'||a==='cols'){S.sf.sl=null}break;
+  case 'today':schToday(1);break;
+  case 'csv':schCsv();break;
+  case 'tpl':schTpl();break;
+  case 'details':openSchDetails();break;
+  case 'save':if(D?.kind==='schact')busy(saveSchAct);else if(D?.kind==='schdet')busy(saveSchDet);break;
+  case 'impsave':busy(saveSchImp);break;
+  case 'pdfsave':busy(saveSchPdf);break;
+  case 'viewpdf':openSchPdf(el.dataset.v,el.dataset.n);break;
+  case 'del':if(await ask('Delete this activity from the schedule?','Delete'))busy(async()=>{const doc=schDoc(S.pid);doc.acts=doc.acts.filter(x=>x.id!==D.id);await schWrite(S.pid,doc)});break;
+  case 'base':if(await ask('Copy every activity’s current start and finish into its baseline? Later revisions are compared against these dates.','Set baseline'))busy(async()=>{const doc=schDoc(S.pid);doc.acts.forEach(x=>{x.bs=x.start;x.bf=x.finish});doc.baseDate=today();doc.baseRev=doc.rev||'';await schWrite(S.pid,doc)});break;
+  case 'unbase':if(await ask('Clear the baseline dates from every activity?','Clear'))busy(async()=>{const doc=schDoc(S.pid);doc.acts.forEach(x=>{x.bs='';x.bf=''});doc.baseDate='';doc.baseRev='';await schWrite(S.pid,doc)});break;
+  case 'clear':if(await ask('Delete the whole contractor’s schedule for this project, including its history? This cannot be undone.','Delete schedule'))busy(async()=>{await schQ;await db.doc('sched/'+S.pid).delete();delete S.sched[S.pid]});break;
+ }
+});
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.sx)return;
+ if(t.dataset.sx==='file'&&t.files&&t.files[0]){e.stopPropagation();const f=t.files[0];t.value='';schFile(f);return}
+ if(t.dataset.sx==='pct'){const doc=schDoc(S.pid),x=doc.acts.find(a=>a.id===t.dataset.id);if(!x)return;x.pct=Math.max(0,Math.min(100,num(t.value)));try{await schWrite(S.pid,doc);render()}catch(err){toast('Could not save. Try again.')}}
+},true);
+let schQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sx==='q'){S.sf.q=t.value;clearTimeout(schQT);schQT=setTimeout(()=>{render();const q=document.querySelector('[data-sx=q]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
 /* ---------- routing ---------- */
-const VIEWS=['dashboard','drawings','fsrs','specs','changes','payments','deficiencies','actions','closeout','project',...Object.keys(DOCV)];
+const VIEWS=['dashboard','drawings','fsrs','specs','changes','payments','deficiencies','actions','closeout','project','schedule',...Object.keys(DOCV)];
 const view=()=>{const h=location.hash.slice(1);return h==='log'?'rfis':h==='field-reviews'?'fsrs':/^changes\//.test(h)?'changes':VIEWS.includes(h)?h:'dashboard'};
 function render(){
  {const mv={instructions:'si','proposed-changes':'pcn',directives:'cd','change-orders':'co'}[location.hash.slice(1)];if(mv){location.replace('#changes/'+mv);return}}
  const v=view();document.querySelectorAll('#tabs a').forEach(a=>(a.getAttribute('href')==='#'+v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- projSelect();header();try{navCounts()}catch(e){}
+ projSelect();header();try{heroPhoto()}catch(e){}try{navCounts()}catch(e){}
  const m=$('#view');
  if(v!=='drawings')unmountFR();
  if(!db){m.innerHTML='<div class="empty">'+(S.ready===-1?'The shared register is not available in this view. Open the page signed in to claude.ai.':'Connecting to the shared register…')+'</div>';return}
@@ -1612,7 +2130,7 @@ function render(){
  if(P())loadFRD(S.pid);
  if(v==='drawings'){if(mountFR())return;m.innerHTML=vDrawingsOff();return}else unmountFR();
  setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}},0);
- m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,project:vProject})[v]();
+ m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,project:vProject,schedule:vSched})[v]();
 }
 function projSelect(){
  const s=$('#psel'),ids=Object.keys(S.projects).sort((a,b)=>String(S.projects[a].no||S.projects[a].name).localeCompare(String(S.projects[b].no||S.projects[b].name)));
@@ -1638,6 +2156,7 @@ function vDash(){
   if(p.spTarget&&!p.sp)dates.push([p,'Target substantial performance',p.spTarget]);
   if(p.sp&&num(p.lien))dates.push([p,'Lien period ends',addDays(p.sp,p.lien,false)]);
   const w=p.takeover||p.sp;if(w)dates.push([p,'Warranty period ends',addDays(w,365,false)]);
+  schActs(pid).filter(a=>a.ms&&(+a.pct||0)<100&&a.finish>=today()&&a.finish<=addDays(today(),60,false)).forEach(a=>dates.push([p,'Schedule milestone: '+a.name,a.finish]));
  });
  const byDue=(a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'));
  desk.sort(byDue);chase.sort(byDue);
@@ -1777,7 +2296,7 @@ const FST=['Deficiency – Action Required','Follow-up Required','Work in Progre
 const fstDefault=k=>DEFK.includes(k)?FST[0]:k==='act'?FST[1]:FST[3];
 const dayOf=ms=>ms?ymd(new Date(ms)):'';
 function loadFRD(pid){
- const p=pj(pid),fr=p.fr;if(!fr||!fr.key)return;if(fr.src==='blob'&&!fr.dataA){S.frd[pid]={ver:'none',sheets:[],rooms:{},order:[],doors:[],groups:{},legend:{},project:{},seeds:[],roomFloor:{}};return}const ver=String(fr.ver||'')+(fr.dataA||'')+':'+srevsOf(pid).length;
+ const p=pj(pid),fr=p.fr;if(!fr||!fr.key)return;if(fr.src==='blob'&&!fr.dataA){S.frd[pid]={ver:'none',sheets:[],rooms:{},order:[],doors:[],groups:{},legend:{},project:{},seeds:[],roomFloor:{}};return}const ver=String(fr.ver||'')+(fr.dataA||'')+':'+srevSig(pid);
  const cur=S.frd[pid];if(cur&&(cur.loading||cur.ver===ver))return;
  S.frd[pid]={loading:1,ver};
  fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json?v='+encodeURIComponent(ver)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
@@ -1850,11 +2369,11 @@ function visitInfo(pid,day){const f=fsrOfDay(pid,day);return f?`These notes go i
 let FRH=null,FRI=null,FRP=null;
 function mountFR(){
  const p=P();if(!p||!p.fr||!p.fr.key||!db||typeof FRV!=='function'||(p.fr.src==='blob'&&!p.fr.dataA))return false;
- if(FRH&&FRP===S.pid&&FRH._nr===srevsOf(S.pid).length){if(S.frFocus&&FRI){FRI.focus(S.frFocus);S.frFocus=''}return true}
+ if(FRH&&FRP===S.pid&&FRH._nr===srevSig(S.pid)){if(S.frFocus&&FRI){FRI.focus(S.frFocus);S.frFocus=''}return true}
  unmountFR();
  FRH=document.createElement('div');FRH.id='frhost';document.body.appendChild(FRH);
  const sr=FRH.attachShadow({mode:'open'});sr.appendChild(document.getElementById('frvT').content.cloneNode(true));
- FRP=S.pid;FRH._nr=srevsOf(S.pid).length;document.documentElement.classList.add('fr-on');const focus=S.frFocus;S.frFocus='';
+ FRP=S.pid;FRH._nr=srevSig(S.pid);document.documentElement.classList.add('fr-on');const focus=S.frFocus;S.frFocus='';
  try{FRI=FRV(FRH,{pid:S.pid,key:p.fr.key,name:(p.no?p.no+' · ':'')+(p.name||''),base:'p/'+encodeURIComponent(p.fr.key)+'/',dataUrl:p.fr.dataA?'/_blob/'+p.fr.dataA:'',db,user,assets,downloads:dl,focus,today,
   nextDefNum:()=>nextDefNum(FRP),mergeRevs:d=>mergeRevs(d,FRP),onSaved:b=>pinSaved(FRP,b),
   visit:{get:d=>visitOf(FRP,d),save:(d,v)=>saveVisit(FRP,d,v),info:d=>visitInfo(FRP,d),openFsr:d=>openFsrDay(FRP,d)},onBack:()=>{location.hash=S.lastHash&&S.lastHash!=='#drawings'?S.lastHash:'#deficiencies'}})}
@@ -1966,7 +2485,7 @@ function drawFsr(){
  <div class="fg"><label class="w">Also on the Drawings tab under Site notes; edits here update both<textarea id="fsr_gn" rows="5"${ro?' disabled':''} placeholder="Site conditions, progress, who was met, anything not tied to a spot on the drawings">${esc(D.gnotes)}</textarea></label></div>
  <div class="lbl">01 · Carried items</div>${car.length?`<table class="carried"><tbody>${car.map(c=>`<tr><td style="white-space:nowrap">${esc(c.ref)}</td><td>${esc(c.p.text||'')}</td><td style="white-space:nowrap">${c.open?'<b>OPEN</b>':'CLOSED '+esc(fd(dayOf(c.p.closedAt)))}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">No open items from earlier reviews.</p>'}
  <div class="lbl">02 · Observations</div>${areas||'<p class="sub">Nothing yet. Items, pins and photos logged on the drawings on '+esc(fd(it.rday))+' appear here, and you can add items below.</p>'}
- ${ro?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-a="fsradd" data-v="def">+ Add deficiency</button><button class="btn sm" data-a="fsradd" data-v="act">+ Add action item</button><button class="btn sm" data-a="fsradd" data-v="note">+ Add note</button></div>`}
+ ${ro?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-a="fsradd" data-v="def">+ Add deficiency</button><button class="btn sm" data-a="fsradd" data-v="act">+ Add action item</button><button class="btn sm" data-a="fsradd" data-v="note">+ Add note</button>${txOn()?'<button class="btn sm pri" data-a="txopen" title="Upload or pick a transcript from Plaud, Notion or Claude, add photos, and let Claude draft the items">Draft from transcript</button>':''}</div>`}
  <div class="lbl">03 · Progress photos (for information only)</div>${progCards||'<p class="sub">Condition records with photos from the drawings appear here.</p>'}
  ${ro?'':'<div style="margin-top:6px"><button class="btn sm" data-a="fsradd" data-v="cond">+ Add progress photo</button></div>'}
  <div class="lbl">Distribution</div><div class="fg">${F('dist','To and Cc, one per line (must match the issue email)',{t:'ta',rows:4})}</div>
@@ -2026,6 +2545,208 @@ function fsrText(){
  if(prog.length){L.push('','03 · PROGRESS PHOTOS (FOR INFORMATION ONLY)');prog.forEach(x=>L.push(`${x.text||''} (${photosOf(x.id).length} photo(s))`))}
  L.push('','Distribution:',it.dist||'');return L.join('\n');
 }
+/* ---------- FSR: draft items from a site visit transcript (Plaud, Notion, Claude, or a file) and photos ---------- */
+// Claude reads the transcript and looks at the photos, then proposes deficiencies, action items and observations
+// with photos placed against them. Nothing is saved until the reviewer accepts the draft.
+let SMP=null,MCP=null,MCPS={};
+const TX_MAXCH=180000,TX_EXT='.txt,.md,.markdown,.vtt,.srt,.json,.csv,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const TX_KINDS=[['def','Deficiency'],['inc','Incomplete work'],['dmg','Damage'],['act','Action item'],['note','Observation']];
+async function txBoot(){
+ try{SMP=await claude.use('sample')}catch(e){SMP=null}
+ try{MCP=await claude.use('mcp')}catch(e){MCP=null}
+ if(MCP){try{const r=await MCP.listTools();(r.servers||[]).forEach(s=>{if(s.server==='Plaud'||s.server==='Notion')MCPS[s.server]=s.authStatus||'unknown'})}catch(e){}}
+}
+const txOn=()=>!!SMP;
+function txOpen(){readF();D.tx={step:'src',text:'',srcName:'',note:'',photos:[],items:[],gen:{},busy:'',err:'',pick:null};drawTx()}
+async function txLeave(){const t=D.tx;if(t){t.photos.forEach(p=>{try{URL.revokeObjectURL(p.th)}catch(e){}});if(t.ctl)t.ctl.abort()}D.tx=null;drawFsr()}
+function txSync(){const t=D.tx;if(!t)return;const ta=dlg.querySelector('#tx_text');if(ta)t.text=ta.value;const n=dlg.querySelector('#tx_note');if(n)t.note=n.value;
+ dlg.querySelectorAll('[data-txi]').forEach(e=>{const it=t.items[+e.dataset.txi];if(!it)return;const k=e.dataset.k;it[k]=e.type==='checkbox'?e.checked:e.value});
+ dlg.querySelectorAll('[data-txg]').forEach(e=>{t.gen[e.dataset.txg]=e.type==='checkbox'?e.checked:e.value});
+ dlg.querySelectorAll('[data-txph]').forEach(e=>{const p=t.photos[+e.dataset.txph];if(p)p.to=e.value});
+ dlg.querySelectorAll('[data-txcap]').forEach(e=>{const p=t.photos[+e.dataset.txcap];if(p)p.cap=e.value})}
+const txThumb=(p,i,extra)=>`<figure class="txp"><img src="${esc(p.th)}" alt="Photo ${i+1}"><figcaption>Photo ${i+1}${p.name?' · '+esc(p.name):''}</figcaption>${extra||''}</figure>`;
+function drawTx(){
+ const t=D.tx,it=D.data,X=String(it.num).padStart(2,'0');let body='',ft='';
+ const head=`<div class="dh"><h3>Draft from a site visit transcript</h3><span class="sub">FSR No. ${esc(X)} · ${esc(fd(it.rday))}</span></div>`;
+ if(t.step==='src'){
+  const live=['Plaud','Notion'].filter(s=>MCP&&s in MCPS);
+  body=`<p class="sub" style="margin-top:0">Bring in the recording's transcript or summary and the photos from the visit. Claude drafts the deficiencies, action items and observations and places each photo against the item it shows. You review and edit everything before it goes into the report.</p>
+  <div class="lbl">1 · Transcript or notes</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Upload a file<input type="file" data-txfile accept="${TX_EXT}" hidden></label>${live.map(s=>`<button class="btn sm" data-a="txpick" data-v="${s}">From ${s}</button>`).join('')}${t.text?'<button class="btn sm" data-a="txclear">Clear</button>':''}</div>
+  ${t.pick?txPicker():''}
+  <div class="fg"><label class="w">${t.srcName?'Loaded from '+esc(t.srcName)+' · ':''}Paste text here, or upload a .txt, .md, .vtt, .docx or .pdf export from Plaud, Notion or a Claude chat.<textarea id="tx_text" rows="9" placeholder="Paste the transcript, the Plaud or Notion summary, or Claude's notes from the visit">${esc(t.text)}</textarea></label></div>
+  <div class="sub" id="tx_len">${t.text?(t.text.length.toLocaleString()+' characters'+(t.text.length>TX_MAXCH?' · only the first '+TX_MAXCH.toLocaleString()+' are read':'')):''}</div>
+  <div class="lbl">2 · Photos from the visit</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">+ Add photos<input type="file" data-txphotos accept="image/*" multiple hidden></label><span class="sub" style="align-self:center">${t.photos.length?t.photos.length+' photo'+(t.photos.length>1?'s':'')+(t.maxImg&&t.photos.length>t.maxImg?` · Claude can look at ${t.maxImg} per draft; the rest are matched by file name and time, or placed by you`:''):'Optional. Claude looks at each photo to match it to an item.'}</span></div>
+  ${t.photos.length?`<div class="txg">${t.photos.map((p,i)=>txThumb(p,i,`<button class="btn sm" data-a="txphdel" data-i="${i}" aria-label="Remove photo ${i+1}">✕</button>`)).join('')}</div>`:''}
+  <div class="lbl">3 · Anything Claude should know (optional)</div>
+  <div class="fg"><label class="w">Notes for Claude<textarea id="tx_note" rows="2" placeholder="e.g. Speaker 1 is me. Only the second floor was reviewed. Leave out the mechanical discussion.">${esc(t.note)}</textarea></label></div>
+  ${t.err?`<div class="notice" style="margin-top:10px">${esc(t.err)}</div>`:''}`;
+  ft=`<button class="btn" data-a="txback">Back to the report</button><span class="sp"></span><button class="btn pri" data-a="txrun">Draft items with Claude</button>`;
+ }else if(t.step==='busy'){
+  body=`<div class="empty" style="padding:30px 10px"><b id="tx_busy">${esc(t.busy||'Claude is reading the transcript…')}</b><div class="sub" style="margin-top:8px">This usually takes under a minute, longer with many photos.</div></div>`;
+  ft=`<span class="sp"></span><button class="btn" data-a="txstop">Stop</button>`;
+ }else{
+  const opts=i=>[['','Leave out'],...t.items.map((x,j)=>[String(j),'Item '+(j+1)+' · '+(x.observation||'').slice(0,40)]),['cond','Progress photo']].map(([v,l])=>`<option value="${esc(v)}"${String(i.to??'')===v?' selected':''}>${esc(l)}</option>`).join('');
+  const g=t.gen,inc=t.items.filter(x=>x.on).length,un=t.photos.map((p,i)=>[p,i]).filter(([p])=>p.to===''||p.to==null);
+  body=`<p class="sub" style="margin-top:0">Check each item against what you saw. Untick anything that should not go in the report. Items are added to the draft FSR as hand-added items; deficiencies also go to the Deficiencies tracker.${t.trunc?' <b>The transcript was long, so Claude may have missed items near the end.</b>':''}</p>
+  <div class="lbl">General notes from the visit</div>
+  <div class="fg"><label>Weather<textarea class="one" rows="1" data-txg="weather">${esc(g.weather||'')}</textarea></label><label class="w">Attendees<textarea class="one" rows="1" data-txg="attendees">${esc(g.attendees||'')}</textarea></label>
+  <label class="w">Added to the report's general notes<textarea rows="4" data-txg="notes">${esc(g.notes||'')}</textarea></label></div>
+  <div class="lbl">Drafted items (${t.items.length})</div>
+  ${t.items.map((x,i)=>{const ph=t.photos.map((p,k)=>[p,k]).filter(([p])=>p.to===String(i));return `<div class="obs${x.on?'':' txoff'}"><div>
+   <label class="cb" style="font-weight:600"><input type="checkbox" data-txi="${i}" data-k="on"${x.on?' checked':''}> Item ${i+1}</label>
+   <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin:6px 0"><label class="sub">Type<select data-txi="${i}" data-k="kind">${TX_KINDS.map(([k,l])=>`<option value="${k}"${x.kind===k?' selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="sub">Area<textarea class="one" rows="1" data-txi="${i}" data-k="area">${esc(x.area||'')}</textarea></label>
+   <label class="sub">Location<textarea class="one" rows="1" data-txi="${i}" data-k="loc">${esc(x.loc||'')}</textarea></label>
+   <label class="sub">Trade<textarea class="one" rows="1" data-txi="${i}" data-k="resp">${esc(x.resp||'')}</textarea></label></div>
+   <label class="sub">Observation<textarea data-txi="${i}" data-k="observation">${esc(x.observation||'')}</textarea></label>
+   ${x.kind==='note'&&!x.action?'':`<label class="sub">Action Required<textarea data-txi="${i}" data-k="action" placeholder="The Contractor to …">${esc(x.action||'')}</textarea></label>`}
+   ${x.quote?`<div class="sub" style="margin-top:4px">From the transcript: “${esc(x.quote)}”</div>`:''}</div>
+   <div class="ph">${ph.length?ph.map(([p,k])=>txThumb(p,k,`<select data-txph="${k}" aria-label="Move photo ${k+1}">${opts(p)}</select>`)).join(''):'<span class="sub">No photo.</span>'}</div></div>`}).join('')||'<p class="sub">Claude found no items in the transcript.</p>'}
+  <div style="margin-top:6px"><button class="btn sm" data-a="txadd">+ Add item</button></div>
+  ${t.photos.some(p=>p.to==='cond')?`<div class="lbl">Progress photos (for information only)</div>${t.photos.map((p,k)=>[p,k]).filter(([p])=>p.to==='cond').map(([p,k])=>`<div class="obs"><div><label class="sub">Caption<textarea data-txcap="${k}">${esc(p.cap||'')}</textarea></label></div><div class="ph">${txThumb(p,k,`<select data-txph="${k}" aria-label="Move photo ${k+1}">${opts(p)}</select>`)}</div></div>`).join('')}`:''}
+  ${un.length?`<div class="lbl">Photos not placed (${un.length})</div><p class="sub">Claude could not match these to an item. Place each one or leave it out.</p><div class="txg">${un.map(([p,k])=>txThumb(p,k,`<select data-txph="${k}" aria-label="Place photo ${k+1}">${opts(p)}</select>`)).join('')}</div>`:''}
+  ${t.err?`<div class="notice" style="margin-top:10px">${esc(t.err)}</div>`:''}`;
+  ft=`<button class="btn" data-a="txredo">Start over</button><span class="sp"></span><button class="btn" data-a="txback">Cancel</button><button class="btn pri" data-a="txapply"${inc?'':' disabled'}>Add ${inc} item${inc===1?'':'s'} to the FSR</button>`;
+ }
+ const keep=dlg.open?dlg.scrollTop:0;
+ openDlg(`${head}<div class="db"><div class="fsr">${body}</div></div><div class="df">${ft}</div>`);
+ if(keep&&t.step!=='src')dlg.scrollTop=keep;
+}
+/* reading files: text, Word and PDF exports */
+async function txReadFile(f){
+ const n=(f.name||'').toLowerCase();
+ if(/\.docx$/.test(n)){const Z=await txZip();const z=await Z.loadAsync(await f.arrayBuffer());const x=await z.file('word/document.xml')?.async('string');if(!x)throw new Error('This Word file has no text.');
+  const doc=new DOMParser().parseFromString(x,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  return [...doc.getElementsByTagNameNS(W,'p')].map(p=>[...p.getElementsByTagNameNS(W,'*')].map(e=>e.localName==='t'?e.textContent:e.localName==='tab'?'\t':e.localName==='br'?'\n':'').join('')).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+ if(/\.pdf$/.test(n)||f.type==='application/pdf'){const L=await loadPdfJs(),pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;let out=[];
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),tc=await pg.getTextContent();let line='',lastY=null;const ls=[];tc.items.forEach(o=>{const y=o.transform?o.transform[5]:0;if(lastY!==null&&Math.abs(y-lastY)>2){ls.push(line);line=''}line+=o.str;lastY=y});ls.push(line);out.push(ls.join('\n'))}
+  return out.join('\n\n').trim()}
+ let s=await f.text();if(/\.json$/.test(n)){try{s=txFromJson(JSON.parse(s))}catch(e){}}
+ if(/\.(vtt|srt)$/.test(n))s=s.replace(/^WEBVTT.*$/m,'').replace(/^\d+\s*$/gm,'').replace(/^[\d:.,]+ --> [\d:.,]+.*$/gm,'').replace(/\n{2,}/g,'\n').trim();
+ return s}
+function txFromJson(v){// a Claude conversation export or any JSON: keep the text, drop the structure
+ const out=[];const walk=x=>{if(!x)return;if(typeof x==='string'){if(x.trim().length>1)out.push(x);return}if(Array.isArray(x))return x.forEach(walk);if(typeof x==='object'){if(typeof x.text==='string'){out.push((x.sender||x.role?(x.sender||x.role)+': ':'')+x.text);return}Object.entries(x).forEach(([k,y])=>{if(!/^(uuid|id|created_at|updated_at|type|model)$/.test(k))walk(y)})}};walk(v);return out.join('\n')}
+let zipP=null;
+function txZip(){if(window.JSZip)return Promise.resolve(window.JSZip);if(!zipP)zipP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js').then(()=>{if(!window.JSZip)throw new Error('The Word reader could not load.');return window.JSZip}).catch(e=>{zipP=null;throw e});return zipP}
+async function txFile(f){const t=D.tx;txSync();t.err='';try{const s=await txReadFile(f);if(!s.trim())throw new Error('No text was found in '+f.name+'. A scanned PDF has no text layer; paste the text instead.');t.text=s;t.srcName=f.name}catch(e){t.err=e&&e.message?e.message:'The file could not be read.'}drawTx()}
+async function txPhotos(files){const t=D.tx;txSync();for(const f of files){if(!/^image\//.test(f.type))continue;const b=await shrinkImg(f);t.photos.push({b,th:URL.createObjectURL(b),name:f.name||'',at:f.lastModified||0,to:'',cap:''})}
+ t.photos.sort((a,b)=>(a.at||0)-(b.at||0));drawTx()}
+/* Plaud and Notion through the viewer's own connectors */
+function txPicker(){const p=D.tx.pick;
+ return `<div class="card" style="padding:12px;margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="flex:1">${esc(p.src)}</b><input class="in" id="tx_q" style="flex:2;min-width:0" placeholder="${p.src==='Plaud'?'Filter by recording name':'Search Notion pages'}" value="${esc(p.q||'')}"><button class="btn sm" data-a="txfind">Search</button><button class="btn sm" data-a="txpickx" aria-label="Close">✕</button></div>
+ ${p.busy?`<div class="sub">${esc(p.busy)}</div>`:p.err?`<div class="sub">${esc(p.err)}</div>`:(p.list||[]).length?`<div class="txl">${p.list.map((r,i)=>`<button class="txr" data-a="txget" data-i="${i}"><span>${esc(r.title||'Untitled')}</span><span class="sub">${esc(r.sub||'')}</span></button>`).join('')}</div>`:'<div class="sub">Nothing found.</div>'}</div>`}
+const txMcpErr=(e,s)=>e&&e.code==='needs_reauth'?`Reconnect ${s} in claude.ai Settings → Connectors, then try again.`:e&&(e.code==='server_not_connected'||e.code==='selection_required')?`Add or choose the ${s} connector in claude.ai Settings → Connectors.`:e&&(e.code==='not_in_manifest'||e.code==='approval_required'||e.code==='consent_required')?`${s} was not allowed for this page. Allow it when asked, or upload the export instead.`:e&&e.code==='blocked_by_policy'?`Your organization blocks ${s} here. Upload the export instead.`:`${s} did not answer${e&&e.message?': '+String(e.message).slice(0,140):''}. Upload the export instead.`;
+const txPay=r=>{const v=r&&r.payload;if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return v}}return v};
+async function txList(){const p=D.tx.pick;p.busy='Loading…';p.err='';drawTx();
+ try{if(p.src==='Plaud'){const day=D.data.rday;const inp=p.q?{query:p.q}:{page_size:20};const r=txPay(await MCP.callTool('Plaud','list_files',inp));
+   let l=(r&&r.data)||[];l.sort((a,b)=>String(b.start_at||'').localeCompare(String(a.start_at||'')));
+   p.list=l.map(x=>({id:x.id,title:x.name,sub:[String(x.start_at||x.created_at||'').slice(0,10),x.duration?Math.round(x.duration/60000)+' min':'',String(x.start_at||'').slice(0,10)===day?'same day as this FSR':''].filter(Boolean).join(' · ')}))}
+  else{const r=await MCP.callTool('Notion','notion-search',{query:p.q||'site visit',page_size:15});const v=txPay(r);let l=(v&&(v.results||v.data))||[];
+   if(!Array.isArray(l))l=[];p.list=l.filter(x=>x&&(x.id||x.url)).map(x=>({id:x.url||x.id,title:x.title||x.name||'Untitled',sub:String(x.timestamp||x.last_edited_time||x.type||'').slice(0,10)}));
+   if(!p.list.length&&typeof v==='string')p.err='Notion answered in a form this page could not list. Paste the page text instead.'}}
+ catch(e){p.err=txMcpErr(e,p.src)}p.busy='';drawTx()}
+async function txGet(i){const t=D.tx,p=t.pick,r=p.list[i];if(!r)return;p.busy='Loading '+(r.title||'')+'…';drawTx();
+ try{let s='';
+  if(p.src==='Plaud'){const parts=[];try{const n=txPay(await MCP.callTool('Plaud','get_note',{file_id:r.id}));(n&&n.notes||[]).forEach(x=>{if(x.data_content)parts.push('## '+(x.data_title||'Note')+'\n'+String(x.data_content).replace(/\[\]\(plaud:\/\/[^)]*\)\n?/g,'').replace(/<\/?mark[^>]*>/g,''))})}catch(e){if(e&&e.code!=='tool_error')throw e}
+   let cur,lines=[],guard=0;do{const tr=txPay(await MCP.callTool('Plaud','get_transcript',{file_id:r.id,block:'transaction_polish',limit:500,...(cur?{cursor:cur}:{})}));(tr&&tr.segments||[]).forEach(g=>{const ms=g.start_time||0;lines.push(`[${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}] ${g.speaker||''}: ${g.content||''}`)});cur=tr&&!tr.complete&&tr.next_cursor}while(cur&&++guard<20);
+   if(lines.length)parts.push('## Transcript\n'+lines.join('\n'));s=parts.join('\n\n')}
+  else{const v=txPay(await MCP.callTool('Notion','notion-fetch',{id:r.id,include_transcript:true}));s=typeof v==='string'?v:(v&&(v.text||v.markdown||v.content))||JSON.stringify(v)}
+  if(!s.trim())throw {code:'empty'};t.text=s;t.srcName=p.src+': '+(r.title||'');t.pick=null}
+ catch(e){p.busy='';p.err=e&&e.code==='empty'?'That item has no text yet.':txMcpErr(e,p.src)}drawTx()}
+/* Claude drafts the items */
+function txPrompt(){
+ const t=D.tx,p=P(),it=D.data,ex=fsrObs(S.pid,it).map(o=>'- '+(KIND[o.p.kind]||'Note')+': '+(o.p.text||'').slice(0,160)).filter(s=>s.length>12),car=fsrCarried(S.pid,it).filter(c=>c.open).map(c=>'- '+c.ref+': '+(c.p.text||'').slice(0,140));
+ const ph=t.photos.map((x,i)=>`Photo ${i+1}: ${x.name||'no file name'}${x.at?', file time '+new Date(x.at).toLocaleString('en-CA',{hour12:false}):''}${i<(t.maxImg||0)?' (attached image '+(i+1)+')':' (not attached; match by name and time only)'}`);
+ const txt=t.text.length>TX_MAXCH?t.text.slice(0,TX_MAXCH):t.text;
+ return `You are drafting items for an architect's Field Services Report (FSR) from the record of a site visit. The contract administrator will review and edit every item before it is used.
+
+PROJECT: ${p.name||''}${p.address?', '+p.address:''}. Contractor: ${p.contractor||'the Contractor'}. Site review date: ${fdLong(it.rday)}.
+
+WRITING STANDARD (LM-ESP FSR):
+- Architectural scope only: envelope, doors, windows and hardware, roofing, cladding, sealants, finishes, ceilings, accessibility, fire separations. Mechanical, electrical, structural and owner/furniture items that the architect cannot direct become "note" items that refer the matter to the responsible consultant or party, or are left out if trivial.
+- "observation": what was seen and exactly where, in one or two plain sentences.
+- "action": what the Contract Documents require, active voice, starting "The Contractor to …". No "By", no due date.
+- Use "review" and "observed", never "inspect"; "reviewed" or "accepted", never "approved". Capitalize Owner, Contractor, Consultant, Work, Contract Documents. Canadian spelling. No "as per", "ASAP" or "rectify".
+- One item per distinct issue and location. Do not merge different rooms into one item unless it is a general condition throughout.
+
+ITEM KINDS: "def" deficiency (work not in conformity, defective or wrong), "inc" incomplete work (not yet installed or finished), "dmg" damage, "act" action item (a follow-up someone must do: confirm, submit, provide, coordinate, find out), "note" observation for the record (progress, conditions, decisions, work found acceptable).
+
+${ex.length?'ALREADY IN THIS FSR (do not repeat these):\n'+ex.join('\n')+'\n\n':''}${car.length?'OPEN ITEMS FROM EARLIER FSRs (if the visit shows one corrected or still open, add a "note" saying so and quote its reference):\n'+car.join('\n')+'\n\n':''}PHOTOS (numbered in time order):
+${ph.length?ph.join('\n'):'None.'}
+${ph.length?'Place each photo on the item it shows. Use what you see in the attached images, the file times against the recording timestamps, and any photo descriptions in the record. A photo may go on only one item. A photo that shows general progress and no item goes in progressPhotos with a short factual caption. Leave a photo out entirely if you cannot tell.':''}
+${t.note?'\nNOTE FROM THE CONTRACT ADMINISTRATOR: '+t.note+'\n':''}
+RECORD OF THE VISIT (transcript, summary or notes; speaker labels may be generic):
+<<<
+${txt}
+>>>
+
+Reply with only this JSON:
+{"weather":"","attendees":"names and companies, comma-separated, only if stated","generalNotes":"2-5 sentences: purpose, overall progress and condition, who was met","items":[{"kind":"def","area":"floor or zone","location":"room, door or element","trade":"responsible trade if clear","observation":"","action":"","quote":"a short quote from the record that supports the item","photos":[1]}],"progressPhotos":[{"photo":2,"caption":""}]}`}
+async function txRun(){
+ const t=D.tx;txSync();t.err='';
+ if(!t.text.trim()){t.err='Add the transcript first: upload a file, pick a recording, or paste the text.';drawTx();return}
+ if(!SMP){t.err='Asking Claude is not available in this view. Open the platform in claude.ai.';drawTx();return}
+ let lim=null;try{lim=await SMP.limits()}catch(e){}
+ t.maxImg=lim&&lim.images?Math.min(lim.images.maxCount||0,t.photos.length):0;
+ const imgs=t.photos.slice(0,t.maxImg).map(p=>p.b);
+ t.step='busy';t.busy='Claude is reading the transcript…';drawTx();
+ const ctl=t.ctl=new AbortController();let raw;
+ try{raw=await SMP.json(txPrompt(),{modelTier:'complex',signal:ctl.signal,...(imgs.length?{images:imgs}:{}),onText:({text})=>{const n=(text.match(/"kind"\s*:/g)||[]).length;const b=dlg.querySelector('#tx_busy');if(b)b.textContent=n?`Drafting… ${n} item${n>1?'s':''} so far`:'Writing the draft…'}})}
+ catch(e){t.ctl=null;if(D&&D.tx===t){t.step='src';t.err=e&&e.code==='cancelled'?'':txSmpErr(e);drawTx()}return}
+ t.ctl=null;if(!D||D.tx!==t)return;
+ const n=t.photos.length,num=v=>{const k=parseInt(v,10);return k>=1&&k<=n?k-1:-1};
+ t.photos.forEach(p=>{p.to='';p.cap=''});
+ t.items=(Array.isArray(raw&&raw.items)?raw.items:[]).filter(x=>x&&(x.observation||x.action)).map(x=>({on:true,kind:TX_KINDS.some(([k])=>k===x.kind)?x.kind:'note',area:String(x.area||''),loc:String(x.location||''),resp:String(x.trade||''),observation:String(x.observation||''),action:String(x.action||''),quote:String(x.quote||'').slice(0,240),_ph:Array.isArray(x.photos)?x.photos:[]}));
+ t.items.forEach((x,i)=>{x._ph.forEach(v=>{const k=num(v);if(k>=0&&!t.photos[k].to)t.photos[k].to=String(i)});delete x._ph});
+ (Array.isArray(raw&&raw.progressPhotos)?raw.progressPhotos:[]).forEach(x=>{const k=num(x&&x.photo);if(k>=0&&!t.photos[k].to){t.photos[k].to='cond';t.photos[k].cap=String(x.caption||'')}});
+ const v=visitOf(S.pid,D.data.rday)||{};
+ t.gen={weather:String(raw&&raw.weather||''),attendees:String(raw&&raw.attendees||''),notes:String(raw&&raw.generalNotes||'')};
+ if(D.data.weather||v.weather)t.gen.weather=D.data.weather||v.weather;if(D.data.attend||v.attend)t.gen.attendees=D.data.attend||v.attend;
+ t.trunc=t.text.length>TX_MAXCH;t.step='review';drawTx();
+}
+const txSmpErr=e=>{const c=e&&e.code;return c==='not_granted'?'Claude was not allowed for this page. Allow it when asked to draft from a transcript.':c==='sampling_disabled'?'Claude is not available for this account.':c==='rate_limited'?(e.reason==='usage_limit'?'Your Claude usage limit was reached. Try again later.':'Too many requests just now. Wait a minute and try again.'):c==='prompt_too_large'?'The transcript is too long. Paste the summary or a shorter part.':c==='image_rejected'||c==='images_unavailable'?'One of the photos could not be sent. Remove it and try again.':c==='invalid_json'||c==='empty_completion'?'Claude\'s answer could not be read. Try again.':c==='refused'?'Claude declined this transcript. Edit it and try again.':c==='session_expired'?'Sign in to claude.ai again, then try again.':'Claude could not finish the draft. Try again.'};
+async function txApply(btn){
+ const t=D.tx;txSync();const it=D.data,X=String(it.num).padStart(2,'0'),keep=t.items.map((x,i)=>[x,i]).filter(([x])=>x.on&&(x.observation.trim()||x.action.trim()));
+ if(!keep.length)return;btn.disabled=true;btn.textContent='Adding…';
+ const src='Drafted from '+(t.srcName||'a transcript')+' in FSR No. '+X;let n=0,np=0,bad=0;const base=Date.now();
+ const upPh=async(pinId,list)=>{for(const p of list){if(!assets){bad++;continue}try{const up=await assets.upload(p.b,{type:'image/jpeg'});const r=db.collection('pinphotos').doc();const doc={item:pinId,pid:S.pid,a:up.id,at:Date.now(),by:ME||''};await r.set(doc);(S.pph[pinId]=S.pph[pinId]||[]).push({id:r.id,...doc});np++}catch(e){bad++}}};
+ try{
+  for(const [x,i] of keep){const r=db.collection('pins').doc(),doc={pid:S.pid,kind:x.kind,manual:true,text:x.observation.trim(),act:x.kind==='note'&&!x.action.trim()?'':x.action.trim(),area:x.area.trim(),loc:x.loc.trim(),resp:x.resp.trim(),room:'',s:-1,status:'open',at:base+n,by:ME||'',rday:it.rday,src};
+   if(DEFK.includes(x.kind)){doc.dn=nextDefNum(S.pid);doc.dst='Open'}
+   await r.set(doc);S.pins[r.id]=doc;n++;await upPh(r.id,t.photos.filter(p=>p.to===String(i)))}
+  for(const p of t.photos.filter(p=>p.to==='cond')){const r=db.collection('pins').doc(),doc={pid:S.pid,kind:'cond',manual:true,text:(p.cap||'').trim(),act:'',area:'',loc:'',resp:'',room:'',s:-1,status:'rec',at:base+n++,by:ME||'',rday:it.rday,src};await r.set(doc);S.pins[r.id]=doc;await upPh(r.id,[p])}
+  const g=t.gen,v=visitOf(S.pid,it.rday)||{},cur=v.notes||'',add=(g.notes||'').trim();
+  if(g.weather&&!it.weather)it.weather=g.weather;if(g.attendees&&!it.attend)it.attend=g.attendees;
+  const notes=add&&!cur.includes(add)?(cur.trim()?cur.trim()+'\n\n':'')+add:cur;
+  if(notes!==cur||(it.weather&&!v.weather)||(it.attend&&!v.attend))await saveVisit(S.pid,it.rday,{notes,weather:v.weather||it.weather||'',attend:v.attend||it.attend||''});
+  D.gnotes=notes;
+  if(D.id){const lg=(it.log||[]).slice();lg.push({t:new Date().toISOString(),u:ME||'',m:`${keep.length} item${keep.length>1?'s':''} drafted from ${t.srcName||'a transcript'}`});it.log=lg;try{await db.doc('items/'+D.id).update({log:lg,weather:it.weather||'',attend:it.attend||''})}catch(e){}}
+ }catch(e){toast(e&&e.code==='invalid_argument'?'You have view-only access, so the items were not saved.':'Some items could not be added.');console.warn(e)}
+ const msg=`${keep.length} item${keep.length>1?'s':''}${np?' and '+np+' photo'+(np>1?'s':''):''} added to FSR No. ${X}.`+(bad?` ${bad} photo${bad>1?'s':''} could not be uploaded.`:'');
+ t.photos.forEach(p=>{try{URL.revokeObjectURL(p.th)}catch(e){}});D.tx=null;drawFsr();toast(msg)}
+document.addEventListener('change',e=>{const el=e.target;if(!D||!D.tx)return;
+ if(el.matches('[data-txfile]')&&el.files&&el.files[0]){const f=el.files[0];el.value='';txFile(f);return}
+ if(el.matches('[data-txphotos]')&&el.files){const l=[...el.files];el.value='';txPhotos(l);return}
+ if(el.matches('[data-txph]')||el.matches('[data-txi][data-k=kind]')||el.matches('[data-txi][data-k=on]')){txSync();drawTx()}});
+document.addEventListener('input',e=>{if(e.target.id==='tx_text'&&D&&D.tx){const l=e.target.value.length,s=dlg.querySelector('#tx_len');if(s)s.textContent=l?l.toLocaleString()+' characters'+(l>TX_MAXCH?' · only the first '+TX_MAXCH.toLocaleString()+' are read':''):''}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tx_q'){e.preventDefault();const t=D&&D.tx;if(t&&t.pick){t.pick.q=e.target.value;txList()}}});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el||!D||!D.tx)return;const a=el.dataset.a,t=D.tx;
+ switch(a){
+  case 'txback':txLeave();break;
+  case 'txclear':txSync();t.text='';t.srcName='';drawTx();break;
+  case 'txpick':txSync();t.pick={src:el.dataset.v,q:'',list:[]};txList();break;
+  case 'txpickx':txSync();t.pick=null;drawTx();break;
+  case 'txfind':{txSync();const q=dlg.querySelector('#tx_q');t.pick.q=q?q.value:'';txList();break}
+  case 'txget':txSync();txGet(+el.dataset.i);break;
+  case 'txphdel':{txSync();const p=t.photos.splice(+el.dataset.i,1)[0];if(p)try{URL.revokeObjectURL(p.th)}catch(x){}drawTx();break}
+  case 'txrun':txRun();break;
+  case 'txstop':if(t.ctl)t.ctl.abort();break;
+  case 'txredo':txSync();t.step='src';t.err='';drawTx();break;
+  case 'txadd':{txSync();t.items.push({on:true,kind:'def',area:'',loc:'',resp:'',observation:'',action:'',quote:''});drawTx();const ta=dlg.querySelectorAll('[data-k=observation]');const l=ta[ta.length-1];if(l){l.scrollIntoView({block:'center'});l.focus()}break}
+  case 'txapply':txApply(el);break;
+ }});
 /* ---------- FSRs tab ---------- */
 function vFsrs(){
  const p=P(),list=itemsOf(S.pid).filter(i=>i.type==='FSR').sort((a,b)=>(b.num||0)-(a.num||0));
@@ -3140,13 +3861,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x=tmsave],
 /* ---------- revised drawings attached to an SI, PCN, CD or CO: imported in the browser straight away ---------- */
 /* revisions live in db sheetrevs/{id}: {pid,sheet,rev,img(asset),date,by,item,xf:[k,tx,ty],score,at,uid} and are merged over data.json */
 const srevsOf=pid=>Object.entries(S.srevs||{}).filter(([,r])=>r.pid===pid&&r.sheet&&r.img).map(([id,r])=>({id,...r})).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+const srevSig=pid=>srevsOf(pid).map(r=>r.id+'@'+r.at).join();
 function mergeRevs(data,pid){
  const revs=srevsOf(pid);if(!revs.length)return data;
  const d=JSON.parse(JSON.stringify(data)),idx=new Map(d.sheets.map((s,i)=>[String(s.num).toUpperCase(),i]));
  revs.forEach(r=>{const i=idx.get(String(r.sheet).toUpperCase());if(i==null)return;const sh=d.sheets[i];
   sh.revs=sh.revs&&sh.revs.length?sh.revs:[{rev:sh.rev||'Current',img:sh.img,date:'',by:''}];
   if(sh.revs.some(v=>v.dbid===r.id))return;
-  const [k,tx,ty]=r.xf||[1,0,0];sh.revs.push({rev:r.rev,img:'/_blob/'+r.img,date:r.date||'',by:r.by||'',xf:[k,tx,ty],dbid:r.id});sh.img='/_blob/'+r.img;sh.rev=r.rev;
+  const [k,tx,ty]=r.xf||[1,0,0],last=sh.revs[sh.revs.length-1];
+  /* the same change re-imported for this sheet replaces its own slip sheet instead of stacking a copy on top of it */
+  if(r.item&&last&&last.item===r.item&&sh.revs.length>1){const [k0,a0,b0]=last.xf||[1,0,0];Object.assign(last,{rev:r.rev,img:'/_blob/'+r.img,date:r.date||last.date,by:r.by||last.by,xf:[k*k0,k*a0+tx,k*b0+ty],dbid:r.id,at:r.at||last.at})}
+  else sh.revs.push({rev:r.rev,img:'/_blob/'+r.img,date:r.date||'',by:r.by||'',xf:[k,tx,ty],dbid:r.id,item:r.item||'',at:r.at||''});
+  sh.img='/_blob/'+r.img;sh.rev=r.rev;
   if(k!==1||tx||ty){const T=(x,y)=>[Math.round(k*x+tx),Math.round(k*y+ty)];
    sh.rooms=(sh.rooms||[]).map(([n,x,y])=>[n,...T(x,y)]);
    (d.doors||[]).forEach(dr=>(dr.locs||[]).forEach(l=>{if(l.s===i){[l.x,l.y]=T(l.x,l.y);l.r=Math.round(l.r*k)}}));
@@ -3227,7 +3953,10 @@ async function importRdw(id,data){
     const ok=al.score>=0.04,k=sh.w/cv.width;
     let blob=await canvasBlob(cv,'image/png');if(!blob||blob.size>18e6)blob=await canvasBlob(cv,'image/webp',0.92);if(!blob||blob.size>19e6)blob=await canvasBlob(cv,'image/jpeg',0.9);
     const up=await assets.upload(blob),now=new Date().toISOString();
-    await db.collection('sheetrevs').doc().set({pid:it0.pid,sheet:num,rev:code,img:up.id,date:it0.issued||today(),by:code+(it0.title?' '+it0.title:''),item:id,xf:ok?[1,al.tx,al.ty]:[1,0,0],score:Math.round(al.score*1000)/1000,px:k,at:now,uid:ME||''});
+    const prevId=(Object.entries(S.srevs||{}).find(([,r])=>r.pid===it0.pid&&r.item===id&&String(r.sheet).toUpperCase()===num.toUpperCase())||[])[0];
+    /* lined up against the sheet on screen; if that was this change's own earlier slip sheet, chain onto its offset so the notes still land right */
+    let xf=ok?[1,al.tx,al.ty]:[1,0,0];if(prevId){const [k0,a0,b0]=(S.srevs[prevId].xf||[1,0,0]);xf=[xf[0]*k0,xf[0]*a0+xf[1],xf[0]*b0+xf[2]]}
+    await (prevId?db.collection('sheetrevs').doc(prevId):db.collection('sheetrevs').doc()).set({pid:it0.pid,sheet:num,rev:code,img:up.id,date:it0.issued||today(),by:code+(it0.title?' '+it0.title:''),item:id,xf,score:Math.round(al.score*1000)/1000,px:k,at:now,uid:ME||''});
     res.push({page:pn,sheet:num,aligned:ok});done.push(num+(ok?'':' (not aligned: check the notes)'));
    }
    f.imp={at:new Date().toISOString(),sheets:res};try{pdf.destroy()}catch(e){}
@@ -4279,6 +5008,7 @@ async function fillNames(root){if(!user)return;const els=[...root.querySelectorA
 
 async function saveItem(){
  readF();const it=D.data,old=D.id?S.items[D.id]:null;
+ if(old&&(it.rdwf||[]).length){const ix=new Map((old.rdwf||[]).filter(f=>f.imp).map(f=>[f.id,f.imp]));it.rdwf=it.rdwf.map(f=>!f.imp&&ix.has(f.id)?{...f,imp:ix.get(f.id)}:f);if(old.rdw&&!it.rdw)it.rdw=old.rdw}
  if(it.type==='FSR'&&it.rday)await saveFsrPins();
  it.reviews=(D.rows.reviews||[]).filter(r=>r.d);it.actions=(D.rows.actions||[]).filter(a=>a.t);
  {const shown=new Set([...dlg.querySelectorAll('[data-a=link]')].map(e=>e.value));it.linked=[...new Set([...(it.linked||[]).filter(x=>!shown.has(x)),...[...dlg.querySelectorAll('[data-a=link]:checked')].map(e=>e.value)])]}
@@ -4425,6 +5155,7 @@ document.addEventListener('click',async e=>{
   case 'fsrpdf':{el.disabled=true;try{await fsrPdfDownload()}catch(err){console.error(err);toast(err&&err.message?err.message:'The PDF could not be made.')}el.disabled=false;break}
   case 'fsrreopen':{if(!await ask('Reopen FSR No. '+String(D.data.num).padStart(2,'0')+' as a draft? Item numbers stay as issued.','Reopen'))break;D.data.status='Draft';try{await saveItem();drawFsr()}catch(err){toast('Could not reopen.')}break}
   case 'fsrpdfrow':{const f=S.items[el.dataset.id];if(!f)break;el.disabled=true;try{const r=await fetch('/_blob/'+f.pdf);if(!r.ok)throw 0;await save(fsrFile(P(),f),await r.blob())}catch(err){toast('The saved PDF could not be opened. Open the FSR and use Download PDF.')}el.disabled=false;break}
+  case 'txopen':{el.disabled=true;try{readF();await saveFsrPins();txOpen()}catch(e){el.disabled=false;toast('Could not open the transcript drafting.')}break}
   case 'fsradd':{el.disabled=true;try{await addManual(el.dataset.v)}catch(e){toast('Could not add the item.')}break}
   case 'fsrdel':{if(!await ask('Remove this item from the FSR? Its photos stay in the project.','Remove'))break;readF();await saveFsrPins();await db.doc('pins/'+el.dataset.id).delete();delete S.pins[el.dataset.id];drawFsr();break}
   case 'fsrissue':{readF();D.data.status='Issued';if(!D.data.dissued)D.data.dissued=today();D.issueNow=1;busy(saveItem);break}
@@ -4516,13 +5247,62 @@ dlg.addEventListener('close',()=>{pend=0});
  try{user=await claude.use('user')}catch(e){}
  try{dl=await claude.use('downloads')}catch(e){}
  try{assets=await claude.use('assets')}catch(e){}
+ txBoot();
  if(user){try{ME=await user.id()}catch(e){};try{const c=await user.can('data.write');CAN=c!==false}catch(e){}}
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
  const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
- sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');
+ sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');
  render();
 })();
+/* ---------- project photo in the dashboard header ---------- */
+// Each project can carry one photo (projects/<id>.photo = {a:<asset id>,at,by}). The header shows it behind the
+// title block on every page; the all-projects dashboard shows the LM-ESP logo instead.
+const HP_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 5.5 10 3.5h4l1.5 2"/></svg>';
+const hpId=p=>p&&p.photo&&/^[\w.-]+$/.test(p.photo.a||'')?p.photo.a:'';
+function heroPhoto(){
+ const h=$('.hero');if(!h)return;
+ let bg=h.querySelector('.hp-bg'),ctl=h.querySelector('.hp-ctl'),add=h.querySelector('.hp-add'),inp=h.querySelector('.hp-in');
+ if(!bg){bg=document.createElement('div');bg.className='hp-bg';bg.setAttribute('aria-hidden','true');h.prepend(bg)}
+ if(!ctl){ctl=document.createElement('div');ctl.className='hp-ctl';h.append(ctl)}
+ if(!add){add=document.createElement('button');add.type='button';add.className='hp-add';add.dataset.hp='pick';add.innerHTML=HP_ICO+'<span>Add a project photo</span>';$('#pmeta').after(add)}
+ if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.hidden=true;inp.className='hp-in';h.append(inp);
+  inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)hpUpload(f)})}
+ const v=view(),all=v==='dashboard'&&S.allProj,one=!!db&&!all&&P();
+ const brand=!!db&&all,ids=!db||all?[]:[hpId(one)].filter(Boolean);
+ const key=brand?'brand':ids.join('|');
+ if(bg.dataset.k!==key){bg.dataset.k=key;
+  if(brand){const src=(document.querySelector('.foot img')||{}).src||'';bg.innerHTML=`<i class="hp-brand-bg ld"></i>${src?`<b class="hp-logo" style="-webkit-mask-image:url('${src}');mask-image:url('${src}')"></b>`:''}`}
+  else{bg.innerHTML=ids.map(a=>`<i data-a-id="${esc(a)}"></i>`).join('');
+   bg.querySelectorAll('i').forEach(el=>{const u='/_blob/'+el.dataset.aId,im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ld')};im.src=u})}}
+ h.classList.toggle('hp-on',brand||ids.length>0);h.classList.toggle('hp-brand',brand);h.classList.toggle('hp-slim',ids.length>0&&v!=='dashboard');
+ const edit=!!(one&&CAN&&assets);
+ add.hidden=!(edit&&!ids.length);
+ ctl.innerHTML=edit&&ids.length?`<button type="button" class="btn sm" data-hp="pick" title="Change the project photo">${HP_ICO}<span class="hpl">Change photo</span></button><button type="button" class="btn sm" data-hp="del" title="Remove the project photo" aria-label="Remove the project photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:'';
+}
+async function hpUpload(f){
+ const pid=S.pid,h=$('.hero');if(!pid||!S.projects[pid])return;
+ if(!assets){toast('Adding a photo needs Editor access to this page.');return}
+ if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||'')){toast('Choose an image file.');return}
+ h.classList.add('hp-busy');toast('Uploading the project photo…');
+ try{
+  const b=await shrinkImg(f,2400);
+  if(b.size>15*1024*1024){toast('That photo is too large. Try one under 15 MB.');return}
+  const up=await assets.upload(b,{type:/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'});
+  const photo={a:up.id,at:new Date().toISOString(),by:ME||''};
+  await db.doc('projects/'+pid).update({photo});
+  if(S.projects[pid])S.projects[pid].photo=photo;
+  render();toast('Project photo added.');
+ }catch(e){console.warn('project photo',e);toast(e?.code==='invalid_argument'?'You have view-only access, so it was not saved.':'Could not add the photo. Try again.')}
+ finally{h.classList.remove('hp-busy')}
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-hp]');if(!b)return;e.preventDefault();
+ if(b.dataset.hp==='pick'){$('.hero .hp-in')?.click();return}
+ if(b.dataset.hp==='del'){const pid=S.pid,p=S.projects[pid];if(!p||!(await ask('Remove the photo from the '+(p.no||p.name||'project')+' dashboard header?','Remove photo')))return;
+  try{await db.doc('projects/'+pid).update({photo:null});p.photo=null;render();toast('Project photo removed.')}
+  catch(e){toast(e?.code==='invalid_argument'?'You have view-only access, so it was not changed.':'Could not remove the photo. Try again.')}}
+});
 $('#newp').addEventListener('click',()=>openProject(true));
 }
 </script>
