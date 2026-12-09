@@ -52,3 +52,8 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 3. Confirm the certificate's certification wording, and whether the Form 1 amount should include GST (currently the disputed amount incl. GST, with the excl.-GST breakdown in the reasons).
 4. Try the folder link and the claim import on a real job folder and a real contractor progress claim.
 5. Later: standalone office web app (see Hosting).
+
+## Specifications viewer (Dec 9)
+- Sections read from the project manual now keep each body line's PDF page and indent (`ln: [[page, x, text, x of text after the number]]`) and each page's header and footer (`pgs: [[page, width, header left, header right, footer left, footer right]]`). The viewer draws every PDF page as a white letter-size sheet with its own header and footer, and each Part, Article and paragraph at its PDF indent with hanging numbers. Paragraphs wrapped across PDF lines are reflowed.
+- Sections read before Dec 9 (text only) are laid out from the CSI numbering: PART n, 1.1 ARTICLE, .1/.2 (NMS, nesting from the sequence) or A./1./a./1) (MasterFormat). Checking the project folder again re-reads the PDF layout.
+- Search covers all text in every section, section numbers (`0871`, `08 71`) and titles. Exact phrase first (spaces, quotes and dashes loose, across wrapped lines); if no section has the phrase, sections with every word. Results list counts and snippets per section; matches are highlighted, Enter / Shift+Enter or ‹ › step through them across sections, a snippet jumps to its match, and "Go to…" jumps to a Part or Article. Left list is grouped by Division without a search.
