@@ -2360,12 +2360,13 @@ const liveOf=i=>isOpen(i)||(TYPES[i.type].ours||[]).includes(i.status);
 function docNav(p,cur){if(['SI','PC','CD','CO','MIN'].includes(cur))return '';const its=itemsOf(S.pid);return `<nav class="subnav" aria-label="Document types">${TORDER.filter(t=>t!=='FSR').map(t=>{const n=its.filter(i=>i.type===t&&liveOf(i)).length;return `<a href="#${VOFT[t]}"${t===cur?' aria-current="page"':''}>${esc(plural(p,t))}${n?` <span class="cnt">${n}</span>`:''}</a>`}).join('')}</nav>`}
 function vDocs(t){
  const p=P();if(S.f.t!==t)S.f={t,state:'open',q:''};const f=S.f;
+ if(t==='SUB'&&S.subTab==='reqs')return srTabs()+srView();
  let its=itemsOf(S.pid).filter(i=>i.type===t);const total=its.length;
  if(f.state==='open')its=its.filter(liveOf);
  if(f.state==='late')its=its.filter(i=>isOpen(i)&&i.due&&dd(today(),i.due)<0);
  if(f.q){const q=f.q.toLowerCase();its=its.filter(i=>[ref(i,p),i.num,i.title,i.spec,i.disc,rtText(i.desc),rtText(i.resp),i.from].join(' ').toLowerCase().includes(q))}
  its.sort((a,b)=>(b.num||0)-(a.num||0)||(b.rev||0)-(a.rev||0));
- const R=i=>`<span class="ref">${esc(ref(i,p))}</span>`,TI=i=>esc(i.title)+(i.spec||(t==='SUB'&&i.disc)?`<div class="sub">${esc([i.spec,t==='SUB'?i.disc:''].filter(Boolean).join(' · '))}</div>`:''),
+ const R=i=>`<span class="ref">${esc(ref(i,p))}</span>`,TI=i=>esc(i.title)+(i.spec||(t==='SUB'&&i.disc)?`<div class="sub">${esc([i.spec,t==='SUB'?i.disc:'',t==='SUB'?((i.reqs||[]).length?(i.reqs.length===1?'1 spec requirement':i.reqs.length+' spec requirements'):'not linked to a spec requirement'):''].filter(Boolean).join(' · '))}</div>`:''),
   DT=k=>i=>esc(fd(i[k])),ST=i=>esc(stLabel(i))+(i.result?`<div class="sub">${esc(i.result)}</div>`:''),BA=i=>isOpen(i)?ballChip(ballOf(i),p):'',DU=i=>dueChip(i.due,!isOpen(i)),AM=i=>money$(i.amount),
   LK=i=>{const u=String(i.links||'').split(/\s+/).map(safeUrl).find(Boolean);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open</a>`:''},
   RS=i=>CAN?`<select class="f sm" data-a="rstat" data-id="${esc(i.id)}" aria-label="Status of ${esc(ref(i,p))}">${TYPES.RFI.st.filter(s=>s!=='Draft'||i.status==='Draft').map(s=>`<option${i.status===s?' selected':''}>${s}</option>`).join('')}</select>`:esc(i.status);
@@ -2380,7 +2381,7 @@ function vDocs(t){
   MIN:[['Ref',R],['Title',TI],['Meeting date',DT('issued')],['Open actions',i=>{const n=(i.actions||[]).filter(a=>a.t&&!a.done).length;return n?String(n):''},'n'],['Status',ST]]}[t];
  const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="url" placeholder="https://…sharepoint.com/…"></label><button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
  const newBtn=t!=='RFI'&&CAN?`<button class="btn pri sm" data-a="new" data-v="${t}">New ${esc(code(p,t))}</button>`:'';
- return `${['SUB','RFI'].includes(t)?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button><span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
+ return `${t==='SUB'?srTabs():t==='RFI'?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button><span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
  <div class="filters"><select class="f" data-a="fstate" aria-label="Status filter"><option value="open"${f.state==='open'?' selected':''}>${t==='RFI'||t==='SUB'?'Open':'Open and drafts'}</option><option value="late"${f.state==='late'?' selected':''}>Overdue</option><option value="all"${f.state==='all'?' selected':''}>Everything</option></select>
  <input class="q" type="search" placeholder="Search number or ${t==='RFI'?'subject':'title, spec section'}" value="${esc(f.q)}" data-a="q" aria-label="Search"></div>
  ${its.length?`<table class="stack"><thead><tr>${COLS.map(c=>`<th${c[2]?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${its.map(i=>`<tr class="go" data-item="${esc(i.id)}">${COLS.map(c=>`<td${c[2]?' class="n"':''}>${c[1](i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<div class="empty">${total?'Nothing matches this filter.':t==='RFI'?'No RFIs logged yet. Add the first one above.':'Nothing logged yet.'}</div>`}</section>`;
@@ -3057,6 +3058,72 @@ function specDoc(sec,Q,hit){
  });
  close();
  return {html:out||'<div class="spg"><div class="pb"><p class="sub">This section has no text.</p></div></div>',n:ctr.n};
+}
+/* ---------- submittal requirements read from the specifications ---------- */
+// Every paragraph under a Part 1 article about submittals is one requirement (its sub-paragraphs are its detail);
+// "Closeout submittals" headings are split into their own deliverables; "Submit …" paragraphs in other articles are
+// picked up too, so nothing the specs ask for is missed.
+const SR_ART=/submittal|shop\s*drawings?|product\s+data|\bsamples?\b/i;
+const SR_SKIPSEC=/submittal\s+procedures|^shop drawings,? product data/i;
+const SR_KINDS=[
+ ['om','O&M data',/operation(s|al)?\s+(and|&)\s+maintenance|\bo\s*&\s*m\b|maintenance\s+(data|manuals?|instructions)/i],
+ ['warranty','Warranty',/warrant|guarantee/i],
+ ['maint','Maintenance materials',/maintenance\s+materials|extra\s+(stock|materials)|spare\s+parts|attic\s+stock|replacement\s+materials/i],
+ ['record','Record documents',/record\s+(drawings|documents)|as-?\s?builts?/i],
+ ['shop','Shop drawings',/shop\s*drawings?|erection\s+drawings|fabrication\s+drawings|layout\s+drawings/i],
+ ['product','Product data',/product\s+data|data\s+sheets?|manufacturer'?’?s?\s+(product\s+)?(data|literature|specifications|brochures)|cut\s+sheets|technical\s+data/i],
+ ['sample','Samples',/\bsamples?\b|mock-?\s?ups?/i],
+ ['test','Test and inspection reports',/test(ing)?\s+(reports?|results|data)|inspection\s+reports?|\breports?\s+of\s+test/i],
+ ['cert','Certificates',/certificat|letters?\s+of\s+assurance|\bULC\b.*\blisting|compliance\s+(letter|statement)/i],
+ ['instr','Manufacturer’s instructions',/(installation|manufacturer'?’?s?)\s+instructions/i],
+ ['field','Field reports',/field\s+(reports?|quality)|site\s+(visit\s+)?reports?|manufacturer'?’?s?\s+field/i],
+ ['qual','Qualifications',/qualification|certified\s+(installer|applicator)|proof\s+of|experience|licen[cs]e/i],
+ ['design','Design data',/design\s+data|calculations|engineer'?’?s?\s+(seal|stamp)|sealed\s+by|stamped/i],
+ ['sched','Schedules',/\bschedules?\b/i],
+ ['closeout','Closeout submittals',/close-?\s?out/i]];
+const SR_KIND=Object.fromEntries(SR_KINDS.map(k=>[k[0],k[1]]));SR_KIND.other='Other';
+const SR_CLOSE=['om','warranty','maint','record','closeout'];
+function srKind(lead,all){for(const t of [lead,all])for(const [k,,re] of SR_KINDS)if(re.test(t))return k;return 'other'}
+const SR_PROC=t=>{t=t.trim();if(/^refer\s+to\b/i.test(t))return true;if(t.split(/\s+/).length>24)return false;
+ return /^(make|prepare|provide|submit|carry\s+out|submittals?|submissions?)\b/i.test(t)&&/\b(in\s+accordance\s+with|as\s+specified\s+in|per|to|with)\s+(the\s+)?(requirements\s+of\s+)?(section\s+01|division\s+0?1\b|divisions?\s+\d|the\s+architectural|general\s+(requirements|provisions))/i.test(t)&&!/\b(shop|samples?|product\s+data|reports?|certif|warrant|manuals?|drawings)\b/i.test(t.replace(/\bsubmittals?\b/ig,''))};
+function specReqs(sec){
+ if(sec._r)return sec._r;
+ const out=[];let part=0,art=null,artOn=false,top=null,minLv=null,cur=null,closeHead=null;
+ if(SR_SKIPSEC.test(sec.t||'')||sec.n==='01 33 00'){Object.defineProperty(sec,'_r',{value:out,enumerable:false,configurable:true});return out}
+ const M=specModel(sec),ids=new Set();
+ const add=(b,x)=>{const lead=b.tx.split(/[.:]\s/)[0].slice(0,90);let id=sec.n+'/'+(art?art.mk:'0')+'/'+(closeHead?closeHead.mk:'')+(b.mk||'t');while(ids.has(id))id+='+';ids.add(id);
+  cur={id,n:sec.n,st:sec.t||'',art:art?art.mk+' '+art.tx:'',pm:closeHead?closeHead.mk:'',mk:b.mk||'',tx:b.tx,sub:[],kind:srKind(lead,b.tx),x:x?1:0,part};out.push(cur)};
+ const lvOf=b=>b.k==='p'?b.lv:b.k==='t'?(b.lv||0):0;
+ for(const b of M.B){
+  if(b.k==='part'){part=parseInt(String(b.mk).replace(/\D/g,''))||part+1;art=null;artOn=false;cur=null;closeHead=null;continue}
+  if(b.k==='art'){art=b;artOn=part<=1&&SR_ART.test(b.tx)&&!/procedures/i.test(b.tx)&&!/related|reference/i.test(b.tx);minLv=null;cur=null;closeHead=null;
+   // an article that names one kind of submittal (SHOP DRAWINGS, SAMPLES…) is one requirement, its paragraphs the detail
+   if(artOn&&!/submittal|submission/i.test(b.tx)){add({mk:'',tx:b.tx.replace(/\b([A-Z])([A-Z]+)\b/g,(a,x,y)=>x+y.toLowerCase())});cur.whole=1}
+   continue}
+  if(b.k==='end'||b.k==='title'||b.k==='row'){if(b.k==='row'&&cur)cur.sub.push(b.cells.join(' · '));continue}
+  if(!art)continue;
+  const lv=lvOf(b);
+  if(artOn&&cur&&cur.whole){if(!SR_PROC(b.tx))cur.sub.push((b.mk?b.mk+' ':'')+b.tx);continue}
+  if(artOn){
+   const hd=b.k==='p'&&b.tx.trim().split(/\s+/).length<=6&&/[.:]$/.test(b.tx.trim())&&(srKind(b.tx,b.tx)!=='other'||/submittals?\s*[.:]$/i.test(b.tx.trim()));
+   if(b.k==='p'&&(minLv==null||lv<minLv))minLv=lv;
+   if(b.k==='p'&&(lv===minLv||hd&&!(closeHead&&lv>closeHead.lv&&!/close-?\s?out/i.test(b.tx)))){
+    closeHead=null;
+    const isHead=b.k==='p'&&b.tx.trim().split(/\s+/).length<=6&&/[.:]$/.test(b.tx.trim())&&(srKind(b.tx,b.tx)==='closeout'||/submittals?\s*[.:]$/i.test(b.tx.trim()));
+    if(isHead){closeHead=b;cur=null;continue}
+    if(cur&&!cur.skip&&/^(include|identify|show|indicate|including|list)\b/i.test(b.tx)){cur.sub.push((b.mk?b.mk+' ':'')+b.tx);continue}
+    if(SR_PROC(b.tx)){cur={skip:1,sub:[]};continue}
+    add(b);continue}
+   if(closeHead&&b.k==='p'&&closeHead.lv+1===lv){add(b);cur.closeout=1;continue}
+   if(cur&&!cur.skip){cur.sub.push((b.mk?b.mk+' ':'')+b.tx)}
+   else if(!cur&&b.k==='t'&&minLv==null){add(b)}
+   continue}
+  // outside the submittals articles: any paragraph that asks for something to be submitted
+  if(b.k==='p'&&/^submit\b/i.test(b.tx)&&!SR_PROC(b.tx)){add(b,1);cur=null;continue}
+ }
+ out.forEach(r=>{if(r.closeout&&r.kind==='other')r.kind='closeout';delete r.closeout;delete r.whole});
+ Object.defineProperty(sec,'_r',{value:out,enumerable:false,configurable:true});
+ return out;
 }
 function specView(all,raw){
  if(S.spec.want){const w=S.spec.want,sec=all.find(x=>x.n===w)||(!/\./.test(w)&&all.find(x=>x.n.startsWith(w+'.')));S.spec.want='';
@@ -5655,6 +5722,7 @@ function drawItem(){
  let body=`<div class="fg">${F('title','Title',{w:1})}${F('status','Status',{t:'sel',opts:stOpts(it)})}${T.open.length?F('ball','Ball in court',{t:'sel',opts:[['','Automatic from status'],...parties(p)]}):''}
  ${F('issued',t==='FSR'?'Review date':t==='MIN'?'Meeting date':t==='SUB'?'Received':'Issued',{t:'date'})}${T.open.length?F('due','Response due',{t:'date'}):''}${T.rev?F('rev','Revision',{t:'number'}):''}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('from',t==='SUB'||t==='RFI'?'From (contractor / trade)':'Prepared by')}</div>`;
  body+=`<div class="fg" style="margin-top:12px"><label class="pick">Assigned at LM-ESP<input id="asg" type="search" autocomplete="off" placeholder="Search people" ${CAN?'':'disabled'}><ul id="asgl" hidden></ul></label></div>`;
+ if(t==='SUB')body+=srBox(it);
  const tx={RFI:[['desc','Question'],['resp','Response']],SUB:[['desc','Description'],['resp','Review comments']],SI:[['desc','Instruction']],PC:[['desc','Description of proposed change']],CO:[['desc','Description of change']],CD:[['desc','Description of change'],['resp','Basis for valuation']],FSR:[['desc','Observations'],['resp','Instructions and actions required']],MIN:[['desc','Minutes']]}[t]||[];
  body+=`<div class="fg" style="margin-top:12px">${t==='SUB'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
@@ -5943,9 +6011,176 @@ dlg.addEventListener('close',()=>{pend=0});
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
  const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=thaw(d.data())});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
- sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');
+ sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');
  render();
 })();
+/* ---------- submittals register: every submittal the specifications ask for, and what has been received against it ----------
+   Requirements come from specReqs() on each section (Division 00 left out). Per-project records in subreqs/<pid>_<key>:
+   {pid, rid, st:''|'na'|'done', why, due, note, by, at} for a spec requirement, or a requirement added by hand
+   {pid, rid, man:1, n, st (section title), tx, kind, ...}. Submittals (items type SUB) carry reqs:[rid].
+   Status: Not required (set by hand) · Outstanding (nothing logged) · In review (latest revision open) ·
+   Resubmit (latest revision returned Revise and resubmit / Rejected) · Complete (returned otherwise, or marked received outside the log). */
+S.subTab=ls.get('ca.subtab')||'log';
+document.head.insertAdjacentHTML('beforeend',`<style id="subreg">
+.srs{font-weight:600}.srs.o{background:color-mix(in srgb,var(--acci) 16%,transparent);color:var(--acci)}.srs.r{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.srs.i{background:var(--accsoft);color:var(--sky)}.srs.c{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.srs.n{color:var(--soft);text-decoration:line-through}
+.srbar{height:8px;border-radius:99px;background:var(--s2);overflow:hidden}.srbar span{display:block;height:100%;background:var(--ok);border-radius:99px}
+.srt tr.srsec td{background:var(--s1);padding-top:14px}.srt tr.srsec a{color:inherit;text-decoration:none}.srt tr.srsec a:hover b{text-decoration:underline}.srt tr.srsec .btn{float:right}
+.srl{margin:6px 0 8px;padding-left:18px}.srl li{margin:3px 0}
+</style>`);
+const SR_KEY=(pid,rid)=>pid+'_'+String(rid).replace(/ /g,'').replace(/\//g,'_').replace(/\+/g,'p').replace(/[^\w.-]/g,'-');
+const SR_ORDER=['Outstanding','Resubmit','In review','Complete','Not required'];
+const SR_CLS={Outstanding:'o',Resubmit:'r','In review':'i',Complete:'c','Not required':'n'};
+const SR_GROUPS=[['act','Action submittals',['shop','product','sample','design']],['info','Informational submittals',['test','cert','instr','field','qual','sched','other']],['close','Closeout submittals',['om','warranty','maint','record','closeout']]];
+const srGroup=k=>(SR_GROUPS.find(g=>g[2].includes(k))||SR_GROUPS[1])[0];
+const srRecs=pid=>Object.values(S.subreqs||{}).filter(d=>d&&d.pid===pid);
+function srList(pid){
+ const sd=loadSpecs(pid)||{},secs=(sd.sections||[]).filter(s=>!/^00/.test(s.n));
+ const spec=secs.flatMap(s=>{try{return specReqs(s)}catch(e){console.warn('specReqs',s.n,e);return []}});
+ const man=srRecs(pid).filter(d=>d.man&&!d.del).map(d=>({id:d.rid,n:d.n||'',st:d.stt||'',art:'',mk:'',tx:d.tx||'',sub:[],kind:d.kind||'other',man:1}));
+ return {loading:!!sd.loading,none:!secs.length,list:[...spec,...man].sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}))};
+}
+function srSubs(pid){const m=new Map();itemsOf(pid).filter(i=>i.type==='SUB'&&i.status!=='Void').forEach(i=>(i.reqs||[]).forEach(r=>{if(!m.has(r))m.set(r,[]);m.get(r).push(i)}));return m}
+function srState(r,subs,rec){
+ rec=rec||{};const all=(subs||[]).slice().sort((a,b)=>(a.num||0)-(b.num||0)||(a.rev||0)-(b.rev||0));
+ const last=new Map();all.forEach(i=>last.set(i.num,i));const L=[...last.values()];
+ let st;if(rec.st==='na')st='Not required';else if(L.some(isOpen))st='In review';else if(L.some(i=>/revise|reject/i.test(i.result||'')))st='Resubmit';else if(L.length||rec.st==='done')st='Complete';else st='Outstanding';
+ const first=all.map(i=>i.issued).filter(Boolean).sort()[0]||'',back=L.map(i=>i.closed).filter(Boolean).sort().pop()||'';
+ return {st,subs:all,first,back,late:['Outstanding','Resubmit'].includes(st)&&rec.due&&dd(today(),rec.due)<0,rec};
+}
+function srRows(pid){
+ const R=srList(pid),subs=srSubs(pid),recs=Object.fromEntries(srRecs(pid).map(d=>[d.rid,d]));
+ const known=new Set(R.list.map(r=>r.id));
+ const rows=R.list.map(r=>({r,...srState(r,subs.get(r.id),recs[r.id])}));
+ // submittals linked to a requirement the specs no longer have (re-read or renumbered)
+ const lost=[];subs.forEach((its,rid)=>{if(!known.has(rid))its.forEach(i=>lost.push([rid,i]))});
+ const unlinked=itemsOf(pid).filter(i=>i.type==='SUB'&&i.status!=='Void'&&!(i.reqs||[]).length);
+ return {...R,rows,lost,unlinked};
+}
+const srChip=(st,late)=>`<span class="chip srs ${SR_CLS[st]}">${esc(st==='Resubmit'?'Resubmit required':st)}</span>${late?' <span class="chip late">Late</span>':''}`;
+const srLead=r=>{let t=String(r.tx||'').trim();if(t.split(/\s+/).length<=6&&r.sub.length)t+=' '+String(r.sub[0]).replace(/^\S+\s/,'');return t.length>150?t.slice(0,150).replace(/\s+\S*$/,'')+'…':t};
+const srRef=r=>r.man?'Added':[r.art.split(' ')[0],r.pm,r.mk].filter(Boolean).join(' ');
+const srSecTitle=(pid,n)=>{const sd=loadSpecs(pid)||{},s=(sd.sections||[]).find(x=>x.n===n);return s?s.t||'':''};
+function srView(){
+ const p=P();S.srf=S.srf||{st:'open',g:'',div:'',q:''};const f=S.srf;
+ if(!p.fr||!p.fr.key)return `<section class="sec"><div class="empty">Link the project folder (Project &amp; team) so the specifications can be read. The register is built from every section’s submittal articles.</div></section>`;
+ const R=srRows(S.pid);
+ if(R.loading)return '<section class="sec"><div class="empty">Reading the specifications…</div></section>';
+ const cnt={};R.rows.forEach(x=>cnt[x.st]=(cnt[x.st]||0)+1);const need=R.rows.filter(x=>x.st!=='Not required').length,done=cnt.Complete||0;
+ let rows=R.rows;
+ if(f.st==='open')rows=rows.filter(x=>['Outstanding','Resubmit','In review'].includes(x.st));
+ else if(f.st==='late')rows=rows.filter(x=>x.late);
+ else if(f.st!=='all')rows=rows.filter(x=>x.st===f.st);
+ if(f.g)rows=rows.filter(x=>srGroup(x.r.kind)===f.g);
+ if(f.div)rows=rows.filter(x=>x.r.n.slice(0,2)===f.div);
+ if(f.q){const q=f.q.toLowerCase();rows=rows.filter(x=>[x.r.n,x.r.st||srSecTitle(S.pid,x.r.n),x.r.art,x.r.tx,x.r.sub.join(' '),SR_KIND[x.r.kind],x.rec.note,x.subs.map(i=>ref(i,p)+' '+i.title).join(' ')].join(' ').toLowerCase().includes(q))}
+ const divs=[...new Set(R.rows.map(x=>x.r.n.slice(0,2)))].sort();
+ const pct=need?Math.round(done/need*100):0;
+ const figs=`<div class="figs" style="margin-bottom:12px">${[[R.rows.length,'Submittal requirements'],[cnt.Outstanding||0,'Outstanding',(cnt.Outstanding||0)>0],[cnt.Resubmit||0,'Resubmit required',(cnt.Resubmit||0)>0],[cnt['In review']||0,'In review'],[done,'Complete'],[cnt['Not required']||0,'Not required']].map(([v,l,h])=>`<div class="fig1${h?' hot':''}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>
+ <div class="srbar" title="${done} of ${need} required submittals complete"><span style="width:${pct}%"></span></div><p class="sub" style="margin:4px 0 12px">${done} of ${need} required submittals complete (${pct}%).${R.unlinked.length?` <a href="#" data-sr="unl">${R.unlinked.length} logged submittal${R.unlinked.length===1?' is':'s are'} not linked to a requirement yet.</a>`:''}${R.lost.length?` <span class="warn">${R.lost.length} link${R.lost.length===1?'':'s'} point to requirements no longer found in the specs (shown at the end).</span>`:''}</p>`;
+ const sel=(k,opts,lab)=>`<select class="f" data-srf="${k}" aria-label="${esc(lab)}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(f[k])===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+ const filters=`<div class="filters">${sel('st',[['open','Not complete'],['Outstanding','Outstanding'],['Resubmit','Resubmit required'],['In review','In review'],['late','Late'],['Complete','Complete'],['Not required','Not required'],['all','Everything']],'Status')}${sel('g',[['','All kinds'],...SR_GROUPS.map(g=>[g[0],g[1]])],'Kind')}${sel('div',[['','All divisions'],...divs.map(d=>[d,'Division '+d])],'Division')}<input class="q" type="search" placeholder="Search section, requirement or submittal" value="${esc(f.q)}" data-srq aria-label="Search the requirements"></div>`;
+ let body='';
+ if(R.none)body=`<div class="empty">No specification sections have been read for this project yet. Use <b>Read the project manual…</b> on the Specs page, or add requirements by hand.</div>`;
+ else if(!rows.length)body=`<div class="empty">${R.rows.length?'Nothing matches this filter.':'No submittal requirements were found in the specifications.'}</div>`;
+ else{
+  let lastN=null;const secCount={};R.rows.forEach(x=>{const c=secCount[x.r.n]=secCount[x.r.n]||{t:0,d:0};if(x.st!=='Not required')c.t++;if(x.st==='Complete')c.d++});
+  body=`<table class="stack srt"><thead><tr><th>Article</th><th>Requirement</th><th>Kind</th><th>Status</th><th>Submittals logged</th><th class="n">Required by</th></tr></thead><tbody>${rows.map(x=>{
+   const r=x.r;let h='';
+   if(r.n!==lastN){lastN=r.n;const c=secCount[r.n];h+=`<tr class="srsec"><td colspan="6"><a href="#" data-sr="spec" data-n="${esc(r.n)}" title="Open the section in Specs"><b>${esc(r.n)}</b> ${esc(r.st||srSecTitle(S.pid,r.n))}</a> <span class="sub">· ${c.d} of ${c.t} complete</span>${CAN?` <button class="btn sm" data-sr="add" data-n="${esc(r.n)}">Add a requirement</button>`:''}</td></tr>`}
+   const sb=x.subs.map(i=>`<a href="#" data-sri="${esc(i.id)}" class="ref">${esc(ref(i,p))}</a> <span class="sub">${esc(i.result||i.status)}</span>`).join('<br>');
+   return h+`<tr class="go" data-srr="${esc(r.id)}"><td class="sub">${esc(srRef(r))}${r.x?'<div class="sub" title="Found outside the Submittals article">other article</div>':''}</td><td>${esc(srLead(r))}${r.sub.length?`<div class="sub">+ ${r.sub.length} detail paragraph${r.sub.length===1?'':'s'}</div>`:''}${x.rec.note?`<div class="sub">Note: ${esc(x.rec.note)}</div>`:''}</td><td><span class="sub">${esc(SR_KIND[r.kind]||'Other')}</span></td><td>${srChip(x.st,x.late)}${x.st==='Not required'&&x.rec.why?`<div class="sub">${esc(x.rec.why)}</div>`:''}${x.st==='Complete'&&!x.subs.length?'<div class="sub">Received outside the log</div>':''}</td><td>${sb||(CAN&&x.st!=='Not required'?`<button class="btn sm" data-sr="log" data-r="${esc(r.id)}">Log submittal</button>`:'')}</td><td class="n">${x.rec.due?dueChip(x.rec.due,!['Outstanding','Resubmit'].includes(x.st)):'<span class="sub">—</span>'}</td></tr>`}).join('')}</tbody></table>`;
+ }
+ if(R.lost.length)body+=`<div class="card" style="margin-top:14px"><b>Linked to requirements no longer in the specs</b><p class="sub">The specifications were read again and these requirement numbers changed. Open each submittal and pick the requirement again.</p><table><tbody>${R.lost.map(([rid,i])=>`<tr class="go" data-item="${esc(i.id)}"><td class="ref">${esc(ref(i,p))}</td><td>${esc(i.title)}</td><td class="sub">${esc(rid)}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<section class="sec"><div class="sh"><h2>Submittals register</h2>${CAN?'<button class="btn sm" data-sr="add" data-n="">Add a requirement</button>':''}<button class="btn sm" data-sr="csv">Export CSV</button><button class="btn sm" data-sr="list">Outstanding list</button><span class="note">Every submittal the specifications ask for (each section’s Submittals articles, plus “Submit …” paragraphs elsewhere), with what has been received against it. Log a submittal from a requirement, or link one in the submittal’s form.</span></div>${figs}${filters}${body}</section>`;
+}
+/* the tab bar on the Submittals page */
+function srTabs(){const t=S.subTab||'log';return `<div class="filters" style="margin-bottom:4px"><div class="seg"><button data-sr="tab" data-v="log" aria-pressed="${t==='log'}">Submittals received</button><button data-sr="tab" data-v="reqs" aria-pressed="${t==='reqs'}">Register of spec requirements</button></div></div>`}
+/* in the submittal form: which requirements it answers */
+function srBox(it){
+ const p=P(),R=srList(S.pid),by=new Map(R.list.map(r=>[r.id,r])),cur=it.reqs||[];
+ const spec=String(it.spec||'').replace(/\s+/g,'').slice(0,6),mine=spec.length>=4?R.list.filter(r=>r.n.replace(/\s+/g,'').startsWith(spec)):[];
+ const opt=r=>`<option value="${esc(r.id)}">${esc(r.n+' '+srRef(r)+' · '+(SR_KIND[r.kind]||'')+' · '+srLead(r).slice(0,90))}</option>`;
+ const rest=R.list.filter(r=>!cur.includes(r.id)&&!mine.includes(r));
+ return `<h4>Spec requirements this submittal answers</h4>${cur.length?`<ul class="srl">${cur.map(id=>{const r=by.get(id);return `<li>${r?`<b>${esc(r.n)}</b> ${esc(srRef(r))} · <span class="sub">${esc(SR_KIND[r.kind]||'')}</span> ${esc(srLead(r))}`:`<span class="warn">${esc(id)} (no longer in the specs)</span>`}${CAN?` <button class="btn sm" data-sr="unlink" data-r="${esc(id)}" aria-label="Remove">Remove</button>`:''}</li>`}).join('')}</ul>`:'<p class="sub">Not linked to a requirement yet. Pick the spec requirement(s) this submittal covers so the register shows it as received.</p>'}
+ ${CAN&&R.list.length?`<div class="fg"><label class="w">Add a requirement<select data-srlink><option value="">${mine.length?'Choose a requirement from '+esc(it.spec)+' or any section…':'Choose a requirement…'}</option>${mine.filter(r=>!cur.includes(r.id)).length?`<optgroup label="${esc(it.spec)}">${mine.filter(r=>!cur.includes(r.id)).map(opt).join('')}</optgroup>`:''}<optgroup label="All sections">${rest.map(opt).join('')}</optgroup></select></label></div>`:''}`;
+}
+/* one requirement: spec text, submittals, and the per-project record */
+function srOpen(rid){
+ const p=P(),R=srRows(S.pid),x=R.rows.find(y=>y.r.id===rid);if(!x){toast('That requirement is no longer in the specifications.');return}
+ const r=x.r,rec=x.rec,dis=CAN?'':' disabled',secT=r.st||srSecTitle(S.pid,r.n);
+ D={kind:'sreq',rid,data:{}};
+ const subs=x.subs.length?`<table><tbody>${x.subs.map(i=>`<tr class="go" data-item="${esc(i.id)}"><td class="ref">${esc(ref(i,p))}</td><td>${esc(i.title)}<div class="sub">Received ${esc(fd(i.issued))}${i.closed?' · returned '+esc(fd(i.closed)):''}</div></td><td>${esc(i.status)}${i.result?`<div class="sub">${esc(i.result)}</div>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Nothing logged against this requirement yet.</p>';
+ const body=`<div class="card"><div class="sub">${r.man?'Added by hand':esc(r.art)}${r.x?' · found outside the Submittals article':''}</div><p style="margin:6px 0">${r.mk?`<b>${esc(r.mk)}</b> `:''}${esc(r.tx)}</p>${r.sub.length?`<ul class="srl">${r.sub.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}${r.man?'':`<button class="btn sm" data-sr="spec" data-n="${esc(r.n)}" data-q="${esc(String(r.tx).split(/\s+/).slice(0,7).join(' '))}">Open in Specs</button>`}</div>
+ <h4>Status: ${srChip(x.st,x.late)}</h4>${subs}
+ ${CAN&&x.st!=='Not required'?`<p><button class="btn sm pri" data-sr="log" data-r="${esc(r.id)}">${x.st==='Resubmit'?'Log the resubmission':'Log a submittal for this'}</button> <label class="sub" style="display:inline-flex;gap:6px;align-items:center">or link one already logged <select data-srlinkx><option value="">Choose…</option>${itemsOf(S.pid).filter(i=>i.type==='SUB'&&!(i.reqs||[]).includes(r.id)).sort((a,b)=>a.num-b.num||a.rev-b.rev).map(i=>`<option value="${esc(i.id)}">${esc(ref(i,p)+' '+i.title)}</option>`).join('')}</select></label></p>`:''}
+ <div class="fg" style="margin-top:12px">
+ <label>Tracking<select id="sr_st"${dis}><option value=""${!rec.st?' selected':''}>Automatic from the submittals logged</option><option value="na"${rec.st==='na'?' selected':''}>Not required for this project</option><option value="done"${rec.st==='done'?' selected':''}>Received outside the log (complete)</option></select></label>
+ <label>Required by<input id="sr_due" type="date" value="${esc(rec.due||'')}"${dis}></label>
+ <label class="w">Reason (if not required)<textarea class="one" rows="1" id="sr_why"${dis} placeholder="e.g. Deleted by SI-004; not in this scope">${esc(rec.why||'')}</textarea></label>
+ <label class="w">Notes<textarea id="sr_note" rows="2"${dis}>${esc(rec.note||'')}</textarea></label>
+ ${r.man?`<label class="w">Requirement<textarea id="sr_tx" rows="2"${dis}>${esc(r.tx)}</textarea></label><label>Section<input id="sr_n" value="${esc(r.n)}"${dis}></label><label>Kind<select id="sr_kind"${dis}>${Object.entries(SR_KIND).map(([k,l])=>`<option value="${k}"${k===r.kind?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}</div>`;
+ openDlg(`<div class="dh"><h3>${esc(r.n)} ${esc(secT)}</h3><span class="sub">${esc(SR_KIND[r.kind]||'Submittal')} · ${esc(srRef(r))}</span></div><div class="db">${body}</div><div class="df">${r.man&&CAN?'<button class="btn sm warn" data-sr="del">Delete requirement</button>':''}<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-sr="save">Save</button>':''}</div>`);
+}
+async function srSave(rid,patch){
+ const key=SR_KEY(S.pid,rid),old=(S.subreqs||{})[key]||{pid:S.pid,rid},doc={...old,...patch,pid:S.pid,rid,by:ME||'',at:new Date().toISOString()};
+ await db.doc('subreqs/'+key).set(JSON.parse(JSON.stringify(doc)));S.subreqs=S.subreqs||{};S.subreqs[key]=doc;
+}
+function srAddNew(n){
+ const rid='man-'+Date.now().toString(36);
+ D={kind:'sreq',rid,isNew:1,data:{}};const dis=CAN?'':' disabled';
+ openDlg(`<div class="dh"><h3>Add a submittal requirement</h3><span class="sub">For something the specifications don’t list as a submittal (from the drawings, an addendum, an SI or the contract).</span></div><div class="db"><div class="fg">
+ <label>Section<input id="sr_n" value="${esc(n||'')}" placeholder="e.g. 08 71 00"${dis}></label><label>Kind<select id="sr_kind"${dis}>${Object.entries(SR_KIND).map(([k,l])=>`<option value="${k}"${k==='shop'?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+ <label class="w">Requirement<textarea id="sr_tx" rows="3"${dis} placeholder="What must be submitted"></textarea></label><label>Required by<input id="sr_due" type="date"${dis}></label><label class="w">Notes<textarea id="sr_note" rows="2"${dis}></textarea></label></div></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-sr="save">Add</button></div>`);
+}
+function srLog(rid){
+ const p=P(),R=srRows(S.pid),x=R.rows.find(y=>y.r.id===rid);if(!x)return;const r=x.r;
+ const prev=x.st==='Resubmit'?x.subs[x.subs.length-1]:null;
+ closeDlg();openItem(null,'SUB');
+ const secT=r.st||srSecTitle(S.pid,r.n);
+ Object.assign(D.data,{reqs:[rid],spec:r.n,title:prev?prev.title:(secT?secT+' – ':'')+(SR_KIND[r.kind]||'Submittal'),from:prev?prev.from:(p.contractor||''),disc:prev?prev.disc:(/^2[0-5]/.test(r.n)?'Mechanical':/^2[6-8]/.test(r.n)?'Electrical':/^0[3-5]/.test(r.n)?'Structural':/^3[1-3]/.test(r.n)?'Civil':'Architectural')});
+ if(prev){D.data.num=prev.num;D.data.rev=(+prev.rev||0)+1}
+ drawItem();
+}
+function srCsv(){
+ const p=P(),R=srRows(S.pid);
+ save(`${p.no||'Project'} submittals register.csv`,csv([['Section','Section title','Article','Paragraph','Kind','Requirement','Detail','Status','Submittals','First received','Last returned','Required by','Reason / note'],...R.rows.map(x=>[x.r.n,x.r.st||srSecTitle(S.pid,x.r.n),x.r.art,x.r.mk,SR_KIND[x.r.kind]||'',x.r.tx,x.r.sub.join(' | '),x.st,x.subs.map(i=>ref(i,p)+' ('+(i.result||i.status)+')').join('; '),x.first,x.back,x.rec.due||'',[x.rec.why,x.rec.note].filter(Boolean).join(' · ')])]));
+}
+function srPrint(){
+ const p=P(),R=srRows(S.pid),ds=R.rows.filter(x=>['Outstanding','Resubmit'].includes(x.st));
+ const extra=`<table><tr><th style="width:12%">Section</th><th style="width:10%">Article</th><th style="width:16%">Kind</th><th>Required submittal</th><th style="width:13%">Status</th><th style="width:11%">Required by</th></tr>${ds.map(x=>`<tr><td>${esc(x.r.n)}<br><small>${esc(x.r.st||srSecTitle(S.pid,x.r.n))}</small></td><td>${esc(srRef(x.r))}</td><td>${esc(SR_KIND[x.r.kind]||'')}</td><td>${esc(x.r.tx)}</td><td>${esc(x.st==='Resubmit'?'Resubmit required':x.st)}${x.subs.length?'<br><small>'+esc(x.subs.map(i=>ref(i,p)).join(', '))+'</small>':''}</td><td>${esc(x.rec.due?fd(x.rec.due):'')}</td></tr>`).join('')}</table>`;
+ save(`${p.no||'Project'} outstanding submittals.html`,formHTML(p,'Outstanding submittals','Submittals register',[['Outstanding',String(ds.filter(x=>x.st==='Outstanding').length)],['Resubmit required',String(ds.filter(x=>x.st==='Resubmit').length)],['As of',fd(today())]],[['Instructions','The following submittals required by the Contract Documents have not been received, or must be revised and resubmitted. Submit them in accordance with Section 01 33 00.']],['LM-ESP'],extra));
+}
+document.addEventListener('click',async e=>{
+ const lk=e.target.closest('[data-sri]');if(lk){e.preventDefault();e.stopPropagation();openItem(lk.dataset.sri);return}
+ const b=e.target.closest('[data-sr]');const row=!b&&e.target.closest('tr[data-srr]');
+ if(row&&!e.target.closest('select,input,textarea,a,label,button')){e.preventDefault();e.stopPropagation();srOpen(row.dataset.srr);return}
+ if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.sr;
+ if(x==='tab'){S.subTab=b.dataset.v;ls.set('ca.subtab',S.subTab);render();return}
+ if(x==='spec'){const n=b.dataset.n,q=b.dataset.q;if(dlg.open)closeDlg();S.spec.tab='sections';S.spec.sel=n;S.spec.q=q?'"'+q+'"':'';S.spec.hit=0;S.spec.jump=q?1:'top';if(location.hash==='#specs')render();else location.hash='#specs';scrollTo(0,0);return}
+ if(x==='unl'){S.subTab='log';S.f={t:'SUB',state:'all',q:''};render();toast('Open each submittal and pick the spec requirement it answers.');return}
+ if(x==='csv'){srCsv();return}
+ if(x==='list'){srPrint();return}
+ if(x==='add'){srAddNew(b.dataset.n);return}
+ if(x==='log'){srLog(b.dataset.r);return}
+ if(x==='unlink'&&D&&D.kind==='item'){readF();D.data.reqs=(D.data.reqs||[]).filter(r=>r!==b.dataset.r);drawItem();return}
+ if(x==='del'&&D&&D.kind==='sreq'){if(!await ask('Delete this requirement from the register?','Delete'))return;try{await srSave(D.rid,{del:1});closeDlg();render()}catch(err){toast('Could not save. Try again.')}return}
+ if(x==='save'&&D&&D.kind==='sreq'){
+  const v=id=>{const el=dlg.querySelector('#'+id);return el?el.value.trim():undefined},patch={st:v('sr_st')||'',due:v('sr_due')||'',why:v('sr_why')||'',note:v('sr_note')||''};
+  if(D.isNew||dlg.querySelector('#sr_tx')){const tx=v('sr_tx'),n=v('sr_n');if(!tx){toast('Describe what must be submitted.');return}Object.assign(patch,{man:1,tx,n:(n||'').replace(/^(\d{2})\s?(\d{2})\s?(\d{2})/,'$1 $2 $3'),kind:v('sr_kind')||'other'});const sd=loadSpecs(S.pid)||{},s=(sd.sections||[]).find(z=>z.n===patch.n);patch.st=D.isNew?'':patch.st;if(s)patch.stt=s.t}
+  if(patch.st==='na'&&!patch.why){toast('Say why it is not required.');dlg.querySelector('#sr_why')?.focus();return}
+  b.disabled=true;try{await srSave(D.rid,patch);closeDlg();render();toast('Saved.')}catch(err){console.error(err);toast(err?.code==='invalid_argument'?'You have view-only access, so it was not saved.':'Could not save. Try again.')}finally{b.disabled=false}
+  return}
+},true);
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.dataset&&t.dataset.srf){S.srf[t.dataset.srf]=t.value;render();return}
+ if(t.matches&&t.matches('[data-srlink]')&&t.value&&D&&D.kind==='item'){const v=t.value;readF();D.data.reqs=[...new Set([...(D.data.reqs||[]),v])];drawItem();return}
+ if(t.matches&&t.matches('[data-srlinkx]')&&t.value&&D&&D.kind==='sreq'){const id=t.value,it=S.items[id];if(!it)return;t.disabled=true;
+  try{const reqs=[...new Set([...(it.reqs||[]),D.rid])],log=[...(it.log||[]),{t:new Date().toISOString(),u:ME||'',m:'Linked to spec requirement '+D.rid}].slice(-60);await db.doc('items/'+id).update({reqs,log});S.items[id]={...it,reqs,log};srOpen(D.rid);render();toast('Linked.')}catch(err){toast('Could not save. Try again.');t.disabled=false}}
+},true);
+let srQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&'srq' in t.dataset){S.srf.q=t.value;clearTimeout(srQT);srQT=setTimeout(()=>{render();const q=document.querySelector('[data-srq]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
 /* ---------- project photo in the dashboard header ---------- */
 // Each project can carry one photo (projects/<id>.photo = {a:<asset id>,at,by}). The header shows it behind the
 // title block on every page; the all-projects dashboard shows the LM-ESP logo instead.
@@ -6005,7 +6240,7 @@ const GS_STOP=new Set('a an and are as at be by can could do does did for from h
 const GS_KINDS=[['all','Everything'],['dwg','Drawings'],['spec','Specifications'],['sched','Schedules'],['RFI','RFIs'],['SUB','Submittals'],['chg','Changes'],['pay','Payments'],['site','FSRs and site notes'],['def','Deficiencies'],['act','Action items'],['MIN','Meetings'],['proj','Project, team and schedule']];
 const GS_ITK={RFI:'RFI',SUB:'SUB',SI:'chg',PC:'chg',CD:'chg',CO:'chg',QT:'chg',FSR:'site',MIN:'MIN'};
 const GS_LBL={title:'Title',desc:'Description',resp:'Response',q:'Question',a:'Answer',ans:'Answer',spec:'Spec section',disc:'Discipline',from:'From',to:'To',notes:'Notes',note:'Note',comments:'Comments',cm:'Comment',reviews:'Consultant reviews',actions:'Action items',cref:'Contractor’s quote no.',result:'Review result',scope:'Scope',reason:'Reason',loc:'Location',location:'Location',trade:'Trade',weather:'Weather',attend:'Attendees',summary:'Summary',items:'Items',agenda:'Agenda',sug:'Suggested answer',dwg:'Drawings',refs:'References',sub:'Subject',subj:'Subject',memo:'Memo'};
-const GS_SKIP=/^(pid|id|uid|asg|by|pdf|pdfs|a|at|ts|ver|files|att|atts|marks|img|imgs|photo|photos|ph|type|num|rev|status|ball|distl|distx|cert|nnp|src|linked|quotes|inCO|co|for|log|updated|created|issued|due|dissued|rday|closed|closedAt|closedBy|sent|back|d|pct|cpct|cco|cmos|mos|adj|amount|days|sum|hist|done|seed|s|x|y|r|w|h|k|dn|fn|i)$/;
+const GS_SKIP=/^(pid|id|uid|asg|by|pdf|pdfs|a|at|ts|ver|files|att|atts|marks|img|imgs|photo|photos|ph|type|num|rev|status|ball|distl|distx|cert|nnp|src|linked|quotes|inCO|co|for|log|updated|created|issued|due|dissued|rday|closed|closedAt|closedBy|sent|back|d|pct|cpct|cco|cmos|mos|adj|amount|days|sum|hist|done|seed|s|x|y|r|w|h|k|dn|fn|i|reqs)$/;
 S.gs={q:'',scope:ls.get('ca.gscope')==='all'?'all':'project',type:'all',n:40,ans:null,last:[]};
 const gsWordsOf=q=>{const all=[...new Set(q.split(/\s+/).map(w=>w.replace(/^[^\w"]+|[^\w"]+$/g,'')).filter(Boolean))],k=all.filter(w=>!GS_STOP.has(w.toLowerCase()));return (k.length?k:all).sort((a,b)=>b.length-a.length)};
 const gsIsQuestion=q=>/\?\s*$/.test(q)||/^(what|where|which|who|when|why|how|is|are|does|do|did|can|should|shall|has|have|was|were|list|show|tell|find)\b/i.test(q.trim());
