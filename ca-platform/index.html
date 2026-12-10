@@ -137,10 +137,11 @@ main:has(.schsec){max-width:none}
   <div class="top">
     <div class="brand" aria-label="iterate-construct"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".95"><path d="M12.4 70.4 41.6 25.6M12.9 66.6l21.2 26.8M11.1 68.7l53.8-13.4M37.7 28.4l42.6-6.8M31.3 94.2l32.4-40.4M31.5 92.6l28-11.2M61 58l18-38M59.8 55.2l40.4 15.6M76 21.2l38 15.6M72.2 99.4l-41.4-7.8M70.5 101.6l-9-48.2M97.2 72l15.6-38M99.7 68.3l-31.4 32.4M96.7 70.5l24.6-9M109.7 34.6l42.6 26.8M126.7 91.8l24.6-33.6M129.8 91.2 96.2 68.8M141.7 16.9l-31.4 20.2M138.1 16.6l35.8 26.8M150.6 62.5l-11.2-47M147.8 58.7l40.4 24.6M170.8 42.8l22.4-15.6M55.6 82.7l44.8-13.4M120.5 63.6l-9-29.2M119.5 60.3l9 31.4"/></g><g fill="currentColor"><circle cx="14" cy="68" r="7"/><circle cx="40" cy="28" r="5"/><circle cx="33" cy="92" r="9"/><circle cx="62" cy="56" r="4"/><circle cx="78" cy="22" r="6"/><circle cx="70" cy="99" r="5"/><circle cx="98" cy="70" r="8"/><circle cx="112" cy="36" r="4"/><circle cx="128" cy="90" r="6"/><circle cx="140" cy="18" r="5"/><circle cx="150" cy="60" r="9"/><circle cx="172" cy="42" r="5"/><circle cx="186" cy="82" r="6"/><circle cx="192" cy="28" r="4"/><circle cx="58" cy="82" r="3"/><circle cx="120" cy="62" r="3"/></g></svg><span class="wm">iterate<span class="wa">-construct</span></span></div>
     <div class="pselw"><span class="pselt" id="pselt" aria-hidden="true">Loading projects…</span><select id="psel" aria-label="Project"><option>Loading projects…</option></select></div>
+    <label class="gsw" title="Search this project or all of iterate-construct (/ or Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="gsq" type="search" data-gs="q" placeholder="Search drawings, specs, RFIs…" aria-label="Search everything" autocomplete="off"><kbd>/</kbd></label>
     <button class="btn sm" id="newp" hidden>New project</button>
   </div>
 </header>
-<nav class="tabs side" aria-label="Sections"><div class="in" id="tabs"><div class="ng"><span class="nh">Overview</span><a href="#dashboard"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg><span class="nl">Dashboard</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Contract records</span><a href="#submittals" data-docs><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h7"/></svg><span class="nl">Submittals</span><span class="nc" data-nc="subs"></span></a><a href="#rfis"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/></svg><span class="nl">RFIs</span><span class="nc" data-nc="rfis"></span></a><a href="#changes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/></svg><span class="nl">Changes</span><span class="nc" data-nc=""></span></a><a href="#payments"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span class="nl">Payments</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Site</span><a href="#drawings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span class="nl">Drawings</span><span class="nc" data-nc=""></span></a><a href="#fsrs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M9 4.5h6v2H9zM8.5 13l2.3 2.3 4.7-4.8"/></svg><span class="nl">FSRs</span><span class="nc" data-nc="fsrs"></span></a><a href="#minutes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="2.8"/><circle cx="15.5" cy="8.5" r="2.8"/><path d="M3.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5M10.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5"/></svg><span class="nl">Meetings</span><span class="nc" data-nc=""></span></a><a href="#deficiencies"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="nl">Deficiencies</span><span class="nc" data-nc="defs"></span></a><a href="#actions"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg><span class="nl">Action items</span><span class="nc" data-nc="acts"></span></a><a href="#specs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.5-5-2-8.5-1.5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5zM12 6.5v13"/></svg><span class="nl">Specs</span><span class="nc" data-nc=""></span></a><a href="#schedule"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7M4 10h11M4 14.5h6M4 19h13"/><rect x="11" y="4" width="8" height="3" rx="1.2"/><rect x="15" y="8.5" width="6" height="3" rx="1.2"/><rect x="10" y="13" width="5" height="3" rx="1.2"/></svg><span class="nl">Schedule</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Wrap-up</span><a href="#closeout"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h11l-2.5 4 2.5 4h-11"/></svg><span class="nl">Closeout</span><span class="nc" data-nc=""></span></a><a href="#om"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5"/><path d="m9 14 2 2 4-4.5"/></svg><span class="nl">O&amp;M review</span><span class="nc" data-nc="om"></span></a><a href="#project"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.4-3.4 2.6-5.5 5.5-5.5s5.1 2.1 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.4 5 4.3"/></svg><span class="nl">Project &amp; team</span><span class="nc" data-nc=""></span></a></div></div></nav>
+<nav class="tabs side" aria-label="Sections"><div class="in" id="tabs"><div class="ng"><span class="nh">Overview</span><a href="#dashboard"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg><span class="nl">Dashboard</span><span class="nc" data-nc=""></span></a><a href="#search"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><span class="nl">Search</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Contract records</span><a href="#submittals" data-docs><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h7"/></svg><span class="nl">Submittals</span><span class="nc" data-nc="subs"></span></a><a href="#rfis"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/></svg><span class="nl">RFIs</span><span class="nc" data-nc="rfis"></span></a><a href="#changes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/></svg><span class="nl">Changes</span><span class="nc" data-nc=""></span></a><a href="#payments"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg><span class="nl">Payments</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Site</span><a href="#drawings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span class="nl">Drawings</span><span class="nc" data-nc=""></span></a><a href="#fsrs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M9 4.5h6v2H9zM8.5 13l2.3 2.3 4.7-4.8"/></svg><span class="nl">FSRs</span><span class="nc" data-nc="fsrs"></span></a><a href="#minutes"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="2.8"/><circle cx="15.5" cy="8.5" r="2.8"/><path d="M3.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5M10.5 18.5c.6-2.9 2.6-4.5 5-4.5s4.4 1.6 5 4.5"/></svg><span class="nl">Meetings</span><span class="nc" data-nc=""></span></a><a href="#deficiencies"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="nl">Deficiencies</span><span class="nc" data-nc="defs"></span></a><a href="#actions"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg><span class="nl">Action items</span><span class="nc" data-nc="acts"></span></a><a href="#specs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.5-5-2-8.5-1.5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5zM12 6.5v13"/></svg><span class="nl">Specs</span><span class="nc" data-nc=""></span></a><a href="#schedule"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7M4 10h11M4 14.5h6M4 19h13"/><rect x="11" y="4" width="8" height="3" rx="1.2"/><rect x="15" y="8.5" width="6" height="3" rx="1.2"/><rect x="10" y="13" width="5" height="3" rx="1.2"/></svg><span class="nl">Schedule</span><span class="nc" data-nc=""></span></a></div><div class="ng"><span class="nh">Wrap-up</span><a href="#closeout"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4M5.5 4.5h11l-2.5 4 2.5 4h-11"/></svg><span class="nl">Closeout</span><span class="nc" data-nc=""></span></a><a href="#om"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5"/><path d="m9 14 2 2 4-4.5"/></svg><span class="nl">O&amp;M review</span><span class="nc" data-nc="om"></span></a><a href="#project"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5c.4-3.4 2.6-5.5 5.5-5.5s5.1 2.1 5.5 5.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.4 5 4.3"/></svg><span class="nl">Project &amp; team</span><span class="nc" data-nc=""></span></a></div></div></nav>
 <section class="hero">
   <div class="tb">
     <div><h1 id="ptitle">Contract administration</h1><div class="meta" id="pmeta">Connecting to the shared register…</div></div>
@@ -1704,8 +1705,15 @@ function focusItem(id){ const n=ITEMS.find(x=>x.id===id); if(!n) return false;
   else if(n.s>=0){ focusId=n.id; showSheet(n.s,()=>{ if(n.room) openRoom(n.room,{tab:'items',focus:n.id}); else openSubj({t:'sheet',id:n.s},{tab:'items',focus:n.id}); drawMarks(); centerOn(n.x,n.y,Math.max(S.k,0.6),true); }); }
   else if(n.room) openRoom(n.room,{tab:'items',focus:n.id,go:true});
   return true; }
-if(CTX.focus){ let tries=0; const t=setInterval(()=>{ if(ITEMS.length&&SHEETS.length&&(focusItem(CTX.focus)||++tries>40)) clearInterval(t); },250); IV.push(t); }
-return { destroy(){ try{ flushVisit(); }catch(e){} OFFS.forEach(f=>f()); IV.forEach(clearInterval); UNSUB.forEach(u=>{ try{ u(); }catch(e){} }); try{ camStop(); }catch(e){} }, focus:focusItem };
+/* a place to show, from the platform search: {s:sheet index, id:detail number} · {room:key} · {door:id}; a string is a pin id */
+function focusAt(t){ if(!t||typeof t!=='object') return focusItem(t); if(!SHEETS.length) return false;
+  if(t.door&&DOORBY.has(t.door)){ openDoor(t.door,{tab:'info',go:true,draft:null}); return true; }
+  if(t.room&&ROOMS[t.room]&&(ROOMLOC.get(t.room)||[]).length){ openRoom(t.room,{tab:'fin',go:true,draft:null}); return true; }
+  const i=t.s>=0&&t.s<SHEETS.length?t.s:-1; if(i<0) return true;
+  if(SUBJ&&innerWidth<=900) closePanel(); pushHist();
+  showSheet(i,()=>{ fit(false); if(t.id) requestAnimationFrame(()=>goDetail(i,t.id)); }); buildSheets(); return true; }
+if(CTX.focus){ let tries=0; const obj=typeof CTX.focus==='object'; const t=setInterval(()=>{ if((obj||ITEMS.length)&&SHEETS.length&&(focusAt(CTX.focus)||++tries>40)) clearInterval(t); else if(++tries>60) clearInterval(t); },250); IV.push(t); }
+return { destroy(){ try{ flushVisit(); }catch(e){} OFFS.forEach(f=>f()); IV.forEach(clearInterval); UNSUB.forEach(u=>{ try{ u(); }catch(e){} }); try{ camStop(); }catch(e){} }, focus:focusAt };
 }
 
 </script>
@@ -2710,7 +2718,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 let omQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.om==='q'){S.omf.q=t.value;clearTimeout(omQT);omQT=setTimeout(()=>{render();const q=document.querySelector('[data-om=q]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
 
 /* ---------- routing ---------- */
-const VIEWS=['dashboard','drawings','fsrs','specs','changes','payments','deficiencies','actions','closeout','om','project','schedule',...Object.keys(DOCV)];
+const VIEWS=['dashboard','search','drawings','fsrs','specs','changes','payments','deficiencies','actions','closeout','om','project','schedule',...Object.keys(DOCV)];
 const view=()=>{const h=location.hash.slice(1);return h==='log'?'rfis':h==='field-reviews'?'fsrs':/^changes\//.test(h)?'changes':VIEWS.includes(h)?h:'dashboard'};
 function render(){
  {const mv={instructions:'si','proposed-changes':'pcn',directives:'cd','change-orders':'co'}[location.hash.slice(1)];if(mv){location.replace('#changes/'+mv);return}}
@@ -2723,7 +2731,7 @@ function render(){
  if(P())loadFRD(S.pid);
  if(v==='drawings'){if(mountFR())return;m.innerHTML=vDrawingsOff();return}else unmountFR();
  setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}if(S.openAds&&!dlg.open){S.openAds=0;if(view()==='project')openAddSets()}},0);
- m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,om:vOm,project:vProject,schedule:vSched})[v]();
+ m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({search:vSearch,dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,om:vOm,project:vProject,schedule:vSched})[v]();
 }
 function projSelect(){
  const s=$('#psel'),ids=Object.keys(S.projects).sort((a,b)=>String(S.projects[a].no||S.projects[a].name).localeCompare(String(S.projects[b].no||S.projects[b].name)));
@@ -2897,7 +2905,7 @@ function loadFRD(pid){
   j=mergeRevs(j,pid);
   const rf={};(j.sheets||[]).forEach(sh=>{if(sh.floor)(sh.rooms||[]).forEach(([k])=>{if(!rf[k])rf[k]=sh.floor+(sh.part?' – Part '+sh.part:'')})});
   S.frd[pid]={ver,rooms:j.rooms||{},order:j.order||[],doors:j.doors||[],groups:j.groups||{},legend:j.legend||{},project:j.project||{},seeds:j.seeds||[],roomFloor:rf,
-   sheets:(j.sheets||[]).map(sh=>({num:sh.num,img:sh.img,w:sh.w,h:sh.h,title:sh.title,floor:sh.floor,part:sh.part,ser:sh.ser,disc:sh.disc||dwgDisc(sh.num),nlk:(sh.cx||[]).filter(c=>c[4]!=='t').length,rev:sh.rev||'',revs:(sh.revs||[]).map(v=>({rev:v.rev,by:v.by||'',date:v.date||''}))}))};
+   sheets:(j.sheets||[]).map(sh=>({num:sh.num,img:sh.img,w:sh.w,h:sh.h,title:sh.title,floor:sh.floor,part:sh.part,ser:sh.ser,disc:sh.disc||dwgDisc(sh.num),nlk:(sh.cx||[]).filter(c=>c[4]!=='t').length,tags:(sh.cx||[]).filter(c=>c[4]==='t'&&(c[5]||c[7])).map(c=>[String(c[5]||''),String(c[7]||'')]),rms:[...new Set((sh.rooms||[]).map(r=>r[0]))],rev:sh.rev||'',revs:(sh.revs||[]).map(v=>({rev:v.rev,by:v.by||'',date:v.date||''}))}))};
   queue();
  }).catch(()=>{S.frd[pid]={err:1,ver};queue()});
  if(!S.specd)S.specd={};
@@ -6644,6 +6652,256 @@ document.addEventListener('click',async e=>{
   try{await db.doc('projects/'+pid).update({photo:null});p.photo=null;render();toast('Project photo removed.')}
   catch(e){toast(e?.code==='invalid_argument'?'You have view-only access, so it was not changed.':'Could not remove the photo. Try again.')}}
 });
+/* ---------- platform-wide search ---------- */
+// One search over everything in this project, or across every project: drawings (sheet numbers and titles, detail
+// titles, rooms), specification text, the room finish, door and hardware schedules, every register record (RFIs,
+// submittals, SIs, PCNs, CDs, COs, quotes, FSRs, minutes), payments, deficiencies and notes on the drawings, action
+// items, the project schedule and the team. Each result opens the exact spot: the spec section at the match, the
+// detail on the sheet, the room or door on the drawings, the record's form. "Answer with Claude" writes a short
+// answer from the top results, with numbered links back to them.
+const GS_STOP=new Set('a an and are as at be by can could do does did for from has have had how i if in into is it its of on or our please show tell that the their them there these this those to us was we were what whats when where which who whom why will with would you your find me any about give list need needs should shall used use get see look want'.split(' '));
+const GS_KINDS=[['all','Everything'],['dwg','Drawings'],['spec','Specifications'],['sched','Schedules'],['RFI','RFIs'],['SUB','Submittals'],['chg','Changes'],['pay','Payments'],['site','FSRs and site notes'],['def','Deficiencies'],['act','Action items'],['MIN','Meetings'],['proj','Project, team and schedule']];
+const GS_ITK={RFI:'RFI',SUB:'SUB',SI:'chg',PC:'chg',CD:'chg',CO:'chg',QT:'chg',FSR:'site',MIN:'MIN'};
+const GS_LBL={title:'Title',desc:'Description',resp:'Response',q:'Question',a:'Answer',ans:'Answer',spec:'Spec section',disc:'Discipline',from:'From',to:'To',notes:'Notes',note:'Note',comments:'Comments',cm:'Comment',reviews:'Consultant reviews',actions:'Action items',cref:'Contractor’s quote no.',result:'Review result',scope:'Scope',reason:'Reason',loc:'Location',location:'Location',trade:'Trade',weather:'Weather',attend:'Attendees',summary:'Summary',items:'Items',agenda:'Agenda',sug:'Suggested answer',dwg:'Drawings',refs:'References',sub:'Subject',subj:'Subject',memo:'Memo'};
+const GS_SKIP=/^(pid|id|uid|asg|by|pdf|pdfs|a|at|ts|ver|files|att|atts|marks|img|imgs|photo|photos|ph|type|num|rev|status|ball|distl|distx|cert|nnp|src|linked|quotes|inCO|co|for|log|updated|created|issued|due|dissued|rday|closed|closedAt|closedBy|sent|back|d|pct|cpct|cco|cmos|mos|adj|amount|days|sum|hist|done|seed|s|x|y|r|w|h|k|dn|fn|i|reqs)$/;
+S.gs={q:'',scope:ls.get('ca.gscope')==='all'?'all':'project',type:'all',n:40,ans:null,last:[]};
+const gsWordsOf=q=>{const all=[...new Set(q.split(/\s+/).map(w=>w.replace(/^[^\w"]+|[^\w"]+$/g,'')).filter(Boolean))],k=all.filter(w=>!GS_STOP.has(w.toLowerCase()));return (k.length?k:all).sort((a,b)=>b.length-a.length)};
+const gsIsQuestion=q=>/\?\s*$/.test(q)||/^(what|where|which|who|when|why|how|is|are|does|do|did|can|should|shall|has|have|was|were|list|show|tell|find)\b/i.test(q.trim());
+function gsQuery(raw){
+ let q=String(raw||'').trim().replace(/\?+$/,'').trim();if(q.length<2)return null;
+ const quoted=/^".+"$/.test(q);q=q.replace(/^"|"$/g,'').trim();if(!q)return null;
+ const words=quoted?[q]:gsWordsOf(q);
+ return {q,quoted,words,phrase:new RegExp(specRx(q),'gi'),wre:words.map(w=>new RegExp(specRx(w),'i')),any:new RegExp(words.map(specRx).join('|'),'gi')};
+}
+const gsStr=v=>{const s=String(v??'').trim();if(!s||/^[A-Za-z0-9_-]{18,}$/.test(s)||/^(data:|https?:|\/_blob\/)/.test(s))return '';return /<[a-z][\s\S]*>/i.test(s)?rtText(s):s};
+// every readable value in a record, as [label, text]
+function gsFlat(o,lbl,out,depth){
+ if(o==null||depth>4)return out;
+ if(typeof o==='string'){const t=gsStr(o);if(t)out.push([lbl,t]);return out}
+ if(Array.isArray(o)){o.forEach(v=>gsFlat(v,lbl,out,depth+1));return out}
+ if(typeof o==='object'){Object.keys(o).forEach(k=>{if(GS_SKIP.test(k)||k.startsWith('_'))return;gsFlat(o[k],depth?lbl:(GS_LBL[k]||k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())),out,depth+1)})}
+ return out;
+}
+const gsMerge=F=>{const m=new Map();F.forEach(([l,t,go])=>{const k=l+'\u0000'+(go?JSON.stringify(go):'');if(m.has(k))m.get(k)[1]+='\n'+t;else m.set(k,[l,t,go])});return [...m.values()]};
+const gsProjName=p=>(p.no?p.no+' · ':'')+(p.name||'Untitled');
+// every searchable thing in one project except the specification sections (those are searched in place)
+function gsDocs(pid){
+ const p=pj(pid),out=[],add=d=>{d.pid=pid;out.push(d)};
+ itemsOf(pid).forEach(i=>{
+  const r=ref(i,p),c=code(p,i.type),n=+i.num||0,F=gsMerge(gsFlat({...i,title:undefined},'',[],0));
+  const keys=[r,`${c} ${n}`,`${c}${n}`,`${c}-${n}`,`${c} ${String(n).padStart(3,'0')}`,tname(p,i.type)].join(' · ');
+  if(i.type==='FSR')(()=>{try{return fsrObs(pid,{id:i.id,...i})}catch(e){return []}})().forEach(o=>F.push([KIND[o.p.kind]||'Item',[o.p.text,o.p.act].filter(Boolean).join(' — ')]));
+  add({k:GS_ITK[i.type]||'chg',kl:tname(p,i.type).split(' (')[0],ref:r,title:i.title||'',sub:[i.status,i.issued?fd(i.issued):''].filter(Boolean).join(' · '),date:i.issued||'',F,keys,go:{v:'item',id:i.id}});
+ });
+ const sov={};(p.sov||[]).forEach(l=>{if(l&&l.id)sov[l.id]=l.d||''});
+ claimsOf(pid).forEach(c=>{
+  const F=[];Object.entries(c.cm||{}).forEach(([k,t])=>{const s=gsStr(t);if(s)F.push(['Comment on '+(sov[k]||'a line'),s])});
+  [['Notes',c.notes],['Review comments',c.gcm],['Invoice no.',c.invno]].forEach(([l,t])=>{const s=gsStr(t);if(s)F.push([l,s])});
+  (c.adj||[]).forEach(a=>{const s=gsStr(a&&(a.d||a.desc||a.reason));if(s)F.push(['Amount withheld',s])});
+  if(c.nnp)gsFlat(c.nnp,'Notice of non-payment',F,1);
+  add({k:'pay',kl:'Progress claim',ref:'Claim '+c.num,title:'Progress claim '+c.num+(c.period?' · period to '+fd(c.period):''),sub:[c.status,c.received?'received '+fd(c.received):''].filter(Boolean).join(' · '),date:c.received||'',F,keys:'claim '+c.num+' · progress claim · payment certificate · invoice',go:{v:'claim',id:c.id}});
+ });
+ defsOf(pid).forEach(d=>add({k:'def',kl:'Deficiency',ref:'Deficiency '+(d.num||''),title:d.desc||'',sub:[d.status,d.loc,d.trade].filter(Boolean).join(' · '),date:d.raised||'',F:[['Location',gsStr(d.loc)],['Trade',gsStr(d.trade)],['From',gsStr(d.src)]].filter(x=>x[1]),keys:'deficiency '+(d.num||''),go:{v:'def',id:d.id}}));
+ pinsOf(pid).forEach(x=>{
+  const kk=x.kind==='act'?'act':['note','cond'].includes(x.kind)?'site':'def',where=pinWhere(pid,x),f=x.rday?fsrOfDay(pid,x.rday):null;
+  add({k:kk,kl:(KIND[x.kind]||'Note')+' on the drawings',ref:x.dn?'No. '+x.dn:(KIND[x.kind]||'Note'),title:x.text||'',sub:[x.status==='closed'?'Closed':x.dst||'Open',where,f?'FSR No. '+String(f.num).padStart(2,'0'):''].filter(Boolean).join(' · '),date:x.rday||'',
+   F:[['Action',gsStr(x.act)],['Where',where],['Trade',gsStr(x.resp)]].filter(x=>x[1]),keys:KIND[x.kind]||'',go:{v:'pin',id:x.id}});
+ });
+ Object.entries(S.acts).filter(([,a])=>a.pid===pid).forEach(([id,a])=>add({k:'act',kl:'Action item',ref:'Action '+(a.num||''),title:a.t||'',sub:[a.status||'Open',a.who,a.due?'due '+fd(a.due):''].filter(Boolean).join(' · '),date:a.raised||'',F:[['Who',gsStr(a.who)],['Source',gsStr(a.src)],['Note',gsStr(a.note)]].filter(x=>x[1]),keys:'action item',go:{v:'act',q:a.t||''}}));
+ // project and team
+ const tm=(p.team||[]).map(t=>[t.name,t.co||t.company,t.role,t.disc,t.email,t.phone].filter(Boolean).join(' · ')).filter(Boolean);
+ add({k:'proj',kl:'Project',ref:p.no||'Project',title:p.name||'Untitled',sub:[p.address,p.form].filter(Boolean).join(' · '),F:[['Owner',gsStr(p.owner)],['Contractor',gsStr(p.contractor)],['Address',gsStr(p.address)],['Contract',gsStr(p.form)],...tm.map(t=>['Team',t])].filter(x=>x[1]),keys:'project team contacts',go:{v:'proj'}});
+ schActs(pid).forEach(a=>add({k:'proj',kl:'Schedule activity',ref:a.code||a.wbs||'Activity',title:a.name||'',sub:[a.start?fd(a.start):'',a.finish?'to '+fd(a.finish):'',a.pct!=null?(+a.pct||0)+'% complete':''].filter(Boolean).join(' '),date:a.start||'',F:[['Notes',gsStr(a.note||a.notes)]].filter(x=>x[1]),keys:'schedule'+(a.ms?' milestone':''),go:{v:'sched',q:a.name||''}}));
+ // drawings and schedules
+ const f=S.frd[pid]||{};
+ (f.sheets||[]).forEach((sh,si)=>{
+  const F=[];(sh.tags||[]).forEach(([id,t])=>F.push(['Detail '+id,t||'Detail '+id,{v:'dwg',to:{s:si,id}}]));
+  (sh.rms||[]).forEach(k=>F.push(['Room',k+((f.rooms||{})[k]?' '+f.rooms[k].n:''),{v:'dwg',to:{room:k}}]));
+  add({k:'dwg',kl:(sh.disc||'Drawing')+' drawing',ref:sh.num,title:sh.title||'',sub:[sh.ser,sh.floor,sh.rev].filter(Boolean).join(' · '),F,keys:['sheet drawing',sh.num,String(sh.num||'').replace(/[.\s-]/g,''),sh.disc].join(' '),go:{v:'dwg',to:{s:si}}});
+ });
+ const R=f.rooms||{};
+ (f.order||Object.keys(R)).forEach(k=>{const r=R[k];if(!r)return;const c=r.c||[],F=[];
+  [['Floor',0],['Base',2],['North wall',4],['East wall',6],['South wall',8],['West wall',10]].forEach(([l,j])=>{const v=[c[j],c[j+1]].filter(x=>x&&x!=='-').join(' / ');if(!v)return;
+   const defs=[...new Set(v.split(/[\s,\/]+/).map(t=>schFinAbbr(f,t)).filter(Boolean).map(x=>x.k+' = '+x.d))];F.push([l,v+(defs.length?' ('+defs.join('; ')+')':'')])});
+  if(c[12]&&c[12]!=='-'){const rm=String(c[12]).split(/\s*,\s*/).map(t=>{const x=schFinRem(f,t);return x?t+': '+x.d+(x.note?' ('+x.note+')':''):t});F.push(['Remarks',rm.join('; ')])}
+  if(r.h)F.push(['Note',r.h]);
+  add({k:'sched',kl:'Room finish schedule',ref:'Room '+k,title:r.n||'',sub:schFloorOf(f,k),F,keys:'room finish schedule '+k,go:{v:'sch',tab:'finishes',q:k},alt:{v:'dwg',to:{room:k},l:'Show on the drawings'}});
+ });
+ (f.doors||[]).filter(d=>d.sched).forEach(d=>{const c=d.sched,F=[],dc=v=>{const s=String(v||'').trim();if(!s||s==='-')return '';const x=schDoorCode(f,s);return x?s+' ('+x.d+')':s};
+  [['Size',[c[0],c[1]].filter(x=>x&&x!=='-').join(' × ')],['Door type',dc(c[3])],['Door finish',dc(c[4])],['Frame',dc(c[7])],['Frame finish',dc(c[8])],['Fire rating',c[11]&&c[11]!=='-'?c[11]:'']].forEach(([l,v])=>{if(v)F.push([l,v])});
+  if(d.rm)F.push(['Remarks',String(d.rm).split(/\s*,\s*/).map(t=>{const x=schDoorCode(f,t,true);return x?t+': '+x.d:t}).join('; ')]);
+  const gs=[...new Set([d.shw,...(d.hs||[]),...(d.g||[])].filter(Boolean))];
+  gs.forEach(g=>{const G=(f.groups||{})[g];F.push(['Hardware group '+g,G?(G.i||[]).map(x=>[x[0],x[1],x[2],x[3]].filter(Boolean).join(' ')).join('; '):'not in the hardware sets'])});
+  add({k:'sched',kl:'Door schedule',ref:'Door '+d.id,title:d.room||'',sub:[schFloorOf(f,d.id),d.ado?'auto operator':''].filter(Boolean).join(' · '),F,keys:'door schedule '+d.id+' hardware',go:{v:'sch',tab:'doors',q:d.id},alt:{v:'dwg',to:{door:d.id},l:'Show on the drawings'}});
+ });
+ Object.entries(f.groups||{}).forEach(([k,g])=>add({k:'sched',kl:'Hardware group',ref:'Group '+k,title:g.p||'Hardware group '+k,sub:(g.d||[]).length+' doors',F:[['Hardware',(g.i||[]).map(x=>[x[0],x[1],x[2],x[3],x[4],x[5]].filter(Boolean).join(' ')).join('\n')],['Notes',(g.n||[]).join('\n')],['Doors',(g.d||[]).join(', ')]].filter(x=>x[1]),keys:'hardware group '+k+' hardware set',go:{v:'sch',tab:'hardware',q:k}}));
+ return out;
+}
+// how well a document matches: exact phrase, every word, or most of the words
+function gsMatch(d,Q){
+ const vis=d.F.map(x=>x[1]).join('\n'),hd=d.ref+'\n'+d.title,all=hd+'\n'+vis+'\n'+(d.keys||'')+'\n'+(d.sub||'');
+ Q.phrase.lastIndex=0;let mode='',re=null,cnt=0,ttl=false;
+ const count=(r,s)=>{r.lastIndex=0;let n=0;while(r.exec(s)&&n<200)n++;return n};
+ if((cnt=count(Q.phrase,all))){mode='phrase';re=Q.phrase;ttl=count(Q.phrase,hd)>0}
+ else if(!Q.quoted&&Q.words.length>1){const hit=Q.wre.filter(r=>r.test(all)).length;
+  if(hit===Q.words.length)mode='all';else if(Q.words.length>=3&&hit>=Math.ceil(Q.words.length*0.6))mode='most';
+  if(mode){re=Q.any;cnt=count(Q.any,all);ttl=Q.wre.some(r=>r.test(hd));d._frac=hit/Q.words.length}}
+ if(!mode)return null;
+ const exact=String(d.ref||'').toLowerCase()===Q.q.toLowerCase()||(d.keys||'').toLowerCase().split(/\s*·\s*/).includes(Q.q.toLowerCase());
+ const score=(mode==='phrase'?100:mode==='all'?60:30*(d._frac||0))+(ttl?40:0)+(exact?300:0)+Math.min(cnt,12)*2;
+ return {d,mode,re,cnt,score};
+}
+// a short passage around the first match, with every match in it marked
+function gsSnip(t,re,len){
+ re.lastIndex=0;const m=re.exec(t);if(!m)return null;
+ const L=len||160;let s=Math.max(0,m.index-Math.round(L*0.35)),e=Math.min(t.length,m.index+m[0].length+Math.round(L*0.65));
+ if(s>0){const w=t.indexOf(' ',s);if(w>=0&&w<m.index)s=w+1}if(e<t.length){const w=t.lastIndexOf(' ',e);if(w>m.index+m[0].length)e=w}
+ const part=t.slice(s,e).replace(/[\x01\n\t]+/g,' · ');re.lastIndex=0;let o='',i=0,x;
+ while((x=re.exec(part))){if(!x[0].length){re.lastIndex++;continue}o+=esc(part.slice(i,x.index))+'<mark>'+esc(x[0])+'</mark>';i=x.index+x[0].length}
+ return (s>0?'…':'')+o+esc(part.slice(i))+(e<t.length?'…':'');
+}
+const gsHl=(t,re)=>{re.lastIndex=0;let o='',i=0,x;const s=String(t||'');while((x=re.exec(s))){if(!x[0].length){re.lastIndex++;continue}o+=esc(s.slice(i,x.index))+'<mark>'+esc(x[0])+'</mark>';i=x.index+x[0].length}return o+esc(s.slice(i))};
+// specification sections: the same search the spec viewer runs, so a snippet opens at the same highlighted match
+function gsSpecs(pid,Q){
+ const sd=loadSpecs(pid);if(!sd)return {res:[]};if(sd.loading)return {res:[],loading:1};
+ const secs=sd.sections||[];if(!secs.length)return {res:[]};
+ const out=[],mk=(r,Qv,eq,mode)=>{const seen=new Set(),sn=(r.c?specSnips(r.s,Qv,8):[]).map(x=>({...x,html:x.html.replace(/[\x01\t]+/g,' · ')})).filter(x=>!seen.has(x.html)&&seen.add(x.html)).slice(0,3);
+  out.push({d:{k:'spec',kl:/^AP\d/.test(r.n)?'Project manual detail':'Specification section',ref:r.n,title:r.s.t||'',sub:r.s.file||'',pid,go:{v:'spec',n:r.n,q:eq,h:0}},spec:r.s,mode,cnt:r.c,
+   score:(mode==='phrase'?100:mode==='all'?60:28)+(r.ttl||r.num?45:0)+Math.min(r.c,12)*2,snips:sn.map(s=>({l:'',html:s.html,go:{v:'spec',n:r.n,q:eq,h:s.h}})),Qv})};
+ let Qv=specQuery(secs,Q.q);
+ if(Qv&&Qv.res.length&&(Qv.mode==='phrase'||Q.quoted)){Qv.res.forEach(r=>mk(r,Qv,Q.q,Qv.mode==='phrase'?'phrase':'all'));return {res:out}}
+ const wq=Q.words.join(' ');if(!Q.quoted&&wq!==Q.q){const Q2=specQuery(secs,wq);if(Q2&&Q2.res.length){Q2.res.forEach(r=>mk(r,Q2,wq,Q2.mode==='phrase'?'phrase':'all'));return {res:out}}}
+ else if(Qv&&Qv.res.length){Qv.res.forEach(r=>mk(r,Qv,Q.q,'all'));return {res:out}}
+ if(Q.words.length>=3){// most of the words: rank by how many appear; open at the rarest word that is there
+  const need=Math.ceil(Q.words.length*0.6);secs.forEach(s=>{const M=specModel(s),txt=M.all+' '+s.n+' '+(s.t||''),got=Q.words.filter((w,i)=>Q.wre[i].test(txt));
+   if(got.length<need)return;const w=got[0],Qw=specQuery([s],w);if(!Qw||!Qw.res.length)return;const r=Qw.res[0];mk({...r,c:r.c},Qw,w,'most');out[out.length-1].score=28*got.length/Q.words.length+Math.min(r.c,12)})}
+ return {res:out};
+}
+function gsRun(){
+ const Q=gsQuery(S.gs.q);if(!Q)return null;
+ const ps=S.gs.scope==='all'?Object.keys(S.projects).filter(id=>!S.projects[id].archived||id===S.pid):(S.pid?[S.pid]:[]);
+ let res=[],loading=0;
+ ps.forEach(pid=>{loadFRD(pid);const f=S.frd[pid];if(f&&f.loading)loading++;
+  gsDocs(pid).forEach(d=>{const m=gsMatch(d,Q);if(m)res.push(m)});
+  const sp=gsSpecs(pid,Q);if(sp.loading)loading++;res.push(...sp.res);
+ });
+ res.forEach(r=>{if(r.d.pid===S.pid)r.score+=3;if(!['spec','sched','dwg','proj'].includes(r.d.k))r.score+=12});
+ res.sort((a,b)=>b.score-a.score||String(b.d.date||'').localeCompare(String(a.d.date||'')));
+ const counts={all:res.length};res.forEach(r=>counts[r.d.k]=(counts[r.d.k]||0)+1);
+ return {Q,res,counts,loading,ps};
+}
+// snippets for a register / drawing result: the fields that matched, each opening its own spot when it has one
+function gsSnips(r){
+ if(r.snips)return r.snips;const out=[];
+ const seen=new Set();for(const [l,t,go] of r.d.F){if(out.length>=3)break;const h=gsSnip(t,r.re,go?90:170);if(h&&!seen.has(l+h)){seen.add(l+h);out.push({l,html:h,go})}}
+ return out;
+}
+let gsT=0;
+function vSearch(){
+ const g=S.gs,R=gsRun(),scope=`<div class="seg" role="group" aria-label="Where to search"><button data-gs="scope" data-v="project" aria-pressed="${g.scope==='project'}">This project</button><button data-gs="scope" data-v="all" aria-pressed="${g.scope==='all'}">All of iterate-construct</button></div>`;
+ const head=`<div class="sh"><h2>Search</h2><span class="note">${g.scope==='all'?'Every project':esc(P()?gsProjName(P()):'This project')}: drawings, specifications, schedules, RFIs, submittals, changes, payments, FSRs, deficiencies, action items, meetings and the team.</span></div>
+ <div class="filters gsbar"><input class="q gsq" id="gsq2" type="search" data-gs="q" value="${esc(g.q)}" placeholder="Search everything, or ask a question" aria-label="Search everything" autocomplete="off">${scope}</div>`;
+ if(!R){g.last=[];return `<section class="sec gsv">${head}<div class="empty"><p>Type a word, a phrase, a reference (RFI 12, A5.2, 08 71 00, door 1:04) or a question.</p><p class="sub">Use quotes for an exact phrase. Press <b>/</b> or <b>Ctrl K</b> anywhere to search.</p></div></section>`}
+ const vis=g.type==='all'?R.res:R.res.filter(r=>r.d.k===g.type),shown=vis.slice(0,g.n);g.last=shown;g.lastQ=R.Q;
+ const chips=`<div class="seg gschips" role="group" aria-label="Kind of document">${GS_KINDS.filter(([k])=>k==='all'||R.counts[k]||g.type===k).map(([k,l])=>`<button data-gs="type" data-v="${k}" aria-pressed="${g.type===k}">${esc(l)} <span class="cnt">${R.counts[k]||0}</span></button>`).join('')}</div>`;
+ const many=R.ps.length>1,ans=SMP&&R.res.length?gsAnsHtml(R):'';
+ const card=(r,i)=>{const d=r.d,p=pj(d.pid),sn=gsSnips(r),re=r.re||(r.Qv&&r.Qv.re)||R.Q.any;
+  return `<article class="gsr"><button class="gsh" data-gs="go" data-i="${i}"><span class="gsk">${esc(d.kl)}</span><span class="ref">${esc(d.ref)}</span> <span class="gst">${gsHl(d.title,re)}</span></button>
+  <div class="gsm">${esc([many?gsProjName(p):'',d.sub,r.cnt>1?r.cnt+' matches':''].filter(Boolean).join(' · '))}${r.mode==='most'?' · <span class="sub">most of the words</span>':''}</div>
+  ${sn.map((s,j)=>`<button class="snip gss" data-gs="go" data-i="${i}" data-j="${j}">${s.l?`<b>${esc(s.l)}:</b> `:''}${s.html}</button>`).join('')}
+  ${d.alt?`<button class="lnk" data-gs="alt" data-i="${i}">${esc(d.alt.l)}</button>`:''}</article>`};
+ const note=R.loading?`<p class="sub gsload">Still reading the drawings and specifications for ${R.loading} ${R.loading===1?'project':'projects'}; results will fill in.</p>`:'';
+ const body=shown.length?shown.map(card).join('')+(vis.length>shown.length?`<button class="btn" data-gs="more">Show more (${vis.length-shown.length} left)</button>`:''):`<div class="empty">No matches for “${esc(R.Q.q)}”${g.type!=='all'?' in '+esc((GS_KINDS.find(k=>k[0]===g.type)||[,''])[1]):''}${g.scope==='project'&&Object.keys(S.projects).length>1?'. Try <button class="lnk" data-gs="scope" data-v="all">all projects</button>':''}.</div>`;
+ return `<section class="sec gsv">${head}${chips}${note}${ans}<p class="sub gsn">${R.res.length} ${R.res.length===1?'result':'results'} for “${esc(R.Q.q)}”${R.Q.words.length>1&&!R.Q.quoted?` <span class="sub">· exact phrase first, then results with every word${R.Q.words.length>=3?', then most of them':''}</span>`:''}</p><div class="gsl">${body}</div></section>`;
+}
+/* ---------- the answer: Claude reads the top results and answers with numbered links back to them ---------- */
+function gsAnsHtml(R){
+ const a=S.gs.ans&&S.gs.ans.q===R.Q.q&&S.gs.ans.scope===S.gs.scope?S.gs.ans:null,ask=gsIsQuestion(S.gs.q);
+ if(!a)return `<div class="card gsans${ask?' gsask':''}" id="gsans"><div class="gsah"><b>${ask?'Get an answer':'Summarize what the documents say'}</b><span class="sub">Claude reads the top ${Math.min(12,R.res.length)} results and answers in plain language, with numbered links to each source.</span><button class="btn sm pri" data-gs="ask">Answer with Claude</button></div></div>`;
+ return `<div class="card gsans on" id="gsans">${gsAnsBody(a)}</div>`;
+}
+function gsAnsBody(a){
+ const md=s=>{const L=esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g,(m,g)=>g.split(/\s*,\s*/).map(n=>a.src[+n-1]?`<button class="gscite" data-gs="cite" data-n="${+n}" title="${esc(a.src[+n-1].lab)}">${+n}</button>`:'').join('')).split('\n');
+  let o='',ul=0;L.forEach(l=>{const b=l.match(/^\s*(?:[-•*]|\d+\.)\s+(.*)$/);if(b){if(!ul){o+='<ul>';ul=1}o+='<li>'+b[1]+'</li>'}else{if(ul){o+='</ul>';ul=0}if(l.trim())o+='<p>'+l.replace(/^#+\s*/,'')+'</p>'}});return o+(ul?'</ul>':'')};
+ return `<div class="gsah"><b>Answer</b><span class="sub">${a.busy?esc(a.busy):a.err?'':'Written by Claude from the results below. Check the sources before relying on it.'}</span>${a.busy?'<button class="btn sm" data-gs="stop">Stop</button>':'<button class="btn sm" data-gs="ask">Ask again</button><button class="btn sm" data-gs="ansx" aria-label="Close the answer">×</button>'}</div>
+ ${a.err?`<p class="warn">${esc(a.err)}</p>`:''}<div class="gsat">${md(a.text||'')}</div>
+ ${a.src.length&&!a.busy?`<div class="gssrc">${a.src.map((s,i)=>`<button class="gscite" data-gs="cite" data-n="${i+1}">${i+1}</button><span>${esc(s.lab)}</span>`).join('')}</div>`:''}`;
+}
+const gsPaint=()=>{const el=document.getElementById('gsans');if(el&&S.gs.ans)el.innerHTML=gsAnsBody(S.gs.ans)};
+function gsContext(r){
+ const d=r.d,p=pj(d.pid),cut=(s,n)=>s.length>n?s.slice(0,n)+' …':s;
+ if(r.spec){const M=specModel(r.spec),t=M.all,re=r.Qv.re,parts=[];re.lastIndex=0;let m,last=-1;
+  while((m=re.exec(t))&&parts.length<4){if(m.index<last)continue;const a=Math.max(0,m.index-500),z=Math.min(t.length,m.index+700);parts.push(t.slice(a,z).replace(/\x01/g,'\n'));last=z;re.lastIndex=z}
+  if(!parts.length)parts.push(t.slice(0,1200).replace(/\x01/g,'\n'));
+  return cut(parts.join('\n…\n'),3200)}
+ return cut([d.title?'Title: '+d.title:'',d.sub?'Status / details: '+d.sub:'',...d.F.map(([l,t])=>(l?l+': ':'')+t)].filter(Boolean).join('\n'),2400);
+}
+async function gsAsk(){
+ const R=gsRun();if(!R||!R.res.length||!SMP)return;
+ const top=(S.gs.type==='all'?R.res:R.res.filter(r=>r.d.k===S.gs.type)).slice(0,12);
+ const src=top.map(r=>({r,lab:`${r.d.ref}${r.d.title?' · '+r.d.title:''}${R.ps.length>1?' ('+gsProjName(pj(r.d.pid))+')':''}`}));
+ const a=S.gs.ans={q:R.Q.q,scope:S.gs.scope,text:'',busy:'Claude is reading the results…',err:'',src};
+ if(S.gs.ctl)S.gs.ctl.abort();const ctl=S.gs.ctl=new AbortController();gsPaint();
+ const docs=src.map((s,i)=>`[${i+1}] ${s.r.d.kl} ${s.lab}\n${gsContext(s.r)}`).join('\n\n---\n\n');
+ const scope=S.gs.scope==='all'?'all projects in the platform':'the project '+(P()?gsProjName(P()):'');
+ const prompt=`You answer questions for a contract administrator at an architecture firm, using only the construction documents below from ${scope}. They come from a search for: "${S.gs.q}".
+
+Write a short answer in plain language (a few sentences, or a short bulleted list when listing several items). Cite every fact with the source number in square brackets, like [2] or [1, 4]. Quote spec requirements, sizes, products, codes and dates exactly as written. If the sources do not answer the question, say so plainly and say which sources come closest. Do not use outside knowledge to fill gaps. Canadian spelling. No headings and no preamble.
+
+SOURCES:
+${docs}`;
+ try{const out=await SMP(prompt,{modelTier:'default',signal:ctl.signal,cache:false,onText:({text})=>{if(S.gs.ans!==a)return;a.text=text;a.busy='Writing…';gsPaint()}});
+  if(S.gs.ans!==a)return;a.text=out&&out.text||a.text;a.busy='';if(out&&out.truncated)a.text+='\n(The answer was cut short.)'}
+ catch(e){if(S.gs.ans!==a)return;a.busy='';a.err=e&&e.code==='cancelled'||ctl.signal.aborted?'Stopped.':txSmpErr(e)}
+ if(S.gs.ctl===ctl)S.gs.ctl=null;gsPaint();
+}
+/* ---------- opening a result at the exact spot ---------- */
+function gsGo(t,pid){
+ if(!t)return;if(pid&&pid!==S.pid&&S.projects[pid]){S.pid=pid;ls.set('ca.pid',pid)}
+ S.lastHash='#search';
+ switch(t.v){
+  case 'item':render();openItem(t.id);break;
+  case 'claim':render();openClaim(t.id,S.pid);break;
+  case 'def':render();openDef(t.id);break;
+  case 'pin':S.frFocus=t.id;location.hash='#drawings';break;
+  case 'dwg':S.frFocus=t.to;S.frRestore=null;location.hash='#drawings';break;
+  case 'spec':schClose();S.spec={...S.spec,tab:'sections',q:t.q,sel:t.n,hit:t.h|0,jump:1};S.specFrom=null;location.hash='#specs';scrollTo(0,0);break;
+  case 'sch':schClose();S.spec={...S.spec,tab:t.tab,q:t.q,jump:1};S.specFrom=null;location.hash='#specs';scrollTo(0,0);break;
+  case 'act':S.af={st:'all',q:t.q};location.hash='#actions';break;
+  case 'sched':S.sf.q=t.q;location.hash='#schedule';break;
+  case 'proj':location.hash='#project';break;
+ }
+}
+const gsFocus=()=>{const q=document.getElementById('gsq2')||document.getElementById('gsq');if(q){q.focus();q.select()}};
+function gsSet(v,go){
+ S.gs.q=v;S.gs.n=40;const t=document.getElementById('gsq');if(t&&t.value!==v)t.value=v;
+ if(view()!=='search'){if(v.trim().length>=2||go)location.hash='#search';return}
+ clearTimeout(gsT);gsT=setTimeout(()=>{const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();const q=id&&document.getElementById(id);if(q&&id.startsWith('gsq')){q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}},go?0:220);
+}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.gs==='q'){e.stopPropagation();const o=t.id==='gsq'?document.getElementById('gsq2'):document.getElementById('gsq');if(o)o.value=t.value;gsSet(t.value,0)}},true);
+document.addEventListener('keydown',e=>{
+ const t=e.target;
+ if(t.dataset&&t.dataset.gs==='q'){if(e.key==='Enter'){e.preventDefault();gsSet(t.value,1)}else if(e.key==='Escape'&&t.id==='gsq'){t.blur()}return}
+ const typingAny=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')||t.isContentEditable;
+ if(((e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!typingAny&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){
+  if(document.querySelector('dialog[open]:modal'))return;e.preventDefault();gsFocus();
+ }
+},true);
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-gs]');if(!b||b.dataset.gs==='q')return;e.preventDefault();e.stopPropagation();
+ const g=S.gs,a=b.dataset.gs;
+ if(a==='scope'){g.scope=b.dataset.v==='all'?'all':'project';ls.set('ca.gscope',g.scope);g.n=40;render();return}
+ if(a==='type'){g.type=b.dataset.v;g.n=40;render();return}
+ if(a==='more'){g.n+=60;render();return}
+ if(a==='open'){gsSet(($('#gsq')||{}).value||g.q,1);if(view()!=='search'){location.hash='#search'}setTimeout(gsFocus,30);return}
+ if(a==='ask'){gsAsk();return}
+ if(a==='stop'){if(g.ctl)g.ctl.abort();return}
+ if(a==='ansx'){if(g.ctl)g.ctl.abort();g.ans=null;render();return}
+ if(a==='cite'){const s=g.ans&&g.ans.src[+b.dataset.n-1];if(s){const sn=gsSnips(s.r);gsGo(sn[0]&&sn[0].go||s.r.d.go,s.r.d.pid)}return}
+ const r=g.last[+b.dataset.i];if(!r)return;
+ if(a==='alt'){gsGo(r.d.alt,r.d.pid);return}
+ if(a==='go'){const j=b.dataset.j;const sn=j!=null?gsSnips(r)[+j]:null;gsGo(sn&&sn.go||r.d.go,r.d.pid)}
+},true);
 $('#newp').addEventListener('click',()=>openProject(true));
 }
 </script>
@@ -6791,6 +7049,39 @@ h4{display:flex;align-items:center;gap:10px}
 /* footer */
 .foot{gap:10px;letter-spacing:.04em}
 .foot::before{content:"";width:48px;height:1px;background:var(--brandgrad);opacity:.5;margin-bottom:4px}
+
+/* platform-wide search */
+.gsw{position:relative;display:flex;align-items:center;flex:0 1 340px;min-width:150px;margin-inline-start:auto}
+.gsw svg{position:absolute;left:11px;width:17px;height:17px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.gsw input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:12px;background:var(--s1);padding:0 34px 0 35px;font-size:14.5px;color:var(--ink)}
+.gsw input:focus{outline:2px solid color-mix(in srgb,var(--sky) 60%,transparent);outline-offset:1px;background:var(--card)}
+.gsw kbd{position:absolute;right:9px;font:600 11px/1 inherit;color:var(--soft);border:1px solid var(--edge2);border-radius:5px;padding:3px 6px;pointer-events:none}
+.gsw input:focus+kbd,.gsw input:not(:placeholder-shown)+kbd{display:none}
+#newp{flex:none}
+@media(max-width:620px){.gsw{order:4;flex:1 1 100%;margin-inline-start:0}.gsw kbd{display:none}.gsw input{font-size:16px}}
+.gsv .gsbar{align-items:center}
+.gsv .gsq{flex:1 1 360px;max-width:640px;font-size:16px;min-height:44px}
+.gschips{margin:2px 0 14px}.gschips .cnt{opacity:.7;font-weight:500;margin-inline-start:3px}
+.gsn{margin:6px 0 10px}.gsload{margin:0 0 10px;color:var(--acci)}
+.gsl{display:flex;flex-direction:column;gap:10px;align-items:stretch}.gsl>.btn{align-self:flex-start}
+.gsr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px 8px;box-shadow:var(--sh1,none)}
+.gsr .gsh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;text-align:start;background:none;border:0;padding:4px 12px;cursor:pointer;font-size:15.5px;color:var(--ink);border-radius:10px}
+.gsr .gsh:hover{background:var(--s1)}.gsr .gsh:hover .gst{text-decoration:underline}
+.gsk{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sky);background:var(--accsoft);border-radius:99px;padding:2px 8px}
+.gst{font-weight:600}
+.gsm{font-size:12.5px;color:var(--soft);padding:0 12px 4px}
+.gsr .gss{display:block;width:100%;text-align:start;padding:5px 12px 5px 22px;border:0;border-radius:8px;background:none;cursor:pointer;font-size:13.5px;line-height:1.45;color:var(--mute)}
+.gsr .gss:hover{background:var(--s2);color:var(--ink)}
+.gsr .gss b{color:var(--ink);font-weight:600}
+.gsr .lnk{margin:4px 0 0 22px}
+.gsr mark,.gsans mark{background:#ffe0665c;color:inherit;border-radius:2px;padding:0 1px}
+.gsans{margin:0 0 14px;border-color:color-mix(in srgb,var(--sky) 35%,var(--line))}
+.gsans.gsask{background:linear-gradient(90deg,color-mix(in srgb,var(--sky) 9%,var(--card)),var(--card) 70%)}
+.gsah{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.gsah .sub{flex:1 1 260px}
+.gsat{margin-top:8px;line-height:1.55;font-size:15px}.gsat p{margin:0 0 8px}.gsat ul{margin:0 0 8px;padding-inline-start:22px}.gsat li{margin:3px 0}
+.gscite{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;margin:0 2px;border-radius:6px;border:1px solid color-mix(in srgb,var(--sky) 45%,transparent);background:var(--accsoft);color:var(--sky);font-size:11.5px;font-weight:700;cursor:pointer;vertical-align:1px}
+.gscite:hover{background:var(--sky);color:var(--card)}
+.gssrc{display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
 </style>
 </body>
 </html>
