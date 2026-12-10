@@ -291,6 +291,8 @@ select.sm{min-height:36px;font-size:14px}
 .sb.title{text-align:center;font-weight:700;margin:0 0 14px;padding:0}
 .sb.end{text-align:center;font-weight:700;margin:20px 0 0;padding:0}
 .sb.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px 12px;padding-inline-start:var(--i,0%)}
+.sdpdf{padding-top:10px}.spp{position:relative;max-width:840px;margin:0 auto 18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.45);border-radius:2px;overflow:hidden}.spp img{display:block;width:100%;height:100%;user-select:none}
+.spp mark.spm{position:absolute;background:#ffd50066;mix-blend-mode:multiply;border-radius:2px}.spp mark.spm.cur{background:#ff8c1a8c;box-shadow:0 0 0 2px #e8590c}
 .spg mark.spm{background:#ffe066;color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px #f0c419}
 .spg mark.spm.cur{background:#ff9f43;box-shadow:0 0 0 2px #e8590c}
 @media(max-width:700px){.spg{aspect-ratio:auto;font-size:13px;padding:16px 14px 12px}.sdoc{max-height:72vh;padding:8px 6px 2px}.spg .ph,.spg .pf{font-size:11px}}
@@ -2933,16 +2935,57 @@ function specView(all,raw){
   left=`<div class="shead">${Q.res.length&&!Q.total?`<b>${Q.res.length}</b> ${Q.res.length===1?'section matches':'sections match'} by number or title.`:Q.res.length?`<b>${Q.total}</b> ${Q.total===1?'match':'matches'} in <b>${Q.res.filter(r=>r.c).length}</b> of ${all.length} sections${Q.mode==='words'?'<br><span class="sub">No exact phrase, so sections with every word are shown.</span>':''}`:`No matches for “${esc(Q.q)}”.`}</div>`;
   left+=Q.res.map(r=>{const sn=r.c?specSnips(r.s,Q,3):[];return `<div class="sres" aria-current="${r.s===sel}"><button data-a="specsel" data-v="${esc(r.n)}" aria-current="${r.s===sel}"><b>${esc(r.n)}</b> ${esc(r.s.t||'')} <span class="cnt">${r.c||(r.num?'number':'title')}</span></button>${sn.map(s=>`<button class="snip" data-a="spechit" data-v="${esc(r.n)}" data-h="${s.h}">${s.html}</button>`).join('')}${r.c>sn.length?`<button class="snip more" data-a="spechit" data-v="${esc(r.n)}" data-h="${sn.length}">${r.c-sn.length} more in this section…</button>`:''}</div>`}).join('');
  }
- const M=specModel(sel),D=specDoc(sel,Q,Math.min(hit,Math.max(0,(Q&&(Q.res.find(r=>r.s===sel)||{}).c||1)-1)));
+ const M=specModel(sel),csi=specIsCsi(M),hasPdf=!!(sel.pdfs&&sel.pdfs.length);S.spec.mode=S.spec.mode||{};
+ const mode=hasPdf?(S.spec.mode[sel.n]||(csi?'text':'pdf')):'text';S.spec.re=Q?Q.re:null;
+ const D=mode==='pdf'?{html:'<p class="sub" style="padding:20px;text-align:center">Loading the original pages…</p>',n:(Q&&(Q.res.find(r=>r.s===sel)||{}).c)||0}:specDoc(sel,Q,Math.min(hit,Math.max(0,(Q&&(Q.res.find(r=>r.s===sel)||{}).c||1)-1)));
+ S.spec.pdfSec=mode==='pdf'?sel:null;
  const arts=M.B.map((b,i)=>({b,i})).filter(o=>o.b.k==='part'||o.b.k==='art');
  const pages=(sel.pgs||[]).length;
  const nav=Q&&D.n?`<span class="hitn" role="group" aria-label="Matches"><button class="btn sm" data-a="specnav" data-v="-1" title="Previous match (Shift+Enter)" aria-label="Previous match">‹</button><span id="shn">${Math.min(hit,D.n-1)+1} of ${D.n}</span><button class="btn sm" data-a="specnav" data-v="1" title="Next match (Enter)" aria-label="Next match">›</button></span>`:'';
  requestAnimationFrame(specAfter);
  return `<div class="split"><div class="slist" role="list">${left}</div>
  <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${esc(sel.n)} ${esc(sel.t||'')}</h2><span class="note">${esc([sel.file,pages?pages+(pages===1?' page':' pages'):''].filter(Boolean).join(' · '))}</span></div>
- <div class="sbr">${nav}${arts.length?`<select data-a="specart" aria-label="Go to a part or article"><option value="">Go to…</option>${arts.map(o=>`<option value="sa${o.i}">${o.b.k==='art'?'\u2003'+esc(o.b.mk+' '+o.b.tx):esc(o.b.mk+(o.b.tx?' '+o.b.tx:''))}</option>`).join('')}</select>`:''}</div></div>
- <div class="sdoc" id="sdoc" tabindex="0" aria-label="Section ${esc(sel.n)}">${D.html}</div>${M.hasX?'':`<p class="sub" style="margin-top:8px">Laid out from the section numbering. Check the project folder again (Project → Drawings and specifications) to read the PDF page layout, headers and indents.</p>`}</div></div>`;
+ <div class="sbr">${hasPdf?`<span class="seg" role="group" aria-label="View"><button data-a="specmode" data-v="pdf" aria-pressed="${mode==='pdf'}" title="The pages as issued in the PDF">Pages</button><button data-a="specmode" data-v="text" aria-pressed="${mode==='text'}" title="Text laid out by Part, Article and paragraph">Text</button></span>`:''}${nav}${mode==='text'&&arts.length?`<select data-a="specart" aria-label="Go to a part or article"><option value="">Go to…</option>${arts.map(o=>`<option value="sa${o.i}">${o.b.k==='art'?'\u2003'+esc(o.b.mk+' '+o.b.tx):esc(o.b.mk+(o.b.tx?' '+o.b.tx:''))}</option>`).join('')}</select>`:''}</div></div>
+ <div class="sdoc${mode==='pdf'?' sdpdf':''}" id="sdoc" tabindex="0" aria-label="Section ${esc(sel.n)}"${mode==='pdf'?` data-pdf="${esc(sel.n)}"`:''}>${D.html}</div>${hasPdf?'':`<p class="sub" style="margin-top:8px">${csi?'Laid out from the section numbering.':'This section is not in Part / Article form, so its text can’t follow the page layout.'} ${CAN&&assets?'Use <b>Read the project manual</b> above to keep the original pages (title page, logos, contents, forms) and show them as issued.':'An editor can read the project manual again to show the original pages.'}</p>`}</div></div>`;
 }
+function specIsCsi(M){return M.B.some(b=>b.k==='part')&&M.B.filter(b=>b.k==='art').length>=2}
+const SPDF={},SPIMG=new Map();
+function specPdfDoc(id){if(!SPDF[id])SPDF[id]=loadPdfJs().then(L=>L.getDocument({url:'/_blob/'+id,isEvalSupported:false}).promise).catch(e=>{delete SPDF[id];throw e});return SPDF[id]}
+async function specPdfDraw(sec){
+ const box=document.getElementById('sdoc');if(!box||box.dataset.pdf!==sec.n||box._drawn)return;box._drawn=1;
+ const re=S.spec.re,jump=box._jump,key=S.spec.sel;let out='',h=0,pi=0;
+ try{
+  for(const id of sec.pdfs){const doc=await specPdfDoc(id);
+   for(let i=1;i<=doc.numPages;i++,pi++){const k=id+':'+i;let c=SPIMG.get(k);
+    if(!c){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+     const cv=await renderPage(pg,Math.round(840*Math.min(2,Math.max(1,devicePixelRatio||1))),0),b=await canvasBlob(cv,'image/webp',0.9)||await canvasBlob(cv,'image/png');cv.width=cv.height=1;
+     c={w:vp.width,h:vp.height,url:URL.createObjectURL(b),its:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);return {s:t.str,x,y,fh:Math.hypot(t.transform[2],t.transform[3])||9,w:t.width||0}})};SPIMG.set(k,c)}
+    if(!box.isConnected)return;
+    let mk='';if(re)for(const t of c.its){re.lastIndex=0;let m;while((m=re.exec(t.s))){if(!m[0].length){re.lastIndex++;continue}const L=t.s.length||1,x0=t.x+t.w*m.index/L,ww=Math.max(2,t.w*m[0].length/L);
+     mk+=`<mark class="spm" data-h="${h++}" style="left:${(x0/c.w*100).toFixed(3)}%;top:${((t.y-t.fh*0.95)/c.h*100).toFixed(3)}%;width:${(ww/c.w*100).toFixed(3)}%;height:${(t.fh*1.25/c.h*100).toFixed(3)}%"></mark>`}}
+    const g=(sec.pgs||[])[pi];
+    out+=`<div class="spgl">${g?'PDF page '+g[0]:'Page '+(pi+1)}</div><div class="spp" style="aspect-ratio:${c.w}/${c.h}"><img src="${c.url}" alt="${esc(sec.n)} page ${pi+1}" draggable="false">${mk}</div>`;
+   }}
+ }catch(e){console.warn(e);out='<p class="sub" style="padding:20px">The original pages could not be loaded. Use Text to read this section.</p>'}
+ if(!box.isConnected)return;
+ box.innerHTML=out;
+ if(jump==='top')box.scrollTop=0;else if(jump&&re)specMark(box,true);else{if(S.spec.stk===key)box.scrollTop=S.spec.st||0;specMark(box,false)}
+}
+/* read the project manual PDFs again (keeps the original pages of every section) */
+async function specReread(list){
+ const pid=S.pid,p=P();if(!p||!assets||!list.length)return;
+ const say=t=>{S.spec.busy=t;const e=document.getElementById('spbusy');if(e)e.textContent=t;else render()};
+ try{say('Reading '+list.map(f=>f.name).join(', ')+'…');const secs=[];
+  for(const f of list)secs.push(...await lfSpecs({name:f.name,f},say));
+  const all=specMerge(secs);if(!all.length)throw new Error('No specification sections could be read (the PDFs may have no searchable text).');
+  say('Saving '+all.length+' sections…');
+  const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));
+  const fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()};
+  await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;
+  S.spec.busy='';S.spec.mode={};toast(`Specifications: ${all.length} sections read, with their original pages.`);render();
+ }catch(e){console.error(e);S.spec.busy='';render();toast('The project manual could not be read: '+(e.message||e))}
+}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-specpdf]')||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';specReread(l)},true);
 function specMark(d,scroll){
  const ms=d.querySelectorAll('mark.spm');if(!ms.length)return;
  const k=Math.max(0,Math.min(S.spec.hit|0,ms.length-1));S.spec.hit=k;
@@ -2953,6 +2996,7 @@ function specAfter(){
  const d=document.getElementById('sdoc');if(!d)return;
  const key=S.spec.sel,j=S.spec.jump;S.spec.jump=0;
  d.addEventListener('scroll',()=>{S.spec.st=d.scrollTop;S.spec.stk=key},{passive:true});
+ if(d.dataset.pdf){d._jump=j;if(S.spec.pdfSec)specPdfDraw(S.spec.pdfSec);return}
  if(j==='top')d.scrollTop=0;
  else if(j&&S.spec.q.trim())specMark(d,true);
  else{if(S.spec.stk===key)d.scrollTop=S.spec.st||0;specMark(d,false)}
@@ -2990,7 +3034,7 @@ function vSpecs(){
   const G=f.groups||{},ks=Object.keys(G).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).filter(k=>!q||(k+' '+JSON.stringify(G[k])).toLowerCase().includes(q));
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
  }
- return `<section class="sec"><div class="sh"><h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span></div>
+ return `<section class="sec"><div class="sh"><h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
  <div class="filters"><div class="seg">${tabs.map(([k,l])=>`<button data-a="spectab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div><input class="q" type="search" placeholder="${t==='sections'?'Search all specification text, section numbers and titles':'Search this schedule'}" value="${esc(S.spec.q)}" data-a="sq" aria-label="Search specifications"></div>${body}</section>`;
 }
 
@@ -4289,7 +4333,7 @@ async function lfGo(){
   let specsA=null,nSec=0;
   const specF=(L.specOn||[]).map(i=>sc.spec[i]).filter(Boolean);
   if(specF.length){const secs=[];for(const f of specF){lfLog('Reading '+f.name+'…','prog');try{secs.push(...await lfSpecs(f,t=>lfLog(t,'prog')))}catch(e){lfLog(f.name+': '+(e.message||e),'warn')}}
-   const m=new Map();secs.forEach(s=>{const k=s.n;if(!m.has(k))m.set(k,s);else{const o=m.get(k);if(s.ln){o.ln=(o.ln||[]).concat(s.ln);o.pgs=(o.pgs||[]).concat(s.pgs||[])}if(s.text)o.text=(o.text?o.text+'\n':'')+s.text}});const all=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n));nSec=all.length;
+   const all=specMerge(secs);nSec=all.length;
    if(all.length){const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));specsA=up.id;lfLog(`Specifications: ${all.length} sections read.`,'ok')}else lfLog('No specification sections could be read (the PDFs may have no searchable text).','warn')}
   // 4. drawing set
   let set=null;
@@ -4309,7 +4353,7 @@ async function lfGo(){
 /* ---- specifications: pages grouped by the section number in their header or footer; each body line keeps its
    page and indent (ln) and each page its header and footer (pgs) so the viewer can lay the section out like the PDF ---- */
 async function lfSpecs(f,prog){
- const Lb=await loadPdfJs(),pdf=await Lb.getDocument({data:new Uint8Array(await f.f.arrayBuffer()),isEvalSupported:false}).promise,out=[];let cur=null;
+ const bytes=new Uint8Array(await f.f.arrayBuffer()),Lb=await loadPdfJs(),pdf=await Lb.getDocument({data:bytes.slice(),isEvalSupported:false}).promise,out=[],pre={ln:[],pgs:[]};let cur=null;
  const SEC=/\b(\d{2})\s?(\d{2})\s?(\d{2})(?:\.(\d{2}))?\b/,PGL=/\b(?:page|pg\.?)\s*\d+|^\s*\d+\s*(?:of|\/)\s*\d+\s*$|^\s*[-–]?\s*\d{1,3}\s*[-–]?\s*$/i;
  const r1=v=>Math.round(v*10)/10;
  for(let i=1;i<=pdf.numPages;i++){if(i%10===1)prog(`${f.name}: page ${i} of ${pdf.numPages}…`);
@@ -4338,10 +4382,21 @@ async function lfSpecs(f,prog){
   const ln=body.map(l=>{const r=[i,r1(l.x),l.s];if(l.x2!=null)r.push(r1(l.x2));return r}),pgi=[i,r1(W),hl,hr,fl,fr];
   if(num&&(!cur||cur.n!==num)){cur={n:num,t:title?title.replace(/\b([A-Z])([A-Z]+)\b/g,(a,b,c)=>b+c.toLowerCase()).replace(/(\s)(And|Of|The|For|To|In|At|On|With)\b/g,(a,b,c)=>b+c.toLowerCase()):'',rev:'',file:`${f.name.replace(/\.pdf$/i,'')}, p. ${i}`,ln,pgs:[pgi]};out.push(cur)}
   else if(cur){cur.ln.push(...ln);cur.pgs.push(pgi);if(!cur.t&&title)cur.t=title}
+  else{pre.ln.push(...ln);pre.pgs.push(pgi)}
  }
  try{pdf.destroy()}catch(e){}
+ // pages before the first numbered section (cover, logos) belong to the first section
+ if(out.length&&pre.pgs.length){out[0].ln=pre.ln.concat(out[0].ln);out[0].pgs=pre.pgs.concat(out[0].pgs);out[0].file=`${f.name.replace(/\.pdf$/i,'')}, p. ${pre.pgs[0][0]}`}
+ // each section's own pages as a PDF, so the viewer can show them exactly as issued (title page, logos, forms, tables)
+ if(out.length&&assets){try{const PL=await loadPdfLib(),src=await PL.PDFDocument.load(bytes,{ignoreEncryption:true});let k=0;
+  for(const sc of out){if(++k%10===1)prog(`${f.name}: keeping the original pages (${k} of ${out.length})…`);
+   const d=await PL.PDFDocument.create();(await d.copyPages(src,sc.pgs.map(g=>g[0]-1))).forEach(pg=>d.addPage(pg));
+   const up=await assets.upload(new Blob([await d.save()],{type:'application/pdf'}),{type:'application/pdf'});sc.pdfs=[up.id]}}
+  catch(e){console.warn('section PDFs',e)}}
  return out;
 }
+/* sections read from several PDFs: one entry per number, pages in file order */
+function specMerge(secs){const m=new Map();secs.forEach(s=>{const k=s.n;if(!m.has(k))m.set(k,s);else{const o=m.get(k);if(s.ln){o.ln=(o.ln||[]).concat(s.ln);o.pgs=(o.pgs||[]).concat(s.pgs||[])}if(s.text)o.text=(o.text?o.text+'\n':'')+s.text;if(s.pdfs)o.pdfs=(o.pdfs||[]).concat(s.pdfs)}});return [...m.values()].sort((a,b)=>a.n.localeCompare(b.n))}
 /* ---- drawing set: sheet numbers and titles from the title block, rooms from tags, plan links from shared rooms ---- */
 const LF_NUM=/^[A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3})?[A-Z]?$/;
 const LF_SER=n=>{const m=n.match(/^([A-Z]+)-?(\d)/);if(!m)return 'Other';const k=m[1]+m[2];return ({A0:'General',A1:'Site & key plans',A2:'Floor & roof plans',A3:'Reflected ceiling plans',A4:'Elevations & sections',A5:'Wall sections & details',A6:'Stairs',A7:'Enlarged plans',A8:'Interior elevations',A9:'Millwork, finishes & furniture'})[k]||(m[1]==='A'?'Architectural':m[1]+' drawings')};
@@ -5413,6 +5468,7 @@ document.addEventListener('click',async e=>{
   case 'specsel':S.spec.sel=el.dataset.v;S.spec.hit=0;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
   case 'spechit':S.spec.sel=el.dataset.v;S.spec.hit=+el.dataset.h||0;S.spec.jump=1;render();break;
   case 'specnav':specHit(+el.dataset.v||1);break;
+  case 'specmode':S.spec.mode=S.spec.mode||{};S.spec.mode[S.spec.sel]=el.dataset.v;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
   case 'afst':S.af.st=el.dataset.v;render();break;
   case 'scope':S.allProj=el.dataset.v==='all';render();break;
   case 'ftype':S.f.type=el.dataset.v;render();break;
