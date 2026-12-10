@@ -2842,6 +2842,7 @@ function specModel(sec){
   if(raw.includes('\t')){cur=null;B.push({...base,k:'row',cells:raw.split('\t').map(c=>c.trim()).filter(Boolean)});continue}
   if(SP_RX.end.test(st)){cur=null;B.push({...base,k:'end',tx:st});continue}
   if((m=st.match(SP_RX.part))&&(m[2]===''||heading(m[2]))){stack=[];lvl=0;cur={...base,k:'part',mk:m[1].toUpperCase(),tx:m[2]};B.push(cur);continue}
+  if(cur&&cur.k==='part'&&!cur.tx&&st.length<=60&&!SP_RX.art.test(st)){cur.tx=st;continue}
   if(!B.length&&SP_RX.sec.test(st)){cur={...base,k:'title',tx:st};B.push(cur);continue}
   if(cur&&cur.k==='title'&&B.length===1&&!SP_RX.art.test(st)&&st===st.toUpperCase()){cur.tx+='\n'+st;continue}
   if((m=st.match(SP_RX.art))&&heading(m[2])){stack=[];lvl=0;cur={...base,k:'art',mk:m[1],tx:m[2],lv:0};B.push(cur);continue}
@@ -2955,7 +2956,7 @@ function specAfter(){
  if(j==='top')d.scrollTop=0;
  else if(j&&S.spec.q.trim())specMark(d,true);
  else{if(S.spec.stk===key)d.scrollTop=S.spec.st||0;specMark(d,false)}
- const c=document.querySelector('.slist [aria-current=true]');if(c&&j){const l=c.closest('.slist'),r=c.getBoundingClientRect(),lr=l.getBoundingClientRect();if(r.top<lr.top||r.bottom>lr.bottom)l.scrollTop+=r.top-lr.top-8}
+ const c=document.querySelector('.slist [aria-current=true]');if(c&&j){const l=c.closest('.slist'),r=c.getBoundingClientRect(),lr=l.getBoundingClientRect();if(r.top<lr.top+40||r.bottom>lr.bottom)l.scrollTop+=r.top-lr.top-44}
 }
 function specHit(dl){
  const d=document.getElementById('sdoc'),ms=d?d.querySelectorAll('mark.spm'):[],k=(S.spec.hit|0)+dl;
