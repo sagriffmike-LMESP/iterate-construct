@@ -735,6 +735,20 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
 #btnVisit svg{width:22px;height:22px}
 @media (max-width:700px){#btnVisit .bl{display:none}#visit{width:100%}}
 .key{background:#1c1d1f;color:#ededee}.key.on{background:#24324a;border-color:#7ea6e6}.key.flt.on{background:#3a2523;border-color:#f08a80}
+/* callouts that link to another sheet, a detail or the project manual */
+.lk{position:absolute;padding:0;border:calc(2.5px * var(--inv,1)) solid rgba(11,87,208,.6);background:rgba(11,87,208,.07);border-radius:50%;cursor:pointer;z-index:4;min-width:14px;min-height:14px}
+.lk.n{border-radius:6px;border-width:calc(2px * var(--inv,1))}
+.lk.sp{border-color:rgba(200,110,0,.75);background:rgba(224,138,0,.10)}
+.lk:hover,.lk:focus-visible{background:rgba(11,87,208,.22);border-color:#0b57d0;outline:none}.lk.sp:hover,.lk.sp:focus-visible{background:rgba(224,138,0,.25);border-color:#c06a00}
+#world.nolk .lk{display:none}
+.dhl{position:absolute;border:6px solid #0b57d0;border-radius:10px;box-shadow:0 0 0 9999px rgba(11,20,40,.28);pointer-events:none;z-index:3;animation:dhl 2.8s ease forwards}
+@keyframes dhl{0%,70%{opacity:1}100%{opacity:0}}
+#lkback{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:22;display:none;align-items:center;gap:8px;background:#0b57d0;color:#fff;border:0;border-radius:24px;min-height:46px;padding:0 18px;font-size:15.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100vw - 150px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lkback.on{display:inline-flex}
+#lktip{position:fixed;z-index:23;pointer-events:none;background:rgba(27,31,36,.94);color:#fff;font-size:13.5px;padding:6px 10px;border-radius:8px;display:none;max-width:320px}
+.dfil{padding:2px 14px 8px;gap:6px}.dfil .chip{min-height:36px;font-size:13.5px;padding:0 11px}.dfil .chip small{opacity:.7;margin-left:4px;font-weight:500}
+.sadd{margin:8px 14px 12px;width:calc(100% - 28px)}
+@media (max-width:700px){#lkback{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100vw - 40px)}}
 </style>
 <header>
   <button class="btn" id="btnBack" aria-label="Back to the CA platform"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="currentColor"><circle cx="14" cy="68" r="9"/><circle cx="40" cy="28" r="7"/><circle cx="33" cy="92" r="10"/><circle cx="78" cy="22" r="8"/><circle cx="98" cy="70" r="10"/><circle cx="128" cy="90" r="8"/><circle cx="150" cy="60" r="10"/><circle cx="172" cy="42" r="7"/><circle cx="186" cy="82" r="8"/></g><g stroke="currentColor" stroke-width="4" fill="none"><path d="M14 68 40 28 78 22 98 70 128 90 150 60 172 42M33 92l65-22M150 60l36 22"/></g></svg>‹</button>
@@ -765,6 +779,7 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
   <button class="key flt" id="kOpen"><i style="background:var(--red)"></i>Open items only</button>
   <button class="key flt" id="kAdo"><i style="background:#1b1f24"></i>Auto operator</button>
   <button class="key" id="kClosed"><i style="background:var(--grey)"></i>Show closed</button>
+  <button class="key on" id="kLk"><i style="background:transparent;border:2px solid #0b57d0;border-radius:50%"></i>Callout links</button>
   <span class="key sync" id="sync"><span class="sdot" id="sdot"></span><span id="stext">Connecting…</span></span>
 </div>
 
@@ -790,6 +805,7 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
   </div>
   <div id="sheetsView" style="display:none;flex-direction:column;flex:1;min-height:0">
     <div class="search"><input class="in" id="sq" type="search" placeholder="Sheet no. or title…" autocomplete="off"></div>
+    <div class="lfil chips dfil" id="sdisc" role="group" aria-label="Discipline"></div>
     <div class="scroll" id="slist"></div>
   </div>
   <div id="fileView" style="display:none;flex-direction:column;flex:1;min-height:0">
@@ -815,6 +831,7 @@ table.kv td:first-child{color:var(--mut);width:34%;padding-right:10px}
 <aside class="drawer" id="visit" aria-label="Site visit notes"><div class="dh"><div class="t"><h2 style="font-size:22px">Site visit notes</h2><div class="sub">General notes for the FSR, not tied to a spot on the drawings</div></div><button class="btn" id="vClose" aria-label="Close">✕</button></div><div class="scroll sec"><label for="vDay">Site review date</label><input class="in" id="vDay" type="date"><label for="vWeather">Weather</label><input class="in" id="vWeather" placeholder="e.g. -6 °C, overcast"><label for="vAttend">Attendees</label><input class="in" id="vAttend" placeholder="Name and company, separated by commas"><label for="vNotes">General notes</label><textarea id="vNotes" placeholder="Site conditions, progress, who was met, items discussed. Notes tied to a room, door or spot go on the drawing instead."></textarea><div id="vState" role="status"></div><div id="vInfo"></div><button class="btn primary" id="vFsr" style="width:100%">Open this day's FSR</button></div></aside>
 <div id="oldbar"><button class="btn sm" id="oldPrev" title="Older revision" aria-label="Older revision">‹</button><span id="oldtx"></span><button class="btn sm" id="oldNext" title="Newer revision" aria-label="Newer revision">›</button><button class="btn sm" id="oldBack">Current</button></div>
 <div id="hint">Tap a door or a yellow room tag to log an item on it · Tap any other spot, on any drawing, to drop a pin · Drag to move · Pinch to zoom</div>
+<button id="lkback" type="button"></button>
 <div id="toast" role="status"></div>
 
 </template>
@@ -836,7 +853,7 @@ const lab=(k,d)=>(PJ&&PJ[k])||d;
 let MODE='none', D=null, SHEETS=[], ROOMS={}, ORDER=[], DOORS=[], GROUPS={}, LEG={abbr:{},rem:{},door:{abbr:{},rem:{}}}, SEEDS=[];
 let cur=-1, S={k:1,x:0,y:0};
 let SUBJ=null, ptab='items', focusId=null, draft=null, draftPhotos=[], draftKind='def';
-let tapAdd=true, showClosed=false, showHl=true; const show={i:true,o:true,open:false,ado:false}; let activeLoc=0, dfilter='all';
+let tapAdd=true, showClosed=false, showHl=true, showLk=true, sdisc='all'; const NUMIDX=new Map(), LKC=new Map(), HIST=[]; const show={i:true,o:true,open:false,ado:false}; let activeLoc=0, dfilter='all';
 let lview='rooms', rfilter='all', ifilter={status:'open',kind:'all',src:'all',floor:'all',photo:false};
 let db=null, assets=null, user=null, downloads=null, me=null, isEditor=false, readOnly=false;
 let ITEMS=[], BYROOM=new Map(), BYDOOR=new Map(), BYSHEET=new Map(), PHOTOS=new Map(), XF=[], DOORLOCS=[], DOORSHEETS=new Map(), SHEETOPEN=[];
@@ -978,8 +995,50 @@ function drawMarks(){
     const c=isClosed(n)?' c':(n.kind==='cond'||n.kind==='note')?' r':''; const ph=(PHOTOS.get(n.id)||[]).length?' ph':''; const on=n.id===focusId?' on':''; const mr=n.s!==cur?' mir':'';
     h+=`<button class="ip${c}${ph}${on}${mr}" data-i="${esc(n.id)}" style="left:${q[0]}px;top:${q[1]}px" aria-label="${esc(KIND[n.kind]||'Item')} in ${esc(n.room)}"></button>`; }
   if(draft&&draft.s===cur&&OLD==null) h+=`<div class="dp" style="left:${draft.x}px;top:${draft.y}px"></div>`;
+  if(OLD!==cur) sheetLinks(cur).forEach((l,j)=>{ const c=l.c; h+=`<button class="lk ${c[4]}${l.t.sp?' sp':''}" data-l="${j}" style="left:${c[0]}px;top:${c[1]}px;width:${c[2]-c[0]}px;height:${c[3]-c[1]}px" title="${esc(lkName(l.t))}" aria-label="${esc(lkName(l.t))}"></button>`; });
   marks.innerHTML=h;
 }
+
+/* ---------- callout links: detail bubbles, section and elevation markers and sheet references (sheet.cx, read from the PDF text) ---------- */
+const DISCO=['General','Architectural','Interior design','Structural','Mechanical','Plumbing','Fire protection','Electrical','Telecommunications','Civil','Landscape','Food service','Other'];
+const discOf=sh=>sh.disc||(typeof dwgDisc==='function'?dwgDisc(sh.num):'Architectural');
+function sheetLinks(i){ if(LKC.has(i)) return LKC.get(i); const sh=SHEETS[i], out=[];
+  for(const c of (sh&&sh.cx)||[]){ if(c[4]==='t') continue; const t=typeof dwgTarget==='function'?dwgTarget(c,sh.num,NUMIDX):null; if(!t) continue; if(t.s===i&&!t.id) continue; if(t.sp&&!CTX.openSpec) continue; out.push({c,t}); }
+  LKC.set(i,out); return out; }
+function lkName(t){ if(t.sp) return `Project manual detail ${t.sp}`; const s=SHEETS[t.s]; return `${t.id?(s&&/ELEVATION/i.test(s.title||'')&&/^\d{1,2}$/.test(t.id)?'Elevation ':'Detail ')+t.id+' on ':''}${s.num}${s.title?' · '+s.title:''}`; }
+const idKey=v=>String(v||'').toUpperCase().replace(/\s+/g,'');
+function detailTags(i){ return ((SHEETS[i]||{}).cx||[]).filter(c=>c[4]==='t'); }
+function findTag(i,id){ const T=detailTags(i), k=idKey(id), base=k.replace(/R\d+$/,''), num=(k.match(/^\d+/)||[''])[0];
+  return T.find(c=>idKey(c[5])===k)||T.find(c=>idKey(c[5]).replace(/R\d+$/,'')===base)||(num?T.find(c=>(idKey(c[5]).match(/^\d+/)||[''])[0]===num&&/^\d+(R\d+)?$/.test(idKey(c[5]))):null)||null; }
+/* the area a detail occupies: from its title tag up to the next detail above it, across to the next detail to its right */
+function detailBox(i,tag){
+  const sh=SHEETS[i], T=detailTags(i).filter(c=>c!==tag), bh=Math.max(20,tag[3]-tag[1]), cy=(tag[1]+tag[3])/2, wl=sh.w>sh.h?sh.w*0.855:sh.w;
+  const left=Math.max(0,tag[0]-bh*0.6);
+  const rs=T.filter(o=>Math.abs((o[1]+o[3])/2-cy)<sh.h*0.06&&o[0]>tag[2]).map(o=>o[0]-bh*0.6);
+  const right=Math.min(wl,rs.length?Math.min(...rs):wl);
+  const bottom=Math.min(sh.h,tag[3]+bh*1.4);
+  const ab=T.filter(o=>o[3]<tag[1]-bh*0.5&&o[0]<right-bh&&o[0]>left-sh.w*0.08).map(o=>o[3]+bh*1.5);
+  const top=Math.max(0,ab.length?Math.max(...ab):0);
+  if(right-left<bh*3||bottom-top<bh*3) return [Math.max(0,tag[0]-sh.w*0.12),Math.max(0,tag[1]-sh.h*0.3),Math.min(sh.w,tag[2]+sh.w*0.18),Math.min(sh.h,tag[3]+bh)];
+  return [left,top,right,bottom]; }
+function flashBox(b){ SR.querySelectorAll('.dhl').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='dhl'; d.style.cssText=`left:${b[0]}px;top:${b[1]}px;width:${b[2]-b[0]}px;height:${b[3]-b[1]}px`; world.appendChild(d); setTimeout(()=>d.remove(),3000); }
+function zoomBox(b,anim){ const v=vw(), bw=Math.max(40,b[2]-b[0]), bhh=Math.max(40,b[3]-b[1]); const k=Math.max(fitK(),Math.min(3,Math.min(v.w/bw,v.h/bhh)*0.92)); centerOn((b[0]+b[2])/2,(b[1]+b[3])/2,k,anim); }
+function goDetail(i,id){
+  const sh=SHEETS[i]; if(!id){ fit(true); return; }
+  const tag=findTag(i,id);
+  if(!tag){ fit(true); toast(`${sh.num}: detail ${id} has no title tag that could be read, so the whole sheet is shown.`); return; }
+  const b=detailBox(i,tag); zoomBox(b,true); flashBox(b);
+  if(tag[7]) toast(`${tag[5]} · ${tag[7]} (${sh.num})`); }
+function pushHist(){ if(cur<0) return; HIST.push({s:cur,k:S.k,x:S.x,y:S.y}); if(HIST.length>30) HIST.shift(); lkBack(); }
+function lkBack(){ const b=$('lkback'), h=HIST[HIST.length-1]; b.classList.toggle('on',!!h); if(h) b.textContent='‹ Back to '+SHEETS[h.s].num+(SHEETS[h.s].title?' · '+SHEETS[h.s].title:''); }
+function followLink(l){
+  const t=l.t; hideHint();
+  if(t.sp){ CTX.openSpec(t.sp,{s:cur,k:S.k,x:S.x,y:S.y,hist:HIST.slice()}); return; }
+  pushHist(); if(SUBJ&&innerWidth<=900) closePanel();
+  if(t.s===cur){ goDetail(cur,t.id); return; }
+  showSheet(t.s,()=>{ fit(false); requestAnimationFrame(()=>goDetail(t.s,t.id)); }); buildSheets(); }
+$('lkback').onclick=()=>{ const h=HIST.pop(); lkBack(); if(!h) return; showSheet(h.s,()=>{ S.k=h.k; S.x=h.x; S.y=h.y; apply(true); }); };
+$('kLk').onclick=()=>{ showLk=!showLk; $('kLk').classList.toggle('on',showLk); world.classList.toggle('nolk',!showLk); ls.set('showLk',showLk); };
 
 /* ---------- side panel: a room or a door ---------- */
 function openRoom(k,o={}){ openSubj({t:'room',id:k},o); }
@@ -1476,13 +1535,18 @@ async function offlineCopy(incPh,set){
 function refreshList(){ if(lview==='items') buildItems(); else if(lview==='file') buildFile(); else if(lview==='doors') buildDoors(); else if(lview==='sheets') buildSheets(); else buildRooms(); }
 function buildSheets(){
   const q=$('sq').value.trim().toUpperCase(); let h='', last='';
+  const cnt={}; SHEETS.forEach(sh=>{ const d=discOf(sh); cnt[d]=(cnt[d]||0)+1; });
+  const ds=Object.keys(cnt).sort((a,b)=>(DISCO.indexOf(a)+99*(DISCO.indexOf(a)<0))-(DISCO.indexOf(b)+99*(DISCO.indexOf(b)<0)));
+  if(!cnt[sdisc]) sdisc='all';
+  $('sdisc').innerHTML=ds.length>1?[['all','All',SHEETS.length],...ds.map(d=>[d,d,cnt[d]])].map(([v,l,n])=>`<button class="chip${sdisc===v?' on':''}" data-disc="${esc(v)}" aria-pressed="${sdisc===v}">${esc(l)}<small>${n}</small></button>`).join(''):'';
   for(const i of (D.order_sheets||SHEETS.map((_,i)=>i))){ const sh=SHEETS[i];
+    if(sdisc!=='all'&&discOf(sh)!==sdisc) continue;
     if(q&&!(sh.num.toUpperCase().includes(q)||(sh.title||'').toUpperCase().includes(q))) continue;
     if(sh.ser!==last){ h+=`<div class="gh">${esc(sh.ser||'')}</div>`; last=sh.ser; }
     const n=SHEETOPEN[i]||0;
     const V=sh.revs||[], pv=V.length>1?V[V.length-2]:null;
     h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(revName(pv.rev))}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}</button>`; }
-  $('slist').innerHTML=h||'<p class="empty" style="padding:16px">No matching drawings.</p>';
+  $('slist').innerHTML=(h||'<p class="empty" style="padding:16px">No matching drawings.</p>')+(CTX.addSets&&!readOnly?'<button class="btn sm sadd" id="sAdd">Add or update drawing sets (PDF)…</button>':'');
 }
 function openListView(v){ list.classList.add('open'); HOST.classList.add('list-open'); if(innerWidth<=900) closePanel(); lview=v; syncLtabs(); apply(false); if(v==='sheets') setTimeout(()=>{ const el=$('slist').querySelector('.item.on'); el&&el.scrollIntoView({block:'center'}); },30); }
 function syncLtabs(){ for(const [id,v] of [['lvRooms','rooms'],['lvDoors','doors'],['lvItems','items'],['lvSheets','sheets'],['lvFile','file']]) $(id).classList.toggle('on',lview===v); for(const [id,v] of [['roomsView','rooms'],['doorsView','doors'],['itemsView','items'],['sheetsView','sheets'],['fileView','file']]) $(id).style.display=lview===v?'flex':'none'; refreshList(); }
@@ -1490,7 +1554,8 @@ $('btnList').onclick=()=>{ list.classList.toggle('open'); HOST.classList.toggle(
 $('listClose').onclick=()=>{ list.classList.remove('open'); HOST.classList.remove('list-open'); apply(false); };
 SR.querySelector('.ltabs').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; lview=c.dataset.v; syncLtabs(); };
 $('sq').oninput=buildSheets;
-$('slist').onclick=e=>{ const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
+$('sdisc').onclick=e=>{ const c=e.target.closest('[data-disc]'); if(!c) return; sdisc=c.dataset.disc; ls.set('sdisc',sdisc); buildSheets(); };
+$('slist').onclick=e=>{ if(e.target.closest('#sAdd')){ CTX.addSets(); return; } const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
 $('rfil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; rfilter=c.dataset.f; buildRfil(); buildRooms(); };
 $('ifil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; for(const k of ['status','kind','src','floor']) if(c.dataset[k]) ifilter[k]=c.dataset[k]; if(c.dataset.photo) ifilter.photo=!ifilter.photo; ls.set('ifilter',ifilter); buildIfil(); buildItems(); };
 $('q').oninput=buildRooms; $('dq').oninput=buildDoors;
@@ -1523,7 +1588,7 @@ function centroid(a){ return {x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,
 function baseline(){ const a=[...pts.values()]; G.c=centroid(a); G.d=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0; G.s={...S}; }
 view.addEventListener('pointerdown',e=>{ if(cur<0||(e.pointerType==='mouse'&&e.button!==0)) return; try{view.setPointerCapture(e.pointerId)}catch(_){}
   const p=local(e); pts.set(e.pointerId,p);
-  if(pts.size===1) G={t0:performance.now(),p0:p,moved:false,multi:false,hit:e.target.closest('.ip,.pin,.dot,.rm')}; else G.multi=true;
+  if(pts.size===1) G={t0:performance.now(),p0:p,moved:false,multi:false,hit:e.target.closest('.ip,.pin,.dot,.rm,.lk')}; else G.multi=true;
   world.classList.remove('anim'); baseline(); hideHint(); });
 view.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!G) return; const p=local(e); pts.set(e.pointerId,p);
   if(Math.hypot(p.x-G.p0.x,p.y-G.p0.y)>10) G.moved=true;
@@ -1534,6 +1599,7 @@ view.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!G) return; c
 function tapAt(p,hit){
   const wx=(p.x-S.x)/S.k, wy=(p.y-S.y)/S.k;
   const focusText=()=>setTimeout(()=>{ const t=$('ntext'); if(t&&innerWidth>900&&tapAdd) t.focus({preventScroll:true}); },80);
+  if(hit&&hit.classList.contains('lk')){ const l=sheetLinks(cur)[+hit.dataset.l]; if(l) followLink(l); return; }
   if(hit&&hit.classList.contains('ip')){ const n=ITEMS.find(x=>x.id===hit.dataset.i); if(n){ draft=null; if(n.room) openRoom(n.room,{tab:'items',focus:n.id}); else openSubj({t:'sheet',id:n.s},{tab:'items',focus:n.id}); } return; }
   if(hit&&(hit.classList.contains('pin')||hit.classList.contains('dot'))){ draft=null; openDoor(hit.dataset.d,{tab:'items',focus:null}); if(PHONE()) setTimeout(()=>centerOn(wx,wy,0,true),30); focusText(); return; }
   if(hit&&hit.classList.contains('rm')){ draft=null; openRoom(hit.dataset.r,{tab:'items',focus:null}); if(PHONE()) setTimeout(()=>centerOn(wx,wy,0,true),30); focusText(); return; }
@@ -1591,13 +1657,17 @@ async function connect(){
   PJ=data.project||{}; NPRIM=Math.max(1,SHEETS.findIndex(s=>!s.floor)<0?SHEETS.length:SHEETS.findIndex(s=>!s.floor));
   SHEETS.forEach(s=>{ if(s.ceil===undefined) s.ceil=/REFLECTED CEILING|\bRCP\b/i.test(s.title||''); });
   $('ptitle').textContent=PNAME+' · Field Review'; SR.querySelectorAll('.seqn').forEach(e=>e.textContent=lab('seqName','ILST'));
+  SHEETS.forEach((s,i)=>{ const k=String(s.num||'').toUpperCase().replace(/[\s-]/g,''); if(k&&!NUMIDX.has(k)) NUMIDX.set(k,i); });
+  showLk=ls.get('showLk',true); $('kLk').classList.toggle('on',showLk); world.classList.toggle('nolk',!showLk); sdisc=ls.get('sdisc','all');
   XF=data.xf||[]; DOORLOCS=SHEETS.map(()=>[]);
   for(const d of DOORS){ const seen=new Set(); for(const l of d.locs){ for(const [si,q] of mirrors(l.s,l.x,l.y)){ if(seen.has(si)||SHEETS[si].ceil) continue; seen.add(si); DOORLOCS[si].push({d,x:q[0],y:q[1],r:Math.max(18,l.r*q[2])}); } } DOORSHEETS.set(d.id,[...seen]); }
   for(const d of DOORS){ DOORBY.set(d.id,d); const r=doorRoom(d.id); if(r){ if(!ROOMDOORS.has(r)) ROOMDOORS.set(r,[]); ROOMDOORS.get(r).push(d); } }
   tapAdd=ls.get('tapAdd',true); $('kTap').classList.toggle('on',tapAdd);
   ifilter={...ifilter,...ls.get('ifilter',{})};
   buildRfil(); buildDfil(); buildIfil(); keyState(); rebuild();
-  showSheet(Math.min(ls.get('sheet',1),SHEETS.length-1));
+  const RS=CTX.restore;
+  if(RS&&RS.s>=0&&RS.s<SHEETS.length){ (RS.hist||[]).forEach(h=>{ if(h.s<SHEETS.length) HIST.push(h); }); showSheet(RS.s,()=>{ fit(false); S.k=RS.k; S.x=RS.x; S.y=RS.y; apply(false); }); lkBack(); }
+  else showSheet(Math.min(ls.get('sheet',1),SHEETS.length-1));
   connect();
 }).catch(()=>{ $('loading').textContent='Could not load the field data – check the connection and reopen.'; });
 
@@ -2230,7 +2300,7 @@ function render(){
  if(v!=='dashboard'&&!P()){m.innerHTML=`<div class="empty"><p>No project selected.</p>${CAN?'<button class="btn pri" data-a="newp">Create a project</button>':''}</div>`;return}
  if(P())loadFRD(S.pid);
  if(v==='drawings'){if(mountFR())return;m.innerHTML=vDrawingsOff();return}else unmountFR();
- setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}},0);
+ setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}if(S.openAds&&!dlg.open){S.openAds=0;if(view()==='project')openAddSets()}},0);
  m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,project:vProject,schedule:vSched})[v]();
 }
 function projSelect(){
@@ -2404,7 +2474,7 @@ function loadFRD(pid){
   j=mergeRevs(j,pid);
   const rf={};(j.sheets||[]).forEach(sh=>{if(sh.floor)(sh.rooms||[]).forEach(([k])=>{if(!rf[k])rf[k]=sh.floor+(sh.part?' – Part '+sh.part:'')})});
   S.frd[pid]={ver,rooms:j.rooms||{},order:j.order||[],doors:j.doors||[],groups:j.groups||{},legend:j.legend||{},project:j.project||{},seeds:j.seeds||[],roomFloor:rf,
-   sheets:(j.sheets||[]).map(sh=>({num:sh.num,img:sh.img,w:sh.w,h:sh.h,title:sh.title,floor:sh.floor,part:sh.part,ser:sh.ser,rev:sh.rev||'',revs:(sh.revs||[]).map(v=>({rev:v.rev,by:v.by||'',date:v.date||''}))}))};
+   sheets:(j.sheets||[]).map(sh=>({num:sh.num,img:sh.img,w:sh.w,h:sh.h,title:sh.title,floor:sh.floor,part:sh.part,ser:sh.ser,disc:sh.disc||dwgDisc(sh.num),nlk:(sh.cx||[]).filter(c=>c[4]!=='t').length,rev:sh.rev||'',revs:(sh.revs||[]).map(v=>({rev:v.rev,by:v.by||'',date:v.date||''}))}))};
   queue();
  }).catch(()=>{S.frd[pid]={err:1,ver};queue()});
  if(!S.specd)S.specd={};
@@ -2474,13 +2544,25 @@ function mountFR(){
  unmountFR();
  FRH=document.createElement('div');FRH.id='frhost';document.body.appendChild(FRH);
  const sr=FRH.attachShadow({mode:'open'});sr.appendChild(document.getElementById('frvT').content.cloneNode(true));
- FRP=S.pid;FRH._nr=srevSig(S.pid);document.documentElement.classList.add('fr-on');const focus=S.frFocus;S.frFocus='';
+ FRP=S.pid;FRH._nr=srevSig(S.pid);document.documentElement.classList.add('fr-on');const focus=S.frFocus;S.frFocus='';const restore=S.frRestore&&S.frRestore.pid===S.pid?S.frRestore:null;S.frRestore=null;
  try{FRI=FRV(FRH,{pid:S.pid,key:p.fr.key,name:(p.no?p.no+' · ':'')+(p.name||''),base:'p/'+encodeURIComponent(p.fr.key)+'/',dataUrl:p.fr.dataA?'/_blob/'+p.fr.dataA:'',db,user,assets,downloads:dl,focus,today,
   nextDefNum:()=>nextDefNum(FRP),mergeRevs:d=>mergeRevs(d,FRP),onSaved:b=>pinSaved(FRP,b),
-  visit:{get:d=>visitOf(FRP,d),save:(d,v)=>saveVisit(FRP,d,v),info:d=>visitInfo(FRP,d),openFsr:d=>openFsrDay(FRP,d)},onBack:()=>{location.hash=S.lastHash&&S.lastHash!=='#drawings'?S.lastHash:'#deficiencies'}})}
+  visit:{get:d=>visitOf(FRP,d),save:(d,v)=>saveVisit(FRP,d,v),info:d=>visitInfo(FRP,d),openFsr:d=>openFsrDay(FRP,d)},
+  openSpec:(code,view)=>openSpecDetail(code,view),addSets:CAN&&assets?()=>{S.openAds=1;location.hash='#project'}:null,restore:restore,onBack:()=>{location.hash=S.lastHash&&S.lastHash!=='#drawings'?S.lastHash:'#deficiencies'}})}
  catch(e){console.error(e);unmountFR();return false}
  return true;
 }
+/* a callout on a drawing that points to a project manual detail (e.g. 3/AP5 → AP5.03): open it in the spec viewer */
+function openSpecDetail(code,view){
+ const sd=loadSpecs(S.pid)||{},secs=sd.sections||[];S.spec.tab='sections';S.spec.hit=0;S.spec.want=code;
+ const sec=secs.find(x=>x.n===code)||(!/\./.test(code)&&secs.find(x=>x.n.startsWith(code+'.')));
+ if(sec){S.spec.sel=sec.n;S.spec.q='';S.spec.jump='top'}else{S.spec.q=code;S.spec.sel='';S.spec.jump=1;
+  const R=specQuery(secs,code);if(R&&R.res.length){const best=[...R.res].filter(r=>r.c).sort((a,b)=>b.c-a.c||secs.indexOf(b.s)-secs.indexOf(a.s))[0];if(best)S.spec.sel=best.n}}
+ const f=S.frd[S.pid]||{},sh=view&&f.sheets?f.sheets[view.s]:null;
+ S.frRestore=view?{...view,pid:S.pid}:null;S.specFrom=view?{pid:S.pid,num:sh?sh.num:'',view:S.frRestore}:null;
+ if(location.hash==='#specs')render();else location.hash='#specs';scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=frback]');if(!b)return;e.preventDefault();e.stopPropagation();const f=S.specFrom;if(f&&f.pid===S.pid)S.frRestore=f.view;S.specFrom=null;location.hash='#drawings'},true);
 function unmountFR(){if(FRI){try{FRI.destroy()}catch(e){}}FRI=null;if(FRH){FRH.remove();FRH=null}FRP=null;document.documentElement.classList.remove('fr-on')}
 function vDrawingsOff(){
  const p=P();
@@ -2496,7 +2578,7 @@ function frCard(p){
  const fr=p.fr,f=S.frd[S.pid]||{};
  const waiting=itemsOf(S.pid).filter(i=>i.rdw&&rdwPending(i).length);
  if(!fr||!fr.key)return `<div class="card"><b>Drawings and specifications</b><p class="sub" style="margin:6px 0 10px">Not linked to a project folder yet.</p>${CAN?'<button class="btn sm pri" data-x="lfopen">Link the project folder</button>':''}</div>`;
- return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
+ return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Disciplines',(f.sheets||[]).length?lfDiscSummary(f.sheets)+' · '+f.sheets.reduce((t,x)=>t+(x.nlk||0),0)+' callouts linked':'—'],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${assets?'<button class="btn sm" data-x="adsopen">Add or update drawing sets</button>':''}${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
  ${waiting.length?`<p class="warn" style="margin:10px 0 0">Revised drawings waiting for import: ${waiting.map(i=>esc(ref(i,p))+' ('+esc(rdwPending(i).join(', '))+')').join('; ')}</p>`:''}</div>`;
 }
 /* revised drawings listed on an SI, PC, CD or CO */
@@ -2969,6 +3051,8 @@ function specDoc(sec,Q,hit){
  return {html:out||'<div class="spg"><div class="pb"><p class="sub">This section has no text.</p></div></div>',n:ctr.n};
 }
 function specView(all,raw){
+ if(S.spec.want){const w=S.spec.want,sec=all.find(x=>x.n===w)||(!/\./.test(w)&&all.find(x=>x.n.startsWith(w+'.')));S.spec.want='';
+  if(sec){S.spec.sel=sec.n;S.spec.q='';S.spec.hit=0;S.spec.jump='top';raw='';const q=document.querySelector('[data-a=sq]');if(q)q.value=''}}
  const Q=specQuery(all,raw),hit=S.spec.hit|0;
  let sel=all.find(x=>x.n===S.spec.sel);
  if(Q){const R=Q.res;if(R.length&&(!sel||!R.some(r=>r.s===sel))){sel=(R.find(r=>r.c)||R[0]).s;S.spec.hit=0;S.spec.jump=1}}
@@ -2976,7 +3060,7 @@ function specView(all,raw){
  S.spec.res=Q?Q.res.map(r=>({n:r.n,c:r.c})):[];
  const row=x=>`<button data-a="specsel" data-v="${esc(x.n)}" aria-current="${x===sel}"><b>${esc(x.n)}</b> ${esc(x.t||'')}</button>`;
  let left='';
- if(!Q){let d='';all.forEach(x=>{const k=x.n.slice(0,2);if(k!==d){d=k;left+=`<div class="sdiv">Division ${esc(k)}${SPEC_DIV[k]?' · '+esc(SPEC_DIV[k]):''}</div>`}left+=row(x)})}
+ if(!Q){let d='';all.forEach(x=>{const ap=/^AP\d/.test(x.n),k=ap?x.n.split('.')[0]:x.n.slice(0,2);if(k!==d){d=k;left+=ap?`<div class="sdiv">Project manual details · ${esc(x.grp||k)}</div>`:`<div class="sdiv">Division ${esc(k)}${SPEC_DIV[k]?' · '+esc(SPEC_DIV[k]):''}</div>`}left+=row(x)})}
  else{
   left=`<div class="shead">${Q.res.length&&!Q.total?`<b>${Q.res.length}</b> ${Q.res.length===1?'section matches':'sections match'} by number or title.`:Q.res.length?`<b>${Q.total}</b> ${Q.total===1?'match':'matches'} in <b>${Q.res.filter(r=>r.c).length}</b> of ${all.length} sections${Q.mode==='words'?'<br><span class="sub">No exact phrase, so sections with every word are shown.</span>':''}`:`No matches for “${esc(Q.q)}”.`}</div>`;
   left+=Q.res.map(r=>{const sn=r.c?specSnips(r.s,Q,3):[];return `<div class="sres" aria-current="${r.s===sel}"><button data-a="specsel" data-v="${esc(r.n)}" aria-current="${r.s===sel}"><b>${esc(r.n)}</b> ${esc(r.s.t||'')} <span class="cnt">${r.c||(r.num?'number':'title')}</span></button>${sn.map(s=>`<button class="snip" data-a="spechit" data-v="${esc(r.n)}" data-h="${s.h}">${s.html}</button>`).join('')}${r.c>sn.length?`<button class="snip more" data-a="spechit" data-v="${esc(r.n)}" data-h="${sn.length}">${r.c-sn.length} more in this section…</button>`:''}</div>`}).join('');
@@ -2996,7 +3080,7 @@ function specView(all,raw){
 }
 function specIsCsi(M){return M.B.some(b=>b.k==='part')&&M.B.filter(b=>b.k==='art').length>=2}
 const SPDF={},SPIMG=new Map();
-function specPdfDoc(id){if(!SPDF[id])SPDF[id]=loadPdfJs().then(L=>L.getDocument({url:'/_blob/'+id,isEvalSupported:false}).promise).catch(e=>{delete SPDF[id];throw e});return SPDF[id]}
+function specPdfDoc(id){if(!SPDF[id])SPDF[id]=loadPdfJs().then(L=>L.getDocument({url:String(id).includes('/')?id:'/_blob/'+id,isEvalSupported:false}).promise).catch(e=>{delete SPDF[id];throw e});return SPDF[id]}
 const SPFONT=(f,ff)=>{const n=String(f&&f.name||'').replace(/^[A-Z]{6}\+/,''),b=/bold|black|heavy|semibold|demi/i.test(n)?700:400,it=/italic|oblique/i.test(n);
  const fam=/calibri/i.test(n)?"Calibri,Carlito,'Segoe UI',sans-serif":/arial|helvetica|liberationsans/i.test(n)?"Arial,Helvetica,'Liberation Sans',sans-serif":/times|roman|garamond|georgia|cambria/i.test(n)?"'Times New Roman',Times,serif":/courier|mono/i.test(n)?"'Courier New',monospace":/verdana/i.test(n)?'Verdana,sans-serif':/tahoma/i.test(n)?'Tahoma,sans-serif':/century|gothic/i.test(n)?"'Century Gothic',sans-serif":(ff==='serif'?'serif':'Arial,sans-serif');
  // the PDF's own embedded font first (pdf.js registers it with the page), then the closest system font
@@ -3204,7 +3288,8 @@ function vSpecs(){
   const G=f.groups||{},ks=Object.keys(G).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).filter(k=>!q||(k+' '+JSON.stringify(G[k])).toLowerCase().includes(q));
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
  }
- return `<section class="sec"><div class="sh"><h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
+ const back=S.specFrom&&S.specFrom.pid===S.pid?`<button class="btn sm pri" data-x="frback" title="Back to the drawing">‹ Back to ${esc(S.specFrom.num||'the drawing')}</button>`:'';
+ return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
  <div class="filters"><div class="seg">${tabs.map(([k,l])=>`<button data-a="spectab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div><input class="q" type="search" placeholder="${t==='sections'?'Search all specification text, section numbers and titles':'Search this schedule'}" value="${esc(S.spec.q)}" data-a="sq" aria-label="Search specifications"></div>${body}</section>`;
 }
 
@@ -4428,7 +4513,7 @@ function lfScan(list){
  /* drawings and specifications always come from <job>\04-CA\00-Contract Documents */
  const CDR=/(^|\/)04[-\s_]*CA\/00[-\s_]*Contract[-\s_]*Documents(\/|$)/i,cdDir=(files.find(x=>CDR.test(x.dir))||{}).dir||'';
  const pdfs=files.filter(x=>x.ext==='pdf'&&!used.has(x.rel)&&!x.old&&CDR.test(x.dir));
- const draw=pdfs.map(x=>{const s=(x.rel).toLowerCase();let sc=0;if(/draw|dwg|sheets?\b|plans?\b|ifc|issued for|tender|permit|construction set/.test(s))sc+=2;if(/arch|\ba-?\d/.test(s))sc+=3;if(/ifc|issued for construction|re-?issued|construction set/.test(s))sc+=2;if(x.size>5e6)sc+=1;if(/spec|manual|sketch|\bsk[-\s]?\d|markup|survey|geotech|report|struct|mech|elec|civil|landscape/.test(s))sc-=4;return {...x,sc}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc||b.m-a.m).slice(0,12);
+ const draw=pdfs.map(x=>{const s=(x.rel).toLowerCase();let sc=0;if(/draw|dwg|sheets?\b|plans?\b|ifc|issued for|tender|permit|construction set/.test(s))sc+=2;if(/arch|\ba-?\d/.test(s))sc+=3;if(/struct|mech|elec|plumb|civil|landscape|consult|\b[smecl]-?\d/.test(s))sc+=2;if(/ifc|issued for construction|re-?issued|construction set/.test(s))sc+=2;if(x.size>5e6)sc+=1;if(/spec|manual|sketch|\bsk[-\s]?\d|markup|survey|geotech|report/.test(s))sc-=4;return {...x,sc}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc||b.m-a.m).slice(0,24);
  const spec=pdfs.map(x=>{const s=x.rel.toLowerCase();let sc=0;if(/project manual|specification|\bspecs?\b/.test(s))sc+=3;if(/vol(ume)?\.?\s*\d|div(ision)?\s*\d/.test(s))sc+=1;if(/addend|sketch|markup/.test(s))sc-=3;return {...x,sc}}).filter(x=>x.sc>=2).sort((a,b)=>b.sc-a.sc||b.m-a.m);
  const best=spec[0];spec.forEach(x=>{x.on=!!best&&x.dir===best.dir&&Math.abs(x.m-best.m)<5*864e5});
  const matrix=files.filter(x=>['xlsx','xls','csv','pdf'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
@@ -4448,7 +4533,7 @@ function drawLink(){
   L.docT=docT;
   body=`<p class="sub">${esc(S_.root)}: ${S_.files.length} files listed${L.recheck?`, ${L.nNew} new or changed since ${esc(fd(fr.checked||''))}`:''}.</p>
   <div class="fg"><label class="w">Folder path on the server (for the record)<textarea class="one" rows="1" id="lf_path" placeholder="e.g. L:\\2019\\${esc(S_.root)}">${esc(L.path||fr.path||'')}</textarea></label></div>
-  ${L.recheck&&fr.key?'':!S_.cd?`<h4>Drawings and specifications</h4><p class="warn">There is no 04-CA\\00-Contract Documents folder in ${esc(S_.root)}. Drawings and specifications are only taken from that folder, so none are set up. Check that you chose the job’s root folder.</p>`:`<h4>Drawing set</h4><p class="sub">From 04-CA\\00-Contract Documents.</p>${S_.draw.length?`<div class="fg"><label class="w">Architectural drawing set (PDF)<select id="lf_draw"><option value="">Don’t build the drawings now</option>${S_.draw.map((x,i)=>`<option value="${i}"${i===L.drawI?' selected':''}>${esc(x.name)} · ${esc(x.dir)} · ${lfMB(x.size)} · ${esc(fd(ymd(new Date(x.m))))}</option>`).join('')}</select></label><label class="cb"><input type="checkbox" id="lf_arch"${L.arch?' checked':''}> Architectural sheets only (sheet numbers starting with A)</label></div>`:'<p class="sub">No drawing set PDF found in 04-CA\\00-Contract Documents.</p>'}
+  ${L.recheck&&fr.key?'':!S_.cd?`<h4>Drawings and specifications</h4><p class="warn">There is no 04-CA\\00-Contract Documents folder in ${esc(S_.root)}. Drawings and specifications are only taken from that folder, so none are set up. Check that you chose the job’s root folder.</p>`:`<h4>Drawing set</h4><p class="sub">From 04-CA\\00-Contract Documents.</p>${S_.draw.length?`<p class="sub">Tick every drawing set to include: architectural and each consultant’s (structural, mechanical, electrical, civil, landscape). Sheets are sorted by discipline from their numbers, and every callout is linked.</p><div class="lfl">${S_.draw.map((x,i)=>`<label class="cb"><input type="checkbox" data-lfdraw="${i}"${(L.drawOn||[]).includes(i)?' checked':''}> ${esc(x.name)} <span class="sub">${esc(x.dir)} · ${lfMB(x.size)} · ${esc(fd(ymd(new Date(x.m))))}</span></label>`).join('')}</div>`:'<p class="sub">No drawing set PDF found in 04-CA\\00-Contract Documents.</p>'}
   <h4>Specifications</h4>${S_.spec.length?`<div class="lfl">${S_.spec.slice(0,12).map((x,i)=>`<label class="cb"><input type="checkbox" data-lfspec="${i}"${x.on?' checked':''}> ${esc(x.name)} <span class="sub">${esc(x.dir)} · ${lfMB(x.size)}</span></label>`).join('')}</div>`:'<p class="sub">No project manual PDF found in 04-CA\\00-Contract Documents.</p>'}`}
   <h4>Contract documents</h4>${docT.length?`<div class="lfl">${docT.map(x=>`<label class="cb"><input type="checkbox" data-lfdoc="${x.t}"${x.add.length?' checked':''}${x.add.length?'':' disabled'}> ${esc(x.n)}: ${x.ds.length} found${x.add.length<x.ds.length?`, ${x.ds.length-x.add.length} already in the register`:''}${x.add.length?` <span class="sub">(${x.add.slice(0,6).map(d=>esc(code(p,x.t))+'-'+String(d.num).padStart(3,'0')).join(', ')}${x.add.length>6?'…':''})</span>`:''}</label>`).join('')}</div>
    <label class="cb"><input type="checkbox" id="lf_attach"${L.attach?' checked':''}> Attach the PDFs of RFIs and submittals dated in the last 30 days, so they can be marked up</label>
@@ -4468,14 +4553,14 @@ function drawLink(){
 const lfLog=(t,c)=>{const L=lfState();if(!L)return;const last=L.log[L.log.length-1];if(c==='prog'&&last&&last.c==='prog')last.t=t;else L.log.push({t,c});const ol=dlg.querySelector('.lflog');if(ol)ol.innerHTML=L.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('');else drawLink()};
 async function lfPicked(list){
  const L=lfState();if(!L)return;if(!list.length){L.err='The folder looks empty, or the browser did not share its files.';drawLink();return}
- toast('Listing '+list.length+' files…');const sc=lfScan(list),p=P(),fr=p.fr||{};L.scan=sc;L.drawI=sc.draw.length?0:-1;
+ toast('Listing '+list.length+' files…');const sc=lfScan(list),p=P(),fr=p.fr||{};L.scan=sc;L.drawOn=sc.draw.map((_,i)=>i);
  if(L.recheck){const prev=new Map(((S.fst||{})[S.pid]||[]).map(x=>[x.r,x]));let n=0;sc.files.forEach(x=>{const o=prev.get(x.rel);x.isNew=!o||o.m!==x.m||o.s!==x.size;if(x.isNew)n++});
   Object.values(sc.docs).forEach(d=>{d.isNew=d.files.some(f=>{const o=prev.get(f.rel);return !o||o.m!==f.m})});L.nNew=n}
  if(!p.no&&/^\d{3,5}[A-Z]?$/.test(sc.root))L.setNo=sc.root;
  L.step='review';drawLink();
 }
 function lfRead(){const L=lfState(),g=id=>dlg.querySelector('#'+id);
- L.path=(g('lf_path')||{}).value??L.path;const d=g('lf_draw');L.drawI=d?(d.value===''?-1:+d.value):-1;const a=g('lf_arch');if(a)L.arch=a.checked;const t=g('lf_attach');if(t)L.attach=t.checked;
+ L.path=(g('lf_path')||{}).value??L.path;if(dlg.querySelector('[data-lfdraw]'))L.drawOn=[...dlg.querySelectorAll('[data-lfdraw]')].filter(e=>e.checked).map(e=>+e.dataset.lfdraw);const t=g('lf_attach');if(t)L.attach=t.checked;
  L.specOn=[...dlg.querySelectorAll('[data-lfspec]')].filter(e=>e.checked).map(e=>+e.dataset.lfspec);L.docOn=[...dlg.querySelectorAll('[data-lfdoc]')].filter(e=>e.checked).map(e=>e.dataset.lfdoc);
  const m=g('lf_matrix');L.matI=m?(m.value===''?-1:+m.value):-1}
 async function lfGo(){
@@ -4507,7 +4592,11 @@ async function lfGo(){
    if(all.length){const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));specsA=up.id;lfLog(`Specifications: ${all.length} sections read.`,'ok')}else lfLog('No specification sections could be read (the PDFs may have no searchable text).','warn')}
   // 4. drawing set
   let set=null;
-  if(L.drawI>=0&&sc.draw[L.drawI]){const f=sc.draw[L.drawI];lfLog('Opening '+f.name+'…');set=await lfBuildSet(f,L.arch,t=>lfLog(t,'prog'));L.log[L.log.length-1].c='ok';L.setFile=f;L.sheets=set.sheets;L.set=set;L.noText=set.noText}
+  const dfs=(L.drawOn||[]).map(i=>sc.draw[i]).filter(Boolean).sort((a,b)=>a.m-b.m);
+  if(dfs.length){const all=[];let noText=false;
+   for(const f of dfs){lfLog('Opening '+f.name+'…');const r=await lfBuildSet(f,false,t=>lfLog(t,'prog'));L.log[L.log.length-1].c='ok';all.push(...r.sheets);noText=noText||r.noText}
+   set={sheets:lfDedupe(all),noText};L.setFile=dfs[dfs.length-1];L.setFiles=dfs.map(f=>f.rel);L.sheets=set.sheets;L.set=set;L.noText=noText;
+   lfLog(`Drawings: ${set.sheets.length} sheets (${lfDiscSummary(set.sheets)}), ${set.sheets.reduce((n,s)=>n+(s.cx||[]).filter(c=>c[4]!=='t').length,0)} callouts linked.`,'ok')}
   // 5. folder record and project link
   const fst=sc.files.filter(x=>['pdf','xlsx','xls','csv','dwg'].includes(x.ext)).map(x=>({r:x.rel,s:x.size,m:x.m}));
   try{const up=await assets.upload(new Blob([JSON.stringify(fst)],{type:'application/json'}));L.fstA=up.id}catch(e){}
@@ -4567,8 +4656,77 @@ async function lfSpecs(f,prog){
 }
 /* sections read from several PDFs: one entry per number, pages in file order */
 function specMerge(secs){const m=new Map();secs.forEach(s=>{const k=s.n;if(!m.has(k))m.set(k,s);else{const o=m.get(k);if(s.ln){o.ln=(o.ln||[]).concat(s.ln);o.pgs=(o.pgs||[]).concat(s.pgs||[])}if(s.text)o.text=(o.text?o.text+'\n':'')+s.text;if(s.pdfs)o.pdfs=(o.pdfs||[]).concat(s.pdfs)}});return [...m.values()].sort((a,b)=>a.n.localeCompare(b.n))}
+/* ---- drawing callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from a sheet's text ----
+   items: [{s,x,y,w,h}] in sheet pixels (x left, y baseline, h font height), horizontal text only. own: this sheet's number.
+   Returns cx: [[x0,y0,x1,y1,kind,id,ref,title]] kind b = callout bubble, t = detail title tag, e = elevation marker, n = sheet named in a note. */
+function dwgScan(items,W,H,own){
+ const norm=s=>{s=String(s||'').replace(/\s+/g,' ').trim();const p=s.split(' ');if(p.length>1&&p.every(x=>x.length<=2))s=p.join('');return s};
+ const T=items.map(t=>({...t,raw:String(t.s||''),s:norm(t.s)})).filter(t=>t.s);
+ T.forEach(t=>{t.cx=t.x+t.w/2;t.top=t.y-t.h*0.8;t.bot=t.y+t.h*0.15});
+ const ID=/^(?:\d{1,3}[A-Z]?(?:R\d)?|[A-Z]{1,2}\d?)$/,REF=/^(?:[A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?|\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)$/,AP=/^AP\d{1,2}(?:\.\d{1,2})?$/;
+ const ownS=String(own||'').toUpperCase(),ownShort=ownS.replace(/^[A-Z]+-?/,'');
+ const isOwn=r=>r===ownS||(/^\d/.test(r)&&r===ownShort);
+ const big=Math.max(...T.map(t=>t.h),1);
+ const out=[],used=new Set();
+ const box=(a,pad)=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;a.forEach(t=>{x0=Math.min(x0,t.x);x1=Math.max(x1,t.x+t.w);y0=Math.min(y0,t.top);y1=Math.max(y1,t.bot)});return [x0-pad,y0-pad,x1+pad,y1+pad]};
+ const r1=v=>Math.round(v);
+ // bubbles: a detail number with the sheet number(s) printed under it
+ for(const I of T){
+  if(!ID.test(I.s)||I.h>big*0.6)continue;
+  const R=T.filter(r=>r!==I&&(REF.test(r.s)||AP.test(r.s))&&r.y>I.y&&r.y-I.y>I.h*0.35&&r.y-I.y<I.h*2.3&&r.h<=I.h*1.1&&Math.abs(r.cx-I.cx)<I.h*1.9&&(r.x+r.w>I.cx-I.h*2.2));
+  if(!R.length||R.length>2)continue;
+  if(R.length===2&&Math.abs(R[0].y-R[1].y)>I.h*0.5)continue;
+  R.sort((a,b)=>a.x-b.x);const tgt=R[R.length-1],ref=tgt.s.toUpperCase();
+  const all=[I,...R],b=box(all,I.h*0.35),cxm=(b[0]+b[2])/2,cym=(b[1]+b[3])/2,rad=Math.max(b[2]-b[0],b[3]-b[1])/2;
+  // a title to the right (with the scale under it) makes this the detail's own title tag
+  const ttl=T.filter(t=>!all.includes(t)&&/[A-Z]{3,}/i.test(t.s)&&!/^scale\b/i.test(t.s)&&t.x>cxm&&t.x-(cxm+rad)<I.h*3&&Math.abs(t.y-I.y)<I.h*0.9&&t.h>=I.h*0.6).sort((a,b)=>a.x-b.x)[0];
+  const kind=ttl&&isOwn(ref)?'t':'b';
+  out.push([r1(cxm-rad),r1(cym-rad),r1(cxm+rad),r1(cym+rad),kind,I.s,ref,kind==='t'?ttl.s:'']);all.forEach(t=>used.add(t));
+ }
+ // title tags without a sheet number: a number, a title beside it and the scale under the title
+ for(const I of T){
+  if(used.has(I)||!/^\d{1,2}[A-Z]?$/.test(I.s)||I.h>big*0.6)continue;
+  const ttl=T.filter(t=>t!==I&&/[A-Z]{3,}/.test(t.s)&&t.x>I.x+I.w&&t.x-(I.x+I.w)<I.h*2.6&&Math.abs(t.y-I.y)<I.h*0.6&&t.h>=I.h*0.85&&t.h<=I.h*1.2)[0];
+  if(!ttl)continue;
+  const sc=T.find(t=>(/^scale\b/i.test(t.s)||/^1\s+:\s+\d/.test(t.raw))&&t.y>ttl.y&&t.y-ttl.y<ttl.h*2.2&&Math.abs(t.x-ttl.x)<ttl.h*4);
+  if(!sc)continue;
+  const b=box([I],I.h*0.6);out.push([r1(b[0]),r1(b[1]),r1(b[2]),r1(b[3]),'t',I.s,ownS,ttl.s]);used.add(I);
+ }
+ // elevation markers: a sheet number in the middle with elevation numbers around it
+ for(const R of T){
+  if(used.has(R)||!/^\d{1,2}\.\d{1,2}$|^[A-Z]{1,2}\d{1,2}\.\d{1,2}$/.test(R.s)||R.h>big*0.5)continue;
+  const N=T.filter(n=>n!==R&&!used.has(n)&&/^\d{1,2}$/.test(n.s)&&n.h<=R.h*1.3&&Math.hypot(n.cx-R.cx,(n.y-n.h/2)-(R.y-R.h/2))<R.h*3.2&&Math.hypot(n.cx-R.cx,(n.y-n.h/2)-(R.y-R.h/2))>R.h*0.9);
+  if(!N.length||N.length>4)continue;
+  const ref=R.s.toUpperCase(),b=box([R],R.h*0.5);out.push([r1(b[0]),r1(b[1]),r1(b[2]),r1(b[3]),'e','',ref,'']);used.add(R);
+  N.forEach(n=>{const c=box([n],n.h*0.45);out.push([r1(c[0]),r1(c[1]),r1(c[2]),r1(c[3]),'e',n.s,ref,'']);used.add(n)});
+ }
+ // sheets named in notes and drawing lists: 3/A5.1, A5.1, AP1.03, "AP6 sheets"
+ const NOTE=/\b(\d{1,2}[A-Z]?)\s*\/\s*([A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2})\b|\b(AP\d{1,2}(?:\.\d{1,2})?)\b|\b([A-Z]{1,2}-?\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\b/g;
+ for(const t of T){
+  if(used.has(t)||t.h>big*0.5)continue;const s=t.s;let m;NOTE.lastIndex=0;
+  while((m=NOTE.exec(s))){const id=m[1]||'',ref=(m[2]||m[3]||m[4]).toUpperCase();if(!id&&isOwn(ref))continue;
+   const a=m.index,L=s.length||1,x0=t.x+t.w*a/L,x1=t.x+t.w*(a+m[0].length)/L;
+   out.push([r1(x0-2),r1(t.top-2),r1(x1+2),r1(t.bot+2),'n',id,ref,''])}
+ }
+ return out;
+}
+/* where a callout points: {sp:'AP1.03'} for a project manual detail, {s:sheet index, id} for a sheet, or null */
+function dwgTarget(c,own,idx){
+ const id=String(c[5]||''),r=String(c[6]||'').toUpperCase().replace(/[\s-]/g,'');if(!r)return null;
+ let m=r.match(/^AP(\d{1,2})(?:\.(\d{1,2}))?$/);
+ if(m){if(m[2])return {sp:'AP'+m[1]+'.'+m[2].padStart(2,'0')};const d=id.match(/^\d{1,2}/);return {sp:d?'AP'+m[1]+'.'+d[0].padStart(2,'0'):'AP'+m[1]}}
+ if(idx.has(r))return {s:idx.get(r),id};
+ const pre=String(own||'').toUpperCase().match(/^[A-Z]+/);
+ if(pre&&/^\d/.test(r)&&idx.has(pre[0]+r))return {s:idx.get(pre[0]+r),id};
+ return null;
+}
+/* discipline from the sheet number prefix: A architectural, S structural, M mechanical, E electrical, C civil, L landscape … */
+function dwgDisc(num){const p=(String(num||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];
+ return ({A:'Architectural',AP:'Architectural',AD:'Architectural',AS:'Architectural',G:'General',T:'General',CS:'General',ID:'Interior design',I:'Interior design',S:'Structural',SD:'Structural',M:'Mechanical',H:'Mechanical',HVAC:'Mechanical',MP:'Mechanical',P:'Plumbing',PL:'Plumbing',FP:'Fire protection',FS:'Fire protection',SP:'Fire protection',E:'Electrical',EL:'Electrical',FA:'Electrical',TC:'Telecommunications',C:'Civil',CV:'Civil',V:'Civil',L:'Landscape',LS:'Landscape',K:'Food service',Q:'Food service'})[p]||(p?'Other':'Architectural')}
+const DWG_DISCO=['General','Architectural','Interior design','Structural','Mechanical','Plumbing','Fire protection','Electrical','Telecommunications','Civil','Landscape','Food service','Other'];
+const dwgDiscRank=d=>{const i=DWG_DISCO.indexOf(d);return i<0?99:i};
 /* ---- drawing set: sheet numbers and titles from the title block, rooms from tags, plan links from shared rooms ---- */
-const LF_NUM=/^[A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3})?[A-Z]?$/;
+const LF_NUM=/^[A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?$/;
 const LF_SER=n=>{const m=n.match(/^([A-Z]+)-?(\d)/);if(!m)return 'Other';const k=m[1]+m[2];return ({A0:'General',A1:'Site & key plans',A2:'Floor & roof plans',A3:'Reflected ceiling plans',A4:'Elevations & sections',A5:'Wall sections & details',A6:'Stairs',A7:'Enlarged plans',A8:'Interior elevations',A9:'Millwork, finishes & furniture'})[k]||(m[1]==='A'?'Architectural':m[1]+' drawings')};
 const LF_ROOM=/^(?:[A-Z]{0,2}\d{0,2}[:.]\d{2,3}[A-Z]?|[A-Z]?\d{3,4}[A-Z]?)$/;
 const LF_STOP=new Set(['PLP','NFS','ELP','TYP','DN','UP','REF','SIM','CR','EQ','CL','OPEN','ABOVE','BELOW','ADO','HB','FD','NIC','AFF','UNO','MIN','MAX','TO','OF']);
@@ -4581,7 +4739,7 @@ async function lfBuildSet(f,archOnly,prog){
  for(let i=1;i<=N;i++){
   prog(`Drawing set: sheet ${i} of ${N}…`);
   const pg=await pdf.getPage(i),vp1=pg.getViewport({scale:1}),K=2,W=Math.round(vp1.width*K),H=Math.round(vp1.height*K),vp=pg.getViewport({scale:K});
-  const tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);const h=Math.hypot(t.transform[2],t.transform[3])*K;return {s:t.str.trim(),x,y,h,w:t.width*K,hor:Math.abs(t.transform[1])<0.01&&Math.abs(t.transform[2])<0.01}});
+  const tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);const h=Math.hypot(t.transform[2],t.transform[3])*K;const m=Lb.Util.transform(vp.transform,t.transform);return {s:t.str.trim(),x,y,h,w:t.width*K,hor:Math.abs(m[1])<0.01*Math.abs(m[0]||1)&&m[0]>0}});
   if(its.length>20)anyText=true;
   // sheet number: largest matching text in the title block area
   let num='',nh=0;its.forEach(t=>{const s=t.s.replace(/\s+/g,'');if(LF_NUM.test(s)){const sc=t.h+(t.x>W*0.7&&t.y>H*0.6?1000:0);if(sc>nh){nh=sc;num=s}}});
@@ -4594,7 +4752,7 @@ async function lfBuildSet(f,archOnly,prog){
   if(!title){const numH=nh>=1000?nh-1000:nh;const cand=its.filter(t=>t.x>W*0.68&&t.y>H*0.55&&t.hor&&t.h<numH*0.95&&t.h>numH*0.25&&/[A-Z]{3,}/.test(t.s)&&!LF_NUM.test(t.s.replace(/\s+/g,''))&&!/project|client|drawn|checked|date|scale|seal|revision|issued|no\.|sheet\s*(no|number|#)/i.test(t.s)&&(!pname||t.s.toUpperCase()!==pname));
    cand.sort((a,b)=>b.h-a.h);const top=cand[0];if(top){const same=cand.filter(c=>Math.abs(c.h-top.h)<top.h*0.12&&Math.abs(c.x-top.x)<W*0.12&&Math.abs(c.y-top.y)<top.h*3).sort((a,b)=>a.y-b.y);title=same.map(c=>c.s).join(' ')}}
   title=title.replace(/\s+/g,' ').trim();const T=title.toUpperCase();
-  const isPlan=/PLAN/.test(T),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T),primary=/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
+  const disc=dwgDisc(num),isPlan=/PLAN/.test(T),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T),primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
   // room tags: a room number with a name printed just above it
   const rooms=[];if(isPlan){const hor=its.filter(t=>t.hor);hor.forEach(t=>{if(!LF_ROOM.test(t.s)||(t.x>W*0.8&&t.y>H*0.7))return;const cx=t.x+t.w/2;
     const above=hor.filter(a=>a!==t&&Math.abs(a.x+a.w/2-cx)<70&&t.y-a.y>0&&t.y-a.y<38&&/[A-Za-z]{2,}/.test(a.s)&&!/\d/.test(a.s.replace(/\s/g,'').slice(0,1))&&!LF_STOP.has(a.s.toUpperCase()));
@@ -4604,12 +4762,19 @@ async function lfBuildSet(f,archOnly,prog){
   const up=await assets.upload(blob);
   const th=document.createElement('canvas');th.width=280;th.height=Math.round(280*0.35*H/(0.35*W));try{th.getContext('2d').drawImage(cv,cv.width*0.65,cv.height*0.65,cv.width*0.35,cv.height*0.35,0,0,th.width,th.height)}catch(e){}
   let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
-  sheets.push({num,title,floor,part,ser:LF_SER(num),ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary});
+  // callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from the text
+  let cx=[];try{cx=dwgScan(its.filter(t=>t.hor),W,H,num)}catch(e){console.warn('callouts',num,e)}
+  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,file:f.name});
   cv.width=1;cv.height=1;
  }
  try{pdf.destroy()}catch(e){}
  return {sheets,noText:!anyText,file:f.name};
 }
+/* one sheet per number: a later file (newer issue) replaces an earlier one */
+function lfDedupe(list){const m=new Map();list.forEach(s=>m.set(String(s.num).toUpperCase(),s));return [...m.values()]}
+function lfDiscSummary(list){const c={};list.forEach(s=>{const d=s.disc||dwgDisc(s.num);c[d]=(c[d]||0)+1});return Object.entries(c).sort((a,b)=>dwgDiscRank(a[0])-dwgDiscRank(b[0])).map(([d,n])=>n+' '+d.toLowerCase()).join(', ')}
+const lfNk=n=>String(n).toUpperCase().split(/(\d+)/).map(x=>/^\d+$/.test(x)?x.padStart(4,'0'):x).join('');
+function lfOrder(sh){const prim=sh.filter(s=>s.floor).sort((a,b)=>a.num.localeCompare(b.num,undefined,{numeric:true}));const rest=sh.filter(s=>!s.floor).map((s,i)=>({s,i})).sort((a,b)=>dwgDiscRank(a.s.disc||dwgDisc(a.s.num))-dwgDiscRank(b.s.disc||dwgDisc(b.s.num))||a.i-b.i).map(o=>o.s);return [...prim,...rest]}
 function lfLinks(sheets){
  const STD=[0.5,0.75,1,4/3,1.5,2,2.5,3,4],xf=[];
  const plans=sheets.map((s,i)=>({i,s})).filter(o=>o.s.rooms.length>=5);
@@ -4627,19 +4792,57 @@ async function lfSave(btn){
  const L=lfState();dlg.querySelectorAll('[data-lfs]').forEach(e=>{const s=L.sheets[+e.dataset.lfs];if(s)s[e.dataset.k]=e.value.trim()});
  btn.disabled=true;toast('Saving the drawing set…');
  try{
-  const sh=L.sheets.map(s=>({...s})),prim=sh.filter(s=>s.floor).sort((a,b)=>a.num.localeCompare(b.num,undefined,{numeric:true})),rest=sh.filter(s=>!s.floor);
-  const ordered=[...prim,...rest],order_sheets=sh.map(s=>ordered.indexOf(s));
+  const sh=L.sheets.map(s=>({...s})),ordered=lfOrder(sh),order_sheets=sh.map((s,i)=>({s,i})).sort((a,b)=>dwgDiscRank(a.s.disc||dwgDisc(a.s.num))-dwgDiscRank(b.s.disc||dwgDisc(b.s.num))||a.i-b.i).map(o=>ordered.indexOf(o.s));
   const rooms={},ord=[];ordered.forEach(s=>s.rooms.forEach(([k,,,n])=>{if(!rooms[k]){rooms[k]={n:n||'',h:'',p:0,c:[]};ord.push(k)}}));
   ord.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const p=P(),data={project:{name:p.name||'',key:(p.fr||{}).key||'',fsrShort:'FSR',seqName:'Sequence',seqSource:'',rfsLabel:'Room finish schedule',doorSchedLabel:'Door schedule'},
-   sheets:ordered.map(s=>({num:s.num,floor:s.floor,part:s.part,title:s.title,ser:s.ser,ceil:s.ceil,w:s.w,h:s.h,img:s.img,rooms:s.rooms.map(r=>[r[0],r[1],r[2]]),rev:s.rev,revs:s.revs})),
-   rooms,order:ord,legend:{abbr:{},rem:{},door:{abbr:{},rem:{}}},doors:[],groups:{},seeds:[],xf:lfLinks(ordered),order_sheets,src:{drawings:L.setFile?L.setFile.rel:''}};
+   sheets:ordered.map(s=>({num:s.num,floor:s.floor,part:s.part,title:s.title,ser:s.ser,disc:s.disc||dwgDisc(s.num),ceil:s.ceil,w:s.w,h:s.h,img:s.img,rooms:s.rooms.map(r=>[r[0],r[1],r[2]]),rev:s.rev,revs:s.revs,cx:s.cx||[]})),
+   rooms,order:ord,legend:{abbr:{},rem:{},door:{abbr:{},rem:{}}},doors:[],groups:{},seeds:[],xf:lfLinks(ordered),order_sheets,src:{drawings:L.setFile?L.setFile.rel:'',sets:L.setFiles||[]}};
   const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const fr={...(P().fr||{}),src:'blob',dataA:up.id,sheets:ordered.length,set:L.setFile?L.setFile.name.replace(/\.pdf$/i,''):'',updated:today(),ver:String((+((P().fr||{}).ver)||0)+1)};
   await db.doc('projects/'+S.pid).update({fr:JSON.parse(JSON.stringify(fr))});S.projects[S.pid].fr=fr;S.frd[S.pid]=null;
   closeDlg();toast(`Drawing set saved: ${ordered.length} sheets, ${ord.length} rooms${data.xf.length?`, ${data.xf.length} plan links`:''}.`);location.hash='#drawings';render();
  }catch(e){console.error(e);toast('The drawing set could not be saved: '+(e.message||e));btn.disabled=false}
 }
+/* add consultants' drawing sets (or a newer issue) to a project's drawing set: new sheet numbers are added with their callouts;
+   sheets already in the set keep their pictures, revisions, rooms and notes and get their callouts read again */
+function openAddSets(){D={kind:'ads',data:{},rows:{},ads:{step:'pick',log:[]}};drawAddSets()}
+function drawAddSets(){
+ const A=D.ads,p=P();let body='';
+ if(A.step==='pick')body=`<p>Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …) or a newer issue of the architectural set. Take them from <b>04-CA\\00-Contract Documents</b>.</p>
+  <label class="btn pri">Choose drawing set PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
+  <p class="sub" style="margin-top:12px">New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions, rooms and site notes; only their callout links are read again. Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
+ else body=`<ol class="lflog">${A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')}</ol>${A.step==='run'?'<p class="sub">Keep this page open until it finishes. A large set can take a few minutes.</p>':''}`;
+ const ft=A.step==='run'?'<span class="sp"></span><span class="sub">Working…</span>':`<span class="sp"></span><button class="btn" data-a="close">${A.step==='done'?'Close':'Cancel'}</button>${A.step==='done'?'<button class="btn pri" data-x="adsview">Open the drawings</button>':''}`;
+ openDlg(`<div class="dh"><h3>Add or update drawing sets</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df">${ft}</div>`);dlg.classList.add('wide');
+}
+const adsLog=(t,c)=>{const A=D&&D.kind==='ads'?D.ads:null;if(!A)return;const last=A.log[A.log.length-1];if(c==='prog'&&last&&last.c==='prog')last.t=t;else A.log.push({t,c});const ol=dlg.querySelector('.lflog');if(ol)ol.innerHTML=A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('');else drawAddSets()};
+async function adsRun(files){
+ const A=D.ads,pid=S.pid,p=P(),fr=p.fr||{};A.step='run';A.log=[];drawAddSets();
+ try{
+  const r=await fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json',{cache:'no-cache'});if(!r.ok)throw new Error('the current drawing set could not be loaded');
+  const data=await r.json();data.sheets=data.sheets||[];
+  const got=[];for(const f of files.sort((a,b)=>a.lastModified-b.lastModified)){adsLog('Opening '+f.name+'…');const res=await lfBuildSet({f,name:f.name},false,t=>adsLog(t,'prog'));A.log[A.log.length-1].c='ok';got.push(...res.sheets)}
+  const idx=new Map(data.sheets.map((s,i)=>[String(s.num).toUpperCase(),i])),add=[],upd=[];
+  for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
+   if(idx.has(k)){const o=data.sheets[idx.get(k)],kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;upd.push(n.num)}
+   else{add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:n.rev,revs:n.revs,cx:n.cx||[]});idx.set(k,-1)}}
+  const base=data.sheets.length;data.sheets.push(...add);
+  add.forEach(n=>n.rooms.forEach(([k,,,nm])=>{if(!(data.rooms||{})[k]){(data.rooms=data.rooms||{})[k]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(k)}}));
+  const ord=(data.order_sheets&&data.order_sheets.length===base?data.order_sheets:data.sheets.slice(0,base).map((_,i)=>i)).concat(add.map((_,i)=>base+i));
+  data.order_sheets=ord.map((i,pos)=>({i,pos})).sort((a,b)=>dwgDiscRank(data.sheets[a.i].disc||dwgDisc(data.sheets[a.i].num))-dwgDiscRank(data.sheets[b.i].disc||dwgDisc(data.sheets[b.i].num))||a.pos-b.pos).map(o=>o.i);
+  data.src={...(data.src||{}),sets:[...((data.src||{}).sets||[]),...files.map(f=>f.name)]};
+  adsLog('Saving the drawing set…');
+  const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  const nfr={...(S.projects[pid].fr||{}),dataA:up.id,sheets:data.sheets.length,updated:today(),ver:String((+(fr.ver)||0)+1)};
+  await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
+  const nl=[...add,...data.sheets.filter(s=>upd.includes(s.num))].reduce((t,s)=>t+(s.cx||[]).filter(c=>c[4]!=='t').length,0);
+  adsLog(`${add.length} sheets added${add.length?' ('+lfDiscSummary(add)+')':''}${upd.length?`, callouts read again on ${upd.length} sheets already in the set`:''}; ${nl} callouts linked.`,'ok');
+  A.step='done';drawAddSets();unmountFR();
+ }catch(e){console.error(e);adsLog('Stopped: '+(e.message||e),'warn');A.step='done';drawAddSets()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsview]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else{closeDlg();location.hash='#drawings';render()}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
 async function lfLoadFst(pid){S.fst=S.fst||{};const a=(pj(pid).fr||{}).fstA;if(!a||S.fst[pid])return;try{const r=await fetch('/_blob/'+a);if(r.ok)S.fst[pid]=await r.json()}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&'lfpick' in t.dataset&&t.files){e.stopPropagation();const list=[...t.files];t.value='';lfPicked(list)}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x=lfopen],[data-x=lfcheck],[data-x=lfgo],[data-x=lfsave]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
