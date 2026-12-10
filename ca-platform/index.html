@@ -292,6 +292,8 @@ select.sm{min-height:36px;font-size:14px}
 .sb.end{text-align:center;font-weight:700;margin:20px 0 0;padding:0}
 .sb.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px 12px;padding-inline-start:var(--i,0%)}
 .sdpdf{padding-top:10px}.spp{position:relative;max-width:840px;margin:0 auto 18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.45);border-radius:2px;overflow:hidden}.spp img{display:block;width:100%;height:100%;user-select:none}
+.spp .sptl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.spp .sptl text{fill:transparent;white-space:pre;cursor:text}.spp .sptl text::selection{fill:transparent;background:#2f6bc055}
+.spp.txt .sptl text{fill:#111}.spp.txt .sptl text::selection{fill:#111;background:#2f6bc040}.spp mark.spm{z-index:0}.spp .sptl{z-index:1}
 .spp mark.spm{position:absolute;background:#ffd50066;mix-blend-mode:multiply;border-radius:2px}.spp mark.spm.cur{background:#ff8c1a8c;box-shadow:0 0 0 2px #e8590c}
 .spg mark.spm{background:#ffe066;color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 0 0 1px #f0c419}
 .spg mark.spm.cur{background:#ff9f43;box-shadow:0 0 0 2px #e8590c}
@@ -2936,37 +2938,50 @@ function specView(all,raw){
   left+=Q.res.map(r=>{const sn=r.c?specSnips(r.s,Q,3):[];return `<div class="sres" aria-current="${r.s===sel}"><button data-a="specsel" data-v="${esc(r.n)}" aria-current="${r.s===sel}"><b>${esc(r.n)}</b> ${esc(r.s.t||'')} <span class="cnt">${r.c||(r.num?'number':'title')}</span></button>${sn.map(s=>`<button class="snip" data-a="spechit" data-v="${esc(r.n)}" data-h="${s.h}">${s.html}</button>`).join('')}${r.c>sn.length?`<button class="snip more" data-a="spechit" data-v="${esc(r.n)}" data-h="${sn.length}">${r.c-sn.length} more in this section…</button>`:''}</div>`}).join('');
  }
  const M=specModel(sel),csi=specIsCsi(M),hasPdf=!!(sel.pdfs&&sel.pdfs.length);S.spec.mode=S.spec.mode||{};
- const mode=hasPdf?(S.spec.mode[sel.n]||(csi?'text':'pdf')):'text';S.spec.re=Q?Q.re:null;
- const D=mode==='pdf'?{html:'<p class="sub" style="padding:20px;text-align:center">Loading the original pages…</p>',n:(Q&&(Q.res.find(r=>r.s===sel)||{}).c)||0}:specDoc(sel,Q,Math.min(hit,Math.max(0,(Q&&(Q.res.find(r=>r.s===sel)||{}).c||1)-1)));
- S.spec.pdfSec=mode==='pdf'?sel:null;
+ const mode=hasPdf?(S.spec.mode[sel.n]||S.spec.modeAll||'pdf'):'text',tx=hasPdf&&mode==='text';S.spec.re=Q?Q.re:null;
+ const D=mode==='pdf'||tx?{html:'<p class="sub" style="padding:20px;text-align:center">Loading the original pages…</p>',n:(Q&&(Q.res.find(r=>r.s===sel)||{}).c)||0}:specDoc(sel,Q,Math.min(hit,Math.max(0,(Q&&(Q.res.find(r=>r.s===sel)||{}).c||1)-1)));
+ S.spec.pdfSec=mode==='pdf'||tx?sel:null;S.spec.pdfMode=tx?'text':'pages';
  const arts=M.B.map((b,i)=>({b,i})).filter(o=>o.b.k==='part'||o.b.k==='art');
  const pages=(sel.pgs||[]).length;
  const nav=Q&&D.n?`<span class="hitn" role="group" aria-label="Matches"><button class="btn sm" data-a="specnav" data-v="-1" title="Previous match (Shift+Enter)" aria-label="Previous match">‹</button><span id="shn">${Math.min(hit,D.n-1)+1} of ${D.n}</span><button class="btn sm" data-a="specnav" data-v="1" title="Next match (Enter)" aria-label="Next match">›</button></span>`:'';
  requestAnimationFrame(specAfter);
  return `<div class="split"><div class="slist" role="list">${left}</div>
  <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${esc(sel.n)} ${esc(sel.t||'')}</h2><span class="note">${esc([sel.file,pages?pages+(pages===1?' page':' pages'):''].filter(Boolean).join(' · '))}</span></div>
- <div class="sbr">${hasPdf?`<span class="seg" role="group" aria-label="View"><button data-a="specmode" data-v="pdf" aria-pressed="${mode==='pdf'}" title="The pages as issued in the PDF">Pages</button><button data-a="specmode" data-v="text" aria-pressed="${mode==='text'}" title="Text laid out by Part, Article and paragraph">Text</button></span>`:''}${nav}${mode==='text'&&arts.length?`<select data-a="specart" aria-label="Go to a part or article"><option value="">Go to…</option>${arts.map(o=>`<option value="sa${o.i}">${o.b.k==='art'?'\u2003'+esc(o.b.mk+' '+o.b.tx):esc(o.b.mk+(o.b.tx?' '+o.b.tx:''))}</option>`).join('')}</select>`:''}</div></div>
- <div class="sdoc${mode==='pdf'?' sdpdf':''}" id="sdoc" tabindex="0" aria-label="Section ${esc(sel.n)}"${mode==='pdf'?` data-pdf="${esc(sel.n)}"`:''}>${D.html}</div>${hasPdf?'':`<p class="sub" style="margin-top:8px">${csi?'Laid out from the section numbering.':'This section is not in Part / Article form, so its text can’t follow the page layout.'} ${CAN&&assets?'Use <b>Read the project manual</b> above to keep the original pages (title page, logos, contents, forms) and show them as issued.':'An editor can read the project manual again to show the original pages.'}</p>`}</div></div>`;
+ <div class="sbr">${hasPdf?`<span class="seg" role="group" aria-label="View"><button data-a="specmode" data-v="pdf" aria-pressed="${mode==='pdf'}" title="The pages exactly as issued, with selectable text">Pages</button><button data-a="specmode" data-v="text" aria-pressed="${mode==='text'}" title="Text only, in the original fonts and positions">Text</button></span>`:''}${nav}${mode==='text'&&!tx&&arts.length?`<select data-a="specart" aria-label="Go to a part or article"><option value="">Go to…</option>${arts.map(o=>`<option value="sa${o.i}">${o.b.k==='art'?'\u2003'+esc(o.b.mk+' '+o.b.tx):esc(o.b.mk+(o.b.tx?' '+o.b.tx:''))}</option>`).join('')}</select>`:''}</div></div>
+ <div class="sdoc${mode==='pdf'||tx?' sdpdf':''}${tx?' sdtx':''}" id="sdoc" tabindex="0" aria-label="Section ${esc(sel.n)}"${mode==='pdf'||tx?` data-pdf="${esc(sel.n)}" data-pm="${tx?'text':'pages'}"`:''}>${D.html}</div>${hasPdf?'':`<p class="sub" style="margin-top:8px">${csi?'Laid out from the section numbering.':'This section is not in Part / Article form, so its text can’t follow the page layout.'} ${CAN&&assets?'Use <b>Read the project manual</b> above to keep the original pages (title page, logos, contents, forms) and show them as issued.':'An editor can read the project manual again to show the original pages.'}</p>`}</div></div>`;
 }
 function specIsCsi(M){return M.B.some(b=>b.k==='part')&&M.B.filter(b=>b.k==='art').length>=2}
 const SPDF={},SPIMG=new Map();
 function specPdfDoc(id){if(!SPDF[id])SPDF[id]=loadPdfJs().then(L=>L.getDocument({url:'/_blob/'+id,isEvalSupported:false}).promise).catch(e=>{delete SPDF[id];throw e});return SPDF[id]}
+const SPFONT=(f,ff)=>{const n=String(f&&f.name||'').replace(/^[A-Z]{6}\+/,''),b=/bold|black|heavy|semibold|demi/i.test(n)?700:400,it=/italic|oblique/i.test(n);
+ const fam=/calibri/i.test(n)?"Calibri,Carlito,'Segoe UI',sans-serif":/arial|helvetica|liberationsans/i.test(n)?"Arial,Helvetica,'Liberation Sans',sans-serif":/times|roman|garamond|georgia|cambria/i.test(n)?"'Times New Roman',Times,serif":/courier|mono/i.test(n)?"'Courier New',monospace":/verdana/i.test(n)?'Verdana,sans-serif':/tahoma/i.test(n)?'Tahoma,sans-serif':/century|gothic/i.test(n)?"'Century Gothic',sans-serif":(ff==='serif'?'serif':'Arial,sans-serif');
+ // the PDF's own embedded font first (pdf.js registers it with the page), then the closest system font
+ const own=f&&f.attached&&!f.missingFile&&f.loadedName&&/^[\w-]+$/.test(f.loadedName)?`'${f.loadedName}',`:'';
+ return `font-family:${own}${fam};font-weight:${b}${it?';font-style:italic':''}`};
+async function specPdfPage(doc,id,i,img){
+ const k=id+':'+i;let c=SPIMG.get(k);
+ if(!c){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();try{await pg.getOperatorList()}catch(e){}
+  const its=[];tc.items.forEach(t=>{if(!t.str||!t.str.trim())return;const tr=t.transform;if(Math.abs(tr[1])>0.01||Math.abs(tr[2])>0.01)return;const [x,y]=vp.convertToViewportPoint(tr[4],tr[5]);let fo=null;try{fo=pg.commonObjs.get(t.fontName)}catch(e){}
+   its.push({s:t.str,x,y,fh:Math.abs(tr[3])||9,w:t.width||0,f:SPFONT(fo,(tc.styles[t.fontName]||{}).fontFamily)})});
+  c={w:vp.width,h:vp.height,its,pg};SPIMG.set(k,c)}
+ if(img&&!c.url){const cv=await renderPage(c.pg,Math.round(840*Math.min(2,Math.max(1,devicePixelRatio||1))),0),b=await canvasBlob(cv,'image/webp',0.9)||await canvasBlob(cv,'image/png');cv.width=cv.height=1;c.url=URL.createObjectURL(b)}
+ return c;
+}
 async function specPdfDraw(sec){
  const box=document.getElementById('sdoc');if(!box||box.dataset.pdf!==sec.n||box._drawn)return;box._drawn=1;
- const re=S.spec.re,jump=box._jump,key=S.spec.sel;let out='',h=0,pi=0;
+ const re=S.spec.re,jump=box._jump,key=S.spec.sel,img=box.dataset.pm!=='text';let out='',h=0,pi=0;
  try{
   for(const id of sec.pdfs){const doc=await specPdfDoc(id);
-   for(let i=1;i<=doc.numPages;i++,pi++){const k=id+':'+i;let c=SPIMG.get(k);
-    if(!c){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
-     const cv=await renderPage(pg,Math.round(840*Math.min(2,Math.max(1,devicePixelRatio||1))),0),b=await canvasBlob(cv,'image/webp',0.9)||await canvasBlob(cv,'image/png');cv.width=cv.height=1;
-     c={w:vp.width,h:vp.height,url:URL.createObjectURL(b),its:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);return {s:t.str,x,y,fh:Math.hypot(t.transform[2],t.transform[3])||9,w:t.width||0}})};SPIMG.set(k,c)}
+   for(let i=1;i<=doc.numPages;i++,pi++){const c=await specPdfPage(doc,id,i,img);
     if(!box.isConnected)return;
-    let mk='';if(re)for(const t of c.its){re.lastIndex=0;let m;while((m=re.exec(t.s))){if(!m[0].length){re.lastIndex++;continue}const L=t.s.length||1,x0=t.x+t.w*m.index/L,ww=Math.max(2,t.w*m[0].length/L);
-     mk+=`<mark class="spm" data-h="${h++}" style="left:${(x0/c.w*100).toFixed(3)}%;top:${((t.y-t.fh*0.95)/c.h*100).toFixed(3)}%;width:${(ww/c.w*100).toFixed(3)}%;height:${(t.fh*1.25/c.h*100).toFixed(3)}%"></mark>`}}
+    let mk='',tx='';for(const t of c.its){
+     tx+=`<text x="${t.x.toFixed(2)}" y="${t.y.toFixed(2)}" font-size="${t.fh.toFixed(2)}"${t.w>0?` textLength="${t.w.toFixed(2)}" lengthAdjust="spacingAndGlyphs"`:''} style="${t.f}">${esc(t.s)}</text>`;
+     if(re){re.lastIndex=0;let m;while((m=re.exec(t.s))){if(!m[0].length){re.lastIndex++;continue}const L=t.s.length||1,x0=t.x+t.w*m.index/L,ww=Math.max(2,t.w*m[0].length/L);
+      mk+=`<mark class="spm" data-h="${h++}" style="left:${(x0/c.w*100).toFixed(3)}%;top:${((t.y-t.fh*0.95)/c.h*100).toFixed(3)}%;width:${(ww/c.w*100).toFixed(3)}%;height:${(t.fh*1.25/c.h*100).toFixed(3)}%"></mark>`}}}
     const g=(sec.pgs||[])[pi];
-    out+=`<div class="spgl">${g?'PDF page '+g[0]:'Page '+(pi+1)}</div><div class="spp" style="aspect-ratio:${c.w}/${c.h}"><img src="${c.url}" alt="${esc(sec.n)} page ${pi+1}" draggable="false">${mk}</div>`;
+    out+=`<div class="spgl">${g?'PDF page '+g[0]:'Page '+(pi+1)}</div><div class="spp${img?'':' txt'}" style="aspect-ratio:${c.w}/${c.h}">${img?`<img src="${c.url}" alt="" draggable="false">`:''}${mk}<svg class="sptl" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="none" aria-label="${esc(sec.n)} page ${pi+1}">${tx}</svg></div>`;
    }}
- }catch(e){console.warn(e);out='<p class="sub" style="padding:20px">The original pages could not be loaded. Use Text to read this section.</p>'}
+ }catch(e){console.warn(e);out='<p class="sub" style="padding:20px">The original pages could not be loaded.</p>'}
  if(!box.isConnected)return;
  box.innerHTML=out;
  if(jump==='top')box.scrollTop=0;else if(jump&&re)specMark(box,true);else{if(S.spec.stk===key)box.scrollTop=S.spec.st||0;specMark(box,false)}
@@ -5468,7 +5483,7 @@ document.addEventListener('click',async e=>{
   case 'specsel':S.spec.sel=el.dataset.v;S.spec.hit=0;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
   case 'spechit':S.spec.sel=el.dataset.v;S.spec.hit=+el.dataset.h||0;S.spec.jump=1;render();break;
   case 'specnav':specHit(+el.dataset.v||1);break;
-  case 'specmode':S.spec.mode=S.spec.mode||{};S.spec.mode[S.spec.sel]=el.dataset.v;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
+  case 'specmode':S.spec.mode={};S.spec.modeAll=el.dataset.v;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
   case 'afst':S.af.st=el.dataset.v;render();break;
   case 'scope':S.allProj=el.dataset.v==='all';render();break;
   case 'ftype':S.f.type=el.dataset.v;render();break;
