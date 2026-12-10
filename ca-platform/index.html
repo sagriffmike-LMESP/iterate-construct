@@ -1626,6 +1626,50 @@ return { destroy(){ try{ flushVisit(); }catch(e){} OFFS.forEach(f=>f()); IV.forE
 }
 
 </script>
+<style>
+/* schedules: finish and door tables, code popovers */
+.sbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 8px}.sbar p.sub{margin:0;margin-inline-end:auto}
+.skey{font-size:12.5px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}.skey .smat,.skey .sfin{font-size:11.5px}
+.sched{max-height:calc(100vh - 210px);min-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.swide{font-size:13.5px}.swide th,.swide td{padding:7px 9px}
+.swide thead th{position:sticky;top:0;z-index:2;background:var(--panel2);border-bottom:1px solid var(--edge2)}
+.swide thead tr+tr th{top:31px;font-size:10.5px}
+.swide thead th.sgh{text-align:center;border-bottom:1px solid var(--line);color:var(--ink)}
+.swide thead th[colspan]{}.swide td{vertical-align:top}
+.swide td.sk,.swide th.sk{position:sticky;left:0;z-index:1;background:var(--card);font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:inset -1px 0 0 var(--line)}
+.swide thead th.sk{z-index:3;background:var(--panel2)}
+.swide tbody tr:not(.sgrp):hover td{background:var(--s1)}.swide tbody tr:not(.sgrp):hover td.sk{background:color-mix(in srgb,var(--card) 92%,var(--ink))}
+.swide .snm{min-width:150px;font-weight:550}.swide .snm .sub{font-weight:400;font-size:11.5px;margin-top:2px}
+.swide .nw{white-space:nowrap}
+.swide tr.sgrp th{background:color-mix(in srgb,var(--panel2) 88%,var(--sky));color:var(--ink);font-size:12px;letter-spacing:.05em;padding:6px 10px;text-align:start;border-bottom:1px solid var(--edge2)}
+.swide tr.sgrp th span{color:var(--mute);font-weight:500;text-transform:none;letter-spacing:0;margin-inline-start:6px}
+.sl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;white-space:nowrap}.sl+.sl{margin-top:3px}
+.smat{font-weight:600}.sfin{color:var(--sky);font-size:12.5px;padding:0 6px;border-radius:6px;background:var(--accsoft)}
+.skey .smat{padding:0 6px;border:1px solid var(--line);border-radius:6px}
+.snone{color:var(--faint)}.ssep{font-style:normal;color:var(--soft);margin:0 1px}
+.scd{all:unset;cursor:pointer;border-bottom:1px dotted currentColor;line-height:1.25;border-radius:2px}
+.scd:hover,.scd.on,.scd:focus-visible{color:var(--sky);border-bottom-style:solid}.scd:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.scd.rm,.srm>.scd{border:1px solid var(--edge2);border-radius:99px;padding:0 7px;font-size:12px;font-weight:600;margin:1px 0;display:inline-block}
+.scd.rm:hover,.scd.rm.on{border-color:var(--sky);background:var(--accsoft)}
+.srm{min-width:120px}.srm .ssep{display:none}
+main:has(.sched){max-width:1640px}
+.sdoor th,.sdoor td{padding:7px 7px}.sdoor .snm{min-width:120px}.sdoor .srm{min-width:110px}
+.shw{cursor:pointer;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sky);background:var(--accsoft);border:1px solid color-mix(in srgb,var(--sky) 40%,transparent);border-radius:8px;padding:1px 9px}
+.shw:hover,.shw.on{background:color-mix(in srgb,var(--sky) 26%,transparent)}.shw.miss{color:var(--acc);background:none;border-style:dashed}
+#schpop{position:fixed;z-index:60;width:min(420px,calc(100vw - 16px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--edge2);border-radius:12px;box-shadow:0 18px 50px #0007}
+#schpop.big{width:min(680px,calc(100vw - 16px));max-height:min(80vh,720px)}
+#schpop .sph{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px 8px 16px;border-bottom:1px solid var(--line);font-size:15.5px}
+#schpop .spb{overflow:auto;padding:12px 16px 14px;font-size:14px}
+#schpop .spdef{font-size:15px;margin:0 0 6px;line-height:1.45}#schpop p{margin:0 0 8px}
+#schpop .spsec{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#schpop .spx{margin-top:6px;font-size:13px;color:var(--mute);background:var(--s1);border-radius:8px;padding:6px 10px}#schpop .spx p{margin:4px 0}
+#schpop .spwarn{background:color-mix(in srgb,var(--acci) 14%,transparent);color:var(--ink);border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}
+#schpop .sphw{font-size:13px;margin-bottom:8px}#schpop .sphw td,#schpop .sphw th{padding:5px 7px}#schpop .sel{color:var(--acci)}
+#schpop .spops{background:var(--s1);border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:13px}#schpop .spops b{display:block;margin-bottom:3px}
+#schpop h4{margin:4px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+#schpop .spdl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0 0 12px;font-size:13.5px}#schpop .spdl dt{font-weight:650}#schpop .spdl dd{margin:0}
+@media(max-width:600px){#schpop,#schpop.big{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-height:78vh;border-radius:14px 14px 0 0}.sched{max-height:none;overflow:visible;border:0;background:none}.swide thead{display:none}.swide td.sk{position:static;box-shadow:none;background:none}.swide tr.sgrp{display:block}.swide tr.sgrp th{position:static;display:block}.sl{white-space:normal}}
+</style>
 <dialog id="dlg"></dialog>
 <dialog id="cf" style="width:min(440px,92vw)"><div class="db" id="cfm"></div><div class="df"><span class="sp"></span><button class="btn" id="cfn">Cancel</button><button class="btn pri" id="cfy">Confirm</button></div></dialog>
 <div id="toast" role="status"></div>
@@ -3031,6 +3075,119 @@ document.addEventListener('keydown',e=>{
  specHit(e.shiftKey?-1:1);
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.a!=='specart')return;const d=document.getElementById('sdoc'),x=d&&t.value&&d.querySelector('#'+t.value);if(x)d.scrollTop+=x.getBoundingClientRect().top-d.getBoundingClientRect().top-14;t.value=''});
+/* ---------- schedules: readable finish and door tables with click-to-define codes ---------- */
+// Every code in the two schedules is a button (data-a="schpop"); the popover shows the legend definition, the
+// remark text or the hardware group, and links to the spec section the legend names, with the spec lines that
+// mention the exact designation (RF-1A, CT-B, AWP-2…).
+const schKeySort=o=>Object.keys(o||{}).sort((a,b)=>b.length-a.length);
+function schFinAbbr(f,tok){
+ const A=(f.legend||{}).abbr||{},t=String(tok||'').trim();if(!t||t==='-')return null;
+ const T=t.toUpperCase(),ex=Object.keys(A).find(k=>k.toUpperCase()===T);if(ex)return {k:ex,d:A[ex]};
+ const k=schKeySort(A).find(x=>T.startsWith(x.toUpperCase())&&!/[A-Z]/i.test(t[x.length]||''));
+ return k?{k,d:A[k]}:null;
+}
+function schFinRem(f,tok){
+ const L=(f.legend||{}).rem||{},t=String(tok||'').trim(),ci=k=>{if(L[k])return k;const u=k.toUpperCase();return Object.keys(L).find(x=>x.toUpperCase()===u)||''};
+ if(ci(t))return {k:ci(t),d:L[ci(t)]};
+ const m=t.match(/^(R[\d.]*\d[A-Za-z]?)(?:\s*[-–]\s*|\s+)(.+)$/);if(!m||!ci(m[1]))return null;
+ const x=m[2].trim(),note=/^\d{3,4}$/.test(x)?x+' mm AFF':/^FH$/i.test(x)?'full height':x;
+ return {k:ci(m[1]),d:L[ci(m[1])],note};
+}
+function schDoorCode(f,tok,rem){
+ const L=(f.legend||{}).door||{},A=L.abbr||{},R=L.rem||{},t=String(tok||'').trim();if(!t||t==='-')return null;
+ const look=o=>{if(o[t])return t;const u=t.toUpperCase();return Object.keys(o).find(x=>x.toUpperCase()===u)||''};
+ let k=rem&&look(R);if(k)return {k,d:R[k],rem:1};
+ k=look(A);if(k)return {k,d:A[k]};
+ const b=t.replace(/-\d+$/,'');if(b!==t&&A[b])return {k:b,d:A[b]};
+ return null;
+}
+// a cell value -> codes as buttons, separators and free text kept as written
+function schCodes(v,kind,f){
+ const s=String(v==null?'':v).trim();if(!s||s==='-')return '';
+ const btn=(t,c)=>`<button type="button" class="scd${c.rem?' rm':''}" data-a="schpop" data-k="${kind}" data-v="${esc(t)}" title="${esc(c.d)}">${esc(t)}</button>`;
+ if(kind==='dc'||kind==='dr'){const c=schDoorCode(f,s,kind==='dr');if(c)return btn(s,c)}
+ if(kind==='fr'){const c=schFinRem(f,s);if(c)return btn(s,{...c,rem:1})}
+ return s.split(kind==='fr'||kind==='dr'?/(\s*,\s*)/:/(\s*[,\/]\s*|\s+)/).map(p=>{
+  if(!p.trim())return p?' ':'';if(/^\s*[,\/]\s*$/.test(p))return `<i class="ssep">${esc(p.trim())}</i>`;
+  if(p==='-')return '<i class="ssep">–</i>';
+  if(kind==='fa'){const c=schFinAbbr(f,p);return c?btn(p,c):esc(p)}
+  if(kind==='fr'||(kind==='fa'&&/^R\d/i.test(p))){const c=schFinRem(f,p);return c?btn(p,{...c,rem:1}):esc(p)}
+  if(kind==='dc'||kind==='dr'){const c=schDoorCode(f,p,kind==='dr');return c?btn(p,c):esc(p)}
+  return esc(p);
+ }).join('');
+}
+// a finish cell (material, finish): pair "CMU, GL / P, -" as CMU·P and GL; otherwise material over finish
+function schFinCell(f,m,fi){
+ const sp=v=>String(v||'').split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+ const M=sp(m),F=sp(fi),dash=x=>!x||x==='-';
+ if(M.every(dash)&&F.every(dash))return '<span class="snone">–</span>';
+ const ln=(a,b)=>`<div class="sl">${dash(a)?'':`<span class="smat">${schCodes(a,'fa',f)}</span>`}${dash(b)?'':`<span class="sfin">${schCodes(b,'fa',f)}</span>`}</div>`;
+ if(M.length>1&&M.length===F.length)return M.map((a,i)=>ln(a,F[i])).join('');
+ return ln(M.join(', '),F.join(', '));
+}
+function schFloorOf(f,id){const rf=f.roomFloor||{},s=String(id||'');return rf[s]||rf[s.replace(/\.\d+$/,'')]||rf[s.replace(/\.\d+$/,'').replace(/[A-Z]$/,'')]||''}
+function schGroups(rows,fl){const out=[],ix={};rows.forEach(r=>{const g=fl(r)||'Other';if(!(g in ix)){ix[g]=out.length;out.push([g,[]])}out[ix[g]][1].push(r)});return out}
+function vFinishTable(f,q){
+ const R=f.rooms||{},rows=(f.order||Object.keys(R)).filter(k=>R[k]&&(!q||(k+' '+R[k].n+' '+(R[k].c||[]).join(' ')).toLowerCase().includes(q)));
+ if(!rows.length)return `<div class="empty">${Object.keys(R).length?'No rooms match.':'No room finish schedule has been read from the project folder yet.'}</div>`;
+ const W=[['Floor',0],['Base',2],['North',4],['East',6],['South',8],['West',10]];
+ const head=`<thead><tr><th rowspan="2" class="sk">Room</th><th rowspan="2">Name</th><th rowspan="2">Floor</th><th rowspan="2">Base</th><th colspan="4" class="sgh">Walls</th><th rowspan="2">Remarks</th></tr><tr><th>North</th><th>East</th><th>South</th><th>West</th></tr></thead>`;
+ const body=schGroups(rows.slice(0,800),k=>schFloorOf(f,k)).map(([g,ks])=>`<tr class="sgrp"><th colspan="9">${esc(g)} <span>${ks.length} room${ks.length>1?'s':''}</span></th></tr>`+ks.map(k=>{const r=R[k],c=r.c||[];
+  return `<tr><td class="sk" data-l="Room">${esc(k)}</td><td class="snm" data-l="Name">${esc(r.n||'')}${r.h?`<div class="sub">${esc(r.h)}</div>`:''}</td>${W.map(([l,j])=>`<td data-l="${l}">${schFinCell(f,c[j],c[j+1])}</td>`).join('')}<td data-l="Remarks" class="srm">${schCodes(c[12],'fr',f)||'<span class="snone">–</span>'}</td></tr>`}).join('')).join('');
+ return `<div class="sbar"><p class="sub">${esc((f.project||{}).rfsLabel||'Room finish schedule')}</p><span class="skey"><span class="smat">Material</span><span class="sfin">Finish</span> Click any code or remark for its meaning.</span><button class="btn sm" data-a="schpop" data-k="legend" data-v="fin">Legend</button></div><div class="sched"><table class="stack swide">${head}<tbody>${body}</tbody></table></div>`;
+}
+function vDoorTable(f,q){
+ const rows=(f.doors||[]).filter(d=>d.sched&&(!q||(d.id+' '+d.room+' '+(d.sched||[]).join(' ')+' '+(d.g||[]).join(' ')+' '+(d.rm||'')).toLowerCase().includes(q)));
+ if(!rows.length)return `<div class="empty">${(f.doors||[]).length?'No doors match.':'No door schedule has been read from the project folder yet.'}</div>`;
+ const sz=c=>{const w=String(c[0]||'').trim(),m0=w.match(/^(\S+)\s+(.+)$/),m=m0&&schDoorCode(f,m0[1])?m0:null,wh=[m?m[2]:w,c[1]].filter(x=>x&&x!=='-').map(esc).join(' × ');
+  return `${m?schCodes(m[1],'dc',f)+' ':''}${wh||'–'}${c[2]&&c[2]!=='-'?`<div class="sub">${esc(c[2])} thk</div>`:''}`};
+ const cd=v=>schCodes(v,'dc',f)||'<span class="snone">–</span>',tx=v=>v&&String(v).trim()!=='-'?esc(v):'<span class="snone">–</span>';
+ const hw=d=>{const gs=[...new Set([d.shw,...(d.hs||[]),...(d.g||[])].filter(Boolean))];const G=f.groups||{};
+  return gs.map(g=>`<button type="button" class="shw${G[g]?'':' miss'}" data-a="schpop" data-k="hw" data-v="${esc(g)}" data-door="${esc(d.id)}" title="${G[g]?'Show hardware group '+esc(g):'Group '+esc(g)+' is not in the hardware sets'}">${esc(g)}</button>`).join(' ')+(gs.length>1?'<div class="sub">schedule and hardware sets differ</div>':'')||'<span class="snone">–</span>'};
+ const rm=d=>String(d.rm||'').split(/\s*,\s*/).filter(Boolean).map(r=>schCodes(r,'dr',f)).join(' ')||'<span class="snone">–</span>';
+ const head=`<thead><tr><th rowspan="2" class="sk">Door</th><th rowspan="2">Room</th><th rowspan="2">Size (W × H)</th><th colspan="4" class="sgh">Door</th><th colspan="4" class="sgh">Frame</th><th rowspan="2">Fire rating</th><th rowspan="2">Hardware group</th><th rowspan="2">Remarks</th></tr><tr><th>Type</th><th>Finish</th><th>Elev.</th><th title="Protection">Prot.</th><th>Type</th><th>Finish</th><th>Elev.</th><th title="Protection">Prot.</th></tr></thead>`;
+ const body=schGroups(rows.slice(0,900),d=>schFloorOf(f,d.id)).map(([g,ds])=>`<tr class="sgrp"><th colspan="14">${esc(g)} <span>${ds.length} door${ds.length>1?'s':''}</span></th></tr>`+ds.map(d=>{const c=d.sched||[],long=String(c[7]||'').length>12;
+  return `<tr><td class="sk" data-l="Door">${esc(d.id)}${d.ado?'<div class="sub">auto operator</div>':''}</td><td class="snm" data-l="Room">${esc(d.room||'')}</td><td data-l="Size (W × H)" class="nw">${sz(c)}</td><td data-l="Door type">${cd(c[3])}</td><td data-l="Door finish">${cd(c[4])}</td><td data-l="Door elev.">${tx(c[5])}</td><td data-l="Door protection">${cd(c[6])}</td>${long?`<td colspan="4" data-l="Frame">${esc(c[7])}</td>`:`<td data-l="Frame type">${cd(c[7])}</td><td data-l="Frame finish">${cd(c[8])}</td><td data-l="Frame elev.">${tx(c[9])}</td><td data-l="Frame protection">${cd(c[10])}</td>`}<td data-l="Fire rating" class="nw">${tx(c[11])}</td><td data-l="Hardware group">${hw(d)}</td><td data-l="Remarks" class="srm">${rm(d)}</td></tr>`}).join('')).join('');
+ return `<div class="sbar"><p class="sub">${esc((f.project||{}).doorSchedLabel||'Door schedule')}</p><span class="skey">Click a code or remark for its meaning, or a hardware group number to see the group.</span><button class="btn sm" data-a="schpop" data-k="legend" data-v="door">Legend</button></div><div class="sched"><table class="stack swide sdoor">${head}<tbody>${body}</tbody></table></div>`;
+}
+// spec section links for "(09 65 00)" in a definition, with the spec lines that name the exact designation
+function schSpec(def,code){
+ const sd=loadSpecs(S.pid)||{},secs=sd.sections||[],ns=[...new Set((String(def||'').match(/\b\d{2} \d{2} \d{2}\b/g)||[]))];
+ return ns.map(n=>{const s=secs.find(x=>x.n===n);if(!s)return `<div class="spsec"><span class="sub">Spec section ${esc(n)} is not in the project manual read so far.</span></div>`;
+  let ex='';const c=String(code||'').trim();
+  if(c&&/\d|-/.test(c)&&s.text){const L=s.text.split('\n'),re=new RegExp('(^|[^A-Za-z0-9-])'+c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z0-9])','i'),got=[];
+   for(let i=0;i<L.length&&got.length<2;i++)if(re.test(L[i])){const blk=[L[i]],n0=+((L[i].match(/^\s*\.(\d+)/)||[])[1]||0),nx=l=>+((l.match(/^\s*\.(\d+)/)||[])[1]||0);for(let j=i+1;j<L.length&&blk.length<5&&nx(L[j])&&!(n0&&nx(L[j])===n0+1)&&!re.test(L[j]);j++)blk.push(L[j]);got.push(blk.map(x=>esc(x.trim())).join('<br>'));i+=blk.length-1}
+   if(got.length)ex=`<div class="spx">${got.map(g=>`<p>${g}</p>`).join('')}</div>`}
+  return `<div class="spsec"><button class="lnk" data-a="schspec" data-v="${esc(n)}"${ex?` data-q="${esc(c)}"`:''}>Open ${esc(n)} ${esc(s.t||'')} →</button>${ex}</div>`}).join('');
+}
+function schHwHtml(f,g,door){
+ const G=(f.groups||{})[g];if(!G)return `<p>Hardware group ${esc(g)} is not in the hardware sets.</p>`;
+ const d=door&&(f.doors||[]).find(x=>x.id===door),hs=d?(d.hs||[]):[];
+ const warn=d&&d.shw&&hs.length&&!hs.includes(d.shw)?`<div class="spwarn">The door schedule lists door ${esc(d.id)} under group ${esc(d.shw)}; the hardware sets list it under ${esc(hs.join(', '))}.</div>`:'';
+ const items=(G.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td><b>${esc(r[2])}</b>${r[6]?' <span class="sel" title="Electrified">⚡</span>':''}<div class="sub">${esc(r[3]||'')}</div></td><td class="nw">${esc(r[4]||'')}</td><td class="nw">${esc(r[5]||'')}</td></tr>`).join('');
+ return `${warn}<p class="sub" style="margin:0 0 8px">${esc((G.p||'').replace(/ with the following:?$/i,''))}</p><table class="sphw"><thead><tr><th class="n">Qty</th><th>Item</th><th>Finish</th><th>Mfr</th></tr></thead><tbody>${items}</tbody></table>${(G.n||[]).length?`<div class="spops"><b>Operation</b>${G.n.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`:''}<p class="sub">Doors in this group: ${esc((G.d||[]).join(', ')||'–')}</p>${schSpec('08 71 00','')}`;
+}
+function schPop(el){
+ const f=S.frd[S.pid]||{},k=el.dataset.k,v=el.dataset.v;let h='',t='';
+ if(k==='hw'){t='Hardware group '+v;h=schHwHtml(f,v,el.dataset.door)}
+ else if(k==='legend'){const L=f.legend||{},A=v==='door'?(L.door||{}).abbr||{}:L.abbr||{},R=v==='door'?(L.door||{}).rem||{}:L.rem||{};t=v==='door'?'Door schedule legend':'Room finish schedule legend';
+  const seen=new Set(),dl=o=>Object.keys(o).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).filter(x=>{const u=x.toUpperCase()+'|'+o[x];if(seen.has(u))return false;seen.add(u);return true}).map(x=>`<dt>${esc(x)}</dt><dd>${esc(o[x])}</dd>`).join('');
+  h=`<h4>Abbreviations</h4><dl class="spdl">${dl(A)||'<dd>None read.</dd>'}</dl><h4>Remarks</h4><dl class="spdl">${dl(R)||'<dd>None read.</dd>'}</dl>`}
+ else{let c=k==='fa'?schFinAbbr(f,v):k==='fr'?schFinRem(f,v):schDoorCode(f,v,k==='dr');const src=k[0]==='f'?'room finish schedule':'door schedule';
+  if(!c&&k==='fa'){const r=schFinRem(f,v);if(r)c=r}
+  t=v;h=c?`${c.k!==v?`<p class="sub" style="margin:0 0 4px">${esc(v)} → ${esc(c.k)}${c.note?' · '+esc(c.note):''}</p>`:c.note?`<p class="sub">${esc(c.note)}</p>`:''}<p class="spdef">${esc(c.d)}</p><p class="sub">From the ${src} ${k==='fr'||c.rem?'remarks':'legend'}.</p>${k==='fr'||c.rem?'':schSpec(c.d,v)}`:`<p>${esc(v)} is not in the ${src} legend.</p>`}
+ const o=document.getElementById('schpop');if(o&&o._from===el){schClose();return}
+ schClose();const p=document.createElement('div');p.id='schpop';p.setAttribute('role','dialog');p.setAttribute('aria-label',t);if(k==='hw'||k==='legend')p.classList.add('big');
+ p.innerHTML=`<div class="sph"><b>${esc(t)}</b><button class="btn sm" data-a="schclose" aria-label="Close">✕</button></div><div class="spb">${h}</div>`;document.body.append(p);
+ const r=el.getBoundingClientRect(),w=p.offsetWidth,ht=p.offsetHeight,vw=innerWidth,vh=innerHeight;
+ let x=Math.min(Math.max(8,r.left),vw-w-8),y=r.bottom+6;if(y+ht>vh-8)y=r.top-ht-6;y=Math.max(8,Math.min(y,vh-ht-8));if(y<r.bottom&&y+ht>r.top){if(r.left-w-10>=8)x=r.left-w-10;else if(r.right+10+w<=vw-8)x=r.right+10}
+ p.style.left=x+'px';p.style.top=y+'px';el.classList.add('on');p._from=el;
+}
+function schClose(){const p=document.getElementById('schpop');if(p){if(p._from)p._from.classList.remove('on');p.remove()}}
+document.addEventListener('click',e=>{const p=document.getElementById('schpop');if(p&&!p.contains(e.target)&&!e.target.closest('[data-a=schpop]'))schClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('schpop')){schClose();e.stopPropagation()}},true);
+addEventListener('hashchange',schClose);
+document.addEventListener('scroll',e=>{const p=document.getElementById('schpop');if(p&&!p.contains(e.target))schClose()},true);
 /* ---------- specifications and schedules ---------- */
 function vSpecs(){
  const p=P();if(!p.fr||!p.fr.key)return vDrawingsOff().replace('<h2>Drawings</h2>','<h2>Specifications</h2>');
@@ -3040,11 +3197,9 @@ function vSpecs(){
  if(t==='sections'){
   body=sd.loading?'<div class="empty">Loading the specifications…</div>':!(sd.sections||[]).length?'<div class="empty">No specification sections have been read from the project folder yet.</div>':specView(sd.sections,S.spec.q);
  }else if(t==='finishes'){
-  const R=f.rooms||{},rows=(f.order||Object.keys(R)).filter(k=>R[k]&&(!q||(k+' '+R[k].n+' '+(R[k].c||[]).join(' ')).toLowerCase().includes(q)));
-  body=`<p class="sub">${esc((f.project||{}).rfsLabel||'Room finish schedule')}</p><div class="scroll"><table class="stack"><thead><tr><th>Room</th><th>Name</th><th>Floor</th><th>Base</th><th>North</th><th>East</th><th>South</th><th>West</th><th>Remarks</th></tr></thead><tbody>${rows.slice(0,800).map(k=>{const c=R[k].c||[];const j=(a,b)=>[c[a],c[b]].filter(Boolean).join(' / ');return `<tr><td class="ref">${esc(k)}</td><td>${esc(R[k].n)}</td><td>${esc(j(0,1))}</td><td>${esc(j(2,3))}</td><td>${esc(j(4,5))}</td><td>${esc(j(6,7))}</td><td>${esc(j(8,9))}</td><td>${esc(j(10,11))}</td><td>${esc(c[12]||'')}</td></tr>`}).join('')}</tbody></table></div>`;
+  body=vFinishTable(f,q);
  }else if(t==='doors'){
-  const rows=(f.doors||[]).filter(d=>!q||(d.id+' '+d.room+' '+(d.sched||[]).join(' ')+' '+(d.g||[]).join(' ')).toLowerCase().includes(q));
-  body=`<p class="sub">${esc((f.project||{}).doorSchedLabel||'Door schedule')}</p><div class="scroll"><table class="stack"><thead><tr><th>Door</th><th>Room</th><th>Size (W × H × T)</th><th>Door type / finish</th><th>Frame type / finish</th><th>Fire rating</th><th>Hardware</th><th>Remarks</th></tr></thead><tbody>${rows.slice(0,900).map(d=>{const c=d.sched||[];return `<tr><td class="ref">${esc(d.id)}</td><td>${esc(d.room||'')}</td><td>${esc([c[0],c[1],c[2]].filter(Boolean).join(' × '))}</td><td>${esc([c[3],c[4]].filter(Boolean).join(' / '))}</td><td>${esc([c[7],c[8]].filter(Boolean).join(' / '))}</td><td>${esc(c[11]||'')}</td><td>${esc(d.shw||(d.g||[]).join(' / '))}${d.ado?' · auto operator':''}</td><td>${esc(d.rm||'')}</td></tr>`}).join('')}</tbody></table></div>`;
+  body=vDoorTable(f,q);
  }else{
   const G=f.groups||{},ks=Object.keys(G).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).filter(k=>!q||(k+' '+JSON.stringify(G[k])).toLowerCase().includes(q));
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
@@ -5479,7 +5634,10 @@ document.addEventListener('click',async e=>{
   case 'fsrdel':{if(!await ask('Remove this item from the FSR? Its photos stay in the project.','Remove'))break;readF();await saveFsrPins();await db.doc('pins/'+el.dataset.id).delete();delete S.pins[el.dataset.id];drawFsr();break}
   case 'fsrissue':{readF();D.data.status='Issued';if(!D.data.dissued)D.data.dissued=today();D.issueNow=1;busy(saveItem);break}
   case 'fsrcopy':{readF();const t=fsrText();try{await navigator.clipboard.writeText(t);toast('FSR text copied.')}catch(e){toast('Copy is not available here.')}break}
-  case 'spectab':S.spec.tab=el.dataset.v;S.spec.jump=1;render();break;
+  case 'spectab':schClose();S.spec.tab=el.dataset.v;S.spec.jump=1;render();break;
+  case 'schpop':schPop(el);break;
+  case 'schclose':schClose();break;
+  case 'schspec':schClose();S.spec.tab='sections';S.spec.q=el.dataset.q||'';S.spec.sel=el.dataset.v;S.spec.hit=0;S.spec.jump=el.dataset.q?1:'top';render();scrollTo(0,0);break;
   case 'specsel':S.spec.sel=el.dataset.v;S.spec.hit=0;S.spec.jump=S.spec.q.trim()?1:'top';render();break;
   case 'spechit':S.spec.sel=el.dataset.v;S.spec.hit=+el.dataset.h||0;S.spec.jump=1;render();break;
   case 'specnav':specHit(+el.dataset.v||1);break;
