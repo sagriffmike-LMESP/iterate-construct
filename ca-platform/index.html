@@ -7531,12 +7531,12 @@ document.addEventListener('click',e=>{
    and the 2025 national codes (published by NRC Dec 2025; not adopted in Manitoba yet). Each edition has
    families (Building, Fire, Energy, and anything else added) with the national code, the Manitoba amendment
    regulation, bulletins and guides.
-   Nothing is bundled: people add the PDFs. Two places a document can be kept:
-   - Shared (codes/<ed> in the db, PDF and page text in assets, split into parts under 20 MB): for Manitoba
-     regulations, bulletins and anything the firm may share. NRC's licence for the national codes is single user and
-     bars searchable archives and network access without NRC's written permission, so national codes default to:
-   - This computer only (IndexedDB 'ic-codes': rec, pdf, tx): each person adds their own downloaded copy; it never
-     leaves their browser, except the excerpts sent to Claude with a question.
+   Nothing is bundled: the firm adds its code PDFs (one at a time, or a whole folder such as the office's
+   R:\BUILDING CODES, sorted into editions by year and regulation number). Two places a document can be kept:
+   - Shared with everyone (the default; codes/<ed> in the db, PDF and page text in assets, PDFs over 20 MB split
+     into parts of whole pages).
+   - This computer only (IndexedDB 'ic-codes': rec, pdf, tx): a personal copy that never leaves the browser, except
+     the excerpts sent to Claude with a question.
    Text is read with ctReadPdf / ctLines (the contract section's reader), articles are read on load (bcParse):
    Division, Part, Section n.n., Subsection n.n.n., Article n.n.n.n., Notes A-…, Sentences n), Tables, and
    amendment regulation subsections 2(14). Search is ctSearch (the platform search's matching); the viewer reuses
@@ -7610,6 +7610,12 @@ function bcData(ed){
   if(!S.bcp[k])S.bcp[k]=bcParse(T,d.kind);out.push({d,T,P:S.bcp[k]})});
  return {docs:out,loading,n:docs.length};
 }
+// which edition a file belongs to, from the year or the Manitoba regulation number in its folder or file name
+function bcGuessEd(path,dflt){const n=String(path||'');
+ if(/\b2025\b/.test(n))return 'nbc2025';
+ if(/\b(2010|2011|2013)\b|31[\/_-]2011|155[\/_-]2011|213[\/_-]2013/.test(n))return 'mb2010';
+ if(/\b(2020|2023|2024|2026)\b|(78|79|80|82)[\/_-]2023/.test(n))return 'mb2020';
+ return dflt||'mb2020'}
 const bcShort=d=>{const e=BC_EDM[d.ed],f=e&&e.fams.find(x=>x.f===d.fam);if(d.kind==='nat'&&f)return f.natS;if(d.kind==='mba')return 'MB '+(BC_FL[d.fam]||'')+' amendments';return d.title||d.name};
 function bcGuess(name,first){
  const n=String(name||'')+' '+String(first||'').slice(0,800),fam=/fire|nfc/i.test(n)?'fire':/energy|necb|nec\b/i.test(n)?'nrg':/plumb|npc/i.test(n)?'plb':/building|nbc/i.test(n)?'bld':'oth';
@@ -7725,9 +7731,9 @@ function bcLib(ed,X){
   docs.filter(d=>d.fam===F.f&&!['nat','mba'].includes(d.kind)).forEach(d=>{t+=`<tr><td data-l="Document">${esc(BC_KL[d.kind])}</td><td data-l="In the library"><div class="bcin"><span class="bcok">✓</span> ${esc(d.title||d.name)} <span class="sub">${d.loc?'this computer only':'shared'} · ${esc(d.pages)} p.</span> <button class="lnk" data-bc="edit" data-v="${esc(d.id)}">Edit</button></div></td><td></td></tr>`})});
  const other=docs.filter(d=>!E0.fams.some(F=>F.f===d.fam));
  if(other.length){t+=`<tr class="srsec"><td colspan="3"><b>Other codes and standards</b></td></tr>`;other.forEach(d=>{t+=`<tr><td data-l="Document">${esc(BC_FL[d.fam])} · ${esc(BC_KL[d.kind])}</td><td data-l="In the library"><div class="bcin"><span class="bcok">✓</span> ${esc(d.title||d.name)} <span class="sub">${d.loc?'this computer only':'shared'} · ${esc(d.pages)} p.</span> <button class="lnk" data-bc="edit" data-v="${esc(d.id)}">Edit</button></div></td><td></td></tr>`})}
- return `<div class="card bclic"><b>About the code PDFs</b>
- <p>The national codes are free to download from NRC, but NRC licenses each download to a single user and does not allow them to be put in a shared, searchable archive without its written permission. So a national code you add is kept <b>on this computer only</b> by default: it is searchable here and never shared with others on the platform (only the passages sent to Claude with a question leave this computer). Each person adds their own downloaded copy. Manitoba amendment regulations and bulletins are public and can be shared with everyone.</p>
- <p class="sub">If the firm gets NRC’s written permission to share the codes, choose “Shared with everyone” when adding them.</p></div>
+ return `<div class="card bclic"><b>Adding the codes</b>
+ <p>Add the code PDFs one at a time, or choose a whole folder (for example the office’s <b>R:\\BUILDING CODES</b>) with <b>Add a folder…</b>: every PDF in it and its subfolders is sorted into the 2010, in-force or 2025 edition by the year and regulation number in its name, and you can check the sorting before anything is saved. Documents are shared with everyone on the platform; choose “On this computer only” for a personal copy.</p>
+ ${CAN&&assets?`<button class="btn sm" data-bc="upf">Add a folder…</button>`:''}</div>
  <table class="stack bclib"><thead><tr><th>Document</th><th>In the library</th><th></th></tr></thead><tbody>${t}</tbody></table>
  ${X.loading?'<p class="sub">Reading the code text…</p>':''}`;
 }
@@ -7802,12 +7808,14 @@ function bcGoUnit(d,s,e){
 /* ---------- adding and editing ---------- */
 function openBcUp(f,k){D={kind:'bcup',data:{},files:[],rows:{},ed:bcEd(),pf:f||'',pk:k||''};drawBcUp()}
 function drawBcUp(){
- const x=D,E0=BC_EDM[x.ed],shareOk=CAN&&!!assets;
- const lic=x.files.some(f=>f.kind==='nat'&&f.sh)?`<p class="warn">You chose to share a national code. NRC’s licence for the free download is for one person, and sharing it in a searchable archive needs NRC’s written permission. Share it only if the firm has that permission.</p>`:'';
- openDlg(`<div class="dh"><h3>Add code documents: ${esc(E0.short)}</h3></div><div class="db">
- <p class="sub">Choose code PDFs. Each file is read in this browser and its text made searchable; the pages are kept as issued. National codes are kept on this computer only unless you choose otherwise. Scanned PDFs need OCR first.</p>
- <label class="btn sm" style="cursor:pointer;margin:6px 0 12px">Choose PDFs<input type="file" hidden multiple accept=".pdf,application/pdf" data-bc="files"></label>
- ${x.files.length?`<table class="stack"><thead><tr><th>Title</th><th>Code</th><th>Document</th><th>Kept</th><th class="n">Size</th><th></th></tr></thead><tbody>${x.files.map((f,i)=>`<tr><td data-l="Title"><input class="f" data-bc="ftitle" data-i="${i}" value="${esc(f.title)}" aria-label="Title for ${esc(f.f.name)}"><div class="sub">${esc(f.f.name)}</div></td>
+ const x=D,shareOk=CAN&&!!assets;
+ const lic='';
+ openDlg(`<div class="dh"><h3>Add code documents</h3></div><div class="db">
+ <p class="sub">Choose code PDFs, or a whole folder. Each file is read in this browser and its text made searchable; the pages are kept as issued and shared with everyone unless you choose “On this computer only”. Check the edition, code and document of each file before saving. Scanned PDFs need OCR first.</p>
+ <label class="btn sm" style="cursor:pointer;margin:6px 6px 12px 0">Choose PDFs<input type="file" hidden multiple accept=".pdf,application/pdf" data-bc="files"></label><label class="btn sm" style="cursor:pointer;margin:6px 0 12px">Choose a folder<input type="file" hidden multiple webkitdirectory directory data-bc="files"></label>
+ ${x.skip?`<p class="sub">${x.skip} ${x.skip===1?'file was':'files were'} left out: already in the library, or not a PDF.</p>`:''}
+ ${x.files.length?`<table class="stack"><thead><tr><th>Title</th><th>Edition</th><th>Code</th><th>Document</th><th>Kept</th><th class="n">Size</th><th></th></tr></thead><tbody>${x.files.map((f,i)=>`<tr><td data-l="Title"><input class="f" data-bc="ftitle" data-i="${i}" value="${esc(f.title)}" aria-label="Title for ${esc(f.f.name)}"><div class="sub">${esc(f.f.webkitRelativePath||f.f.name)}</div></td>
+  <td data-l="Edition"><select class="f" data-bc="fed" data-i="${i}" aria-label="Edition">${BC_ED.map(e=>`<option value="${e.id}"${e.id===f.ed?' selected':''}>${esc(e.short)}</option>`).join('')}</select></td>
   <td data-l="Code"><select class="f" data-bc="ffam" data-i="${i}" aria-label="Which code">${BC_FAMS.map(([k,l])=>`<option value="${k}"${k===f.fam?' selected':''}>${esc(l)}</option>`).join('')}</select></td>
   <td data-l="Document"><select class="f" data-bc="fkind" data-i="${i}" aria-label="Kind of document">${BC_KINDS.map(([k,l])=>`<option value="${k}"${k===f.kind?' selected':''}>${esc(l)}</option>`).join('')}</select></td>
   <td data-l="Kept"><select class="f" data-bc="fsh" data-i="${i}" aria-label="Where it is kept"><option value="0"${f.sh?'':' selected'}>On this computer only</option>${shareOk?`<option value="1"${f.sh?' selected':''}>Shared with everyone</option>`:''}</select></td>
@@ -7826,14 +7834,16 @@ async function bcSplitUpload(f,pages,say){// a PDF over 20 MB, stored as parts o
  return out;
 }
 async function bcUpload(btn){
- const ed=D.ed,files=D.files.slice(),prog=$('#bcprog');if(!files.length)return;
+ const files=D.files.slice(),prog=$('#bcprog');if(!files.length)return;
  btn.disabled=true;const say=t=>{if(prog)prog.textContent=t};
- try{const shared=[],local=[],n0=bcDocs(ed).length;
+ try{const shared=[],local=[],n0={};
   for(let i=0;i<files.length;i++){const {f,kind,fam,title}=files[i],sh=files[i].sh&&CAN&&assets;
-   say(`Reading ${f.name}…`);const r=await ctReadPdf(f,(n,N)=>{if(n%10===0||n===N)say(`Reading ${f.name}: page ${n} of ${N}…`)});
+   const ofN=files.length>1?` (file ${i+1} of ${files.length})`:'';
+   say(`Reading ${f.name}${ofN}…`);const r=await ctReadPdf(f,(n,N)=>{if(n%10===0||n===N)say(`Reading ${f.name}${ofN}: page ${n} of ${N}…`)});
    if(!r.pg.join('').trim())toast(f.name+' has no text layer (scanned?). It is kept, but can’t be searched until it is OCR’d.');
    let {fam:fm,kind:kd}=files[i];if(fm==='oth'||kd==='oth'){const g=bcGuess(f.name,r.pg.slice(0,2).join('\n'));if(fm==='oth')fm=g.fam;if(kd==='oth')kd=g.kind}
-   const rec={id:omId()+omId(),ed,name:f.name,title:title||ctTitleOf(f.name),fam:fm,kind:kd,o:n0+i,pages:r.pg.length,size:f.size,at:new Date().toISOString(),by:ME||''};
+   const ed=files[i].ed;n0[ed]=n0[ed]??bcDocs(ed).length;
+   const rec={id:omId()+omId(),ed,name:f.name,title:title||ctTitleOf(f.name),fam:fm,kind:kd,o:n0[ed]+i,pages:r.pg.length,size:f.size,at:new Date().toISOString(),by:ME||''};
    if(sh){let a='',ap=null,tx='';
     if(f.size<=MAXUP){say(`Storing ${f.name}…`);try{a=(await assets.upload(f.slice(0,f.size,'application/pdf'),{type:'application/pdf'})).id}catch(e){console.warn(e);toast(f.name+' could not be stored; its text is still kept.')}}
     else{try{ap=await bcSplitUpload(f,r.pg.length,say)}catch(e){console.warn(e);ap=null;toast(f.name+': the pages could not be stored; its text is still kept.')}}
@@ -7842,9 +7852,9 @@ async function bcUpload(btn){
     S.bcx[tx]=r;Object.assign(rec,{a,tx});if(ap&&ap.length)rec.ap=ap;shared.push(rec)}
    else{say(`Saving ${f.name} on this computer…`);rec.loc=1;await bcLocalPut(rec,f.slice(0,f.size,'application/pdf'),r);S.bcx['L:'+rec.id]=r;local.push(rec)}
   }
-  if(shared.length){say('Saving…');const doc=bcDocCopy(ed);doc.docs.push(...shared);await bcWrite(ed,doc)}
+  for(const ed of [...new Set(shared.map(r=>r.ed))]){say('Saving…');const doc=bcDocCopy(ed);doc.docs.push(...shared.filter(r=>r.ed===ed));await bcWrite(ed,doc)}
   if(local.length)S.bcl=[...(S.bcl||[]),...local];
-  const all=[...shared,...local];closeDlg();S.bc.ed=ed;S.bc.doc=all[0].id;S.bc.q='';S.bc.qd='';S.bc.st=0;S.bc.tab='search';render();toast(all.length===1?'Code document added.':all.length+' code documents added.');
+  const all=[...shared,...local];closeDlg();S.bc.ed=all[0].ed;S.bc.doc=all[0].id;S.bc.q='';S.bc.qd='';S.bc.st=0;S.bc.tab='search';render();toast(all.length===1?'Code document added.':all.length+' code documents added.');
  }catch(e){console.error(e);say('');toast(e&&e.message&&/library|browser/.test(e.message)?e.message:'The PDF could not be read. '+(e&&e.code?saveErr(e):'Is it a valid, unlocked PDF?'))}
  finally{btn.disabled=false}
 }
@@ -7961,9 +7971,12 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||t.datase
  if(S.bc.R&&S.bc.R.total)bcHit((S.bc.hit|0)+(e.shiftKey?-1:1));else if(SMP&&gsIsQuestion(t.value))bcAsk();
 },true);
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.bc)return;const a=t.dataset.bc;
- if(a==='files'&&t.files&&D&&D.kind==='bcup'){e.stopPropagation();[...t.files].forEach(f=>{if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast(f.name+': choose PDF files.');return}
-   const g=bcGuess(f.name),kind=D.pk&&!D.files.length&&g.kind==='oth'?D.pk:g.kind,fam=D.pf&&g.fam==='oth'?D.pf:g.fam;D.files.push({f,kind,fam,sh:kind!=='nat'&&CAN&&!!assets,title:ctTitleOf(f.name)})});t.value='';drawBcUp();return}
+ if(a==='files'&&t.files&&D&&D.kind==='bcup'){e.stopPropagation();const many=t.hasAttribute('webkitdirectory');[...t.files].forEach(f=>{if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){if(many)D.skip=(D.skip|0)+1;else toast(f.name+': choose PDF files.');return}
+   const path=f.webkitRelativePath||f.name,g=bcGuess(f.name);if(g.fam==='oth')g.fam=bcGuess(path).fam;const kind=D.pk&&!D.files.length&&g.kind==='oth'?D.pk:g.kind,fam=D.pf&&g.fam==='oth'?D.pf:g.fam,ed=bcGuessEd(path,D.ed);
+   if(bcDocs(ed).some(d=>d.name===f.name&&d.size===f.size)||D.files.some(x=>x.f.name===f.name&&x.f.size===f.size)){D.skip=(D.skip|0)+1;return}
+   D.files.push({f,kind,fam,ed,sh:CAN&&!!assets,title:ctTitleOf(f.name)})});t.value='';drawBcUp();return}
  if(a==='fkind'&&D&&D.files){const f=D.files[+t.dataset.i];if(f){f.kind=t.value;drawBcUp()}return}
+ if(a==='fed'&&D&&D.files){const f=D.files[+t.dataset.i];if(f)f.ed=t.value;return}
  if(a==='ffam'&&D&&D.files){const f=D.files[+t.dataset.i];if(f)f.fam=t.value;return}
  if(a==='fsh'&&D&&D.files){const f=D.files[+t.dataset.i];if(f){f.sh=t.value==='1';drawBcUp()}return}
  if(a==='ed'){S.bc.ed=t.value;ls.set('ca.bced',t.value);S.bc.doc='';S.bc.qd='';S.bc.hit=0;S.bc.flash=null;S.bc.st=0;S.bc.tab='';render();return}
@@ -7974,6 +7987,7 @@ document.addEventListener('click',e=>{
  const a=b.dataset.bc,bc=S.bc;
  switch(a){
   case 'up':openBcUp(b.dataset.f,b.dataset.k);break;
+  case 'upf':openBcUp();{const i=dlg.querySelector('input[webkitdirectory]');if(i)i.click()}break;
   case 'frm':D.files.splice(+b.dataset.i,1);drawBcUp();break;
   case 'upgo':bcUpload(b);break;
   case 'edit':openBcEdit(b.dataset.v);break;
