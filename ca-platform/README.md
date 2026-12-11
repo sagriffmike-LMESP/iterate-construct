@@ -7,7 +7,7 @@ It runs as a shared claude.ai artifact backed by the artifact's team database. T
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app (including the Contract section and the restricted Admin portal: project health, fees and billing, staff utilization) (one page; jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs) |
+| `index.html` | The whole app (including the Contract section, the Building code library (NBC/NFC/NECB with Manitoba amendments; 2010, in force, 2025) and the restricted Admin portal: project health, fees and billing, staff utilization) (one page; jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs) |
 | `tools/align.py` | Lines up a revised sheet with its previous revision |
 | `tools/ca_import.py` | Finds revised architectural sheets in new PDFs (SIs, CDs, COs, reissues) and imports them |
 | `tools/revise.py` | Imports revised sheets into a project's drawing set (`p/<key>/`) |
