@@ -2899,7 +2899,8 @@ const FST=['Deficiency – Action Required','Follow-up Required','Work in Progre
 const fstDefault=k=>DEFK.includes(k)?FST[0]:k==='act'?FST[1]:FST[3];
 const dayOf=ms=>ms?ymd(new Date(ms)):'';
 function loadFRD(pid){
- const p=pj(pid),fr=p.fr;if(!fr||!fr.key)return;if(fr.src==='blob'&&!fr.dataA){S.frd[pid]={ver:'none',sheets:[],rooms:{},order:[],doors:[],groups:{},legend:{},project:{},seeds:[],roomFloor:{}};return}const ver=String(fr.ver||'')+(fr.dataA||'')+':'+srevSig(pid);
+ const p=pj(pid),fr=p.fr;if(!fr||!fr.key)return;if(fr.src==='blob'&&!fr.dataA){const v0='none'+(fr.schA||'');if(S.frd[pid]&&S.frd[pid].ver===v0)return;S.frd[pid]={ver:v0,sheets:[],rooms:{},order:[],doors:[],groups:{},legend:{},project:{},seeds:[],roomFloor:{}};
+  if(fr.schA)fdsLoadPending(fr).then(b=>{if(!b)return;const d=fdsApply({sheets:[],rooms:{},order:[],doors:[],groups:{},legend:{abbr:{},rem:{},door:{abbr:{},rem:{}}},project:{}},b);S.frd[pid]={...S.frd[pid],rooms:d.rooms,order:d.order,doors:d.doors,groups:d.groups,legend:d.legend,project:d.project};queue()});return}const ver=String(fr.ver||'')+(fr.dataA||'')+':'+srevSig(pid);
  const cur=S.frd[pid];if(cur&&(cur.loading||cur.ver===ver))return;
  S.frd[pid]={loading:1,ver};
  fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json?v='+encodeURIComponent(ver)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
@@ -2987,7 +2988,7 @@ function mountFR(){
 /* a callout on a drawing that points to a project manual detail (e.g. 3/AP5 → AP5.03): open it in the spec viewer */
 function openSpecDetail(code,view){
  const sd=loadSpecs(S.pid)||{},secs=sd.sections||[];S.spec.tab='sections';S.spec.hit=0;S.spec.want=code;
- const sec=secs.find(x=>x.n===code)||(!/\./.test(code)&&secs.find(x=>x.n.startsWith(code+'.')));
+ const sec=secs.find(x=>x.n===code)||(/^AP/i.test(code)&&secs.find(x=>apKey(x.n)===apKey(code)))||(!/\./.test(code)&&secs.find(x=>x.n.startsWith(code+'.')));
  if(sec){S.spec.sel=sec.n;S.spec.q='';S.spec.jump='top'}else{S.spec.q=code;S.spec.sel='';S.spec.jump=1;
   const R=specQuery(secs,code);if(R&&R.res.length){const best=[...R.res].filter(r=>r.c).sort((a,b)=>b.c-a.c||secs.indexOf(b.s)-secs.indexOf(a.s))[0];if(best)S.spec.sel=best.n}}
  const f=S.frd[S.pid]||{},sh=view&&f.sheets?f.sheets[view.s]:null;
@@ -3549,14 +3550,14 @@ function specReqs(sec){
  return out;
 }
 function specView(all,raw){
- if(S.spec.want){const w=S.spec.want,sec=all.find(x=>x.n===w)||(!/\./.test(w)&&all.find(x=>x.n.startsWith(w+'.')));S.spec.want='';
+ if(S.spec.want){const w=S.spec.want,sec=all.find(x=>x.n===w)||(/^AP/i.test(w)&&all.find(x=>apKey(x.n)===apKey(w)))||(!/\./.test(w)&&all.find(x=>x.n.startsWith(w+'.')));S.spec.want='';
   if(sec){S.spec.sel=sec.n;S.spec.q='';S.spec.hit=0;S.spec.jump='top';raw='';const q=document.querySelector('[data-a=sq]');if(q)q.value=''}}
  const Q=specQuery(all,raw),hit=S.spec.hit|0;
  let sel=all.find(x=>x.n===S.spec.sel);
  if(Q){const R=Q.res;if(R.length&&(!sel||!R.some(r=>r.s===sel))){sel=(R.find(r=>r.c)||R[0]).s;S.spec.hit=0;S.spec.jump=1}}
  if(!sel)sel=all[0];S.spec.sel=sel.n;
  S.spec.res=Q?Q.res.map(r=>({n:r.n,c:r.c})):[];
- const row=x=>`<button data-a="specsel" data-v="${esc(x.n)}" aria-current="${x===sel}"><b>${esc(x.n)}</b> ${esc(x.t||'')}</button>`;
+ const row=x=>`<button data-a="specsel" data-v="${esc(x.n)}" aria-current="${x===sel}"><b>${esc(x.lab||x.n)}</b> ${esc(x.t||'')}</button>`;
  let left='';
  if(!Q){let d='';all.forEach(x=>{const ap=/^AP\d/.test(x.n),k=ap?x.n.split('.')[0]:x.n.slice(0,2);if(k!==d){d=k;left+=ap?`<div class="sdiv">Project manual details · ${esc(x.grp||k)}</div>`:`<div class="sdiv">Division ${esc(k)}${SPEC_DIV[k]?' · '+esc(SPEC_DIV[k]):''}</div>`}left+=row(x)})}
  else{
@@ -3623,7 +3624,9 @@ async function specReread(list){
   const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));
   const fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()};
   await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;
-  S.spec.busy='';S.spec.mode={};toast(`Specifications: ${all.length} sections read, with their original pages.`);render();
+  const nap=all.filter(x=>/^AP\d/.test(x.n)).length;let extra='';
+  if(SMP){try{const b=fdsBuild(await fdsRead(all,null,say)),msg=fdsSummary(b);if(msg.length){say('Saving the schedules…');await fdsSave(pid,b);extra=' '+msg.join(' ')}else extra=' No room finish schedule, door schedule or door hardware groups were found in them.'}catch(e){console.error(e);extra=' The schedules could not be read: '+(e.message||txSmpErr(e))}}
+  S.spec.busy='';S.spec.mode={};toast(`Specifications: ${all.length} sections read, with their original pages${nap?`, including ${nap} project manual (AP) details`:''}.${extra}`);render();
  }catch(e){console.error(e);S.spec.busy='';render();toast('The project manual could not be read: '+(e.message||e))}
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-specpdf]')||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';specReread(l)},true);
@@ -3787,7 +3790,7 @@ function vSpecs(){
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
  }
  const back=S.specFrom&&S.specFrom.pid===S.pid?`<button class="btn sm pri" data-x="frback" title="Back to the drawing">‹ Back to ${esc(S.specFrom.num||'the drawing')}</button>`:'';
- return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
+ return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t!=='sections'?`<span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">${S.spec.busy?`<span class="sub" id="spbusy">${esc(S.spec.busy)}</span>`:`<button class="btn sm" data-x="schread" title="Claude reads the room finish schedule, door schedule and door hardware groups from the specifications">Read the schedules from the specifications</button><label class="btn sm" title="Use a separate schedule file (PDF, Excel or CSV) for a schedule that is not in the specifications">From a schedule file…<input type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden data-schfile></label>`}</span>`:''}${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
  <div class="filters"><div class="seg">${tabs.map(([k,l])=>`<button data-a="spectab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div><input class="q" type="search" placeholder="${t==='sections'?'Search all specification text, section numbers and titles':'Search this schedule'}" value="${esc(S.spec.q)}" data-a="sq" aria-label="Search specifications"></div>${body}</section>`;
 }
 
@@ -5020,8 +5023,13 @@ function lfScan(list){
  const pick=fn=>{for(const [lab,ok] of LF_TIERS){const r=fn(pool.filter(x=>ok(x.dir)));if(r.length)return [r,lab]}return [[],'']};
  const [draw,drawFrom]=pick(drawOf),[spec,specFrom]=pick(specOf);
  const best=spec[0];spec.forEach(x=>{x.on=!!best&&x.dir===best.dir&&Math.abs(x.m-best.m)<5*864e5});
+ // schedules that are not in the specifications: a separate file named as the schedule (04-CA\00-Contract Documents, then 04-CA, then 3-WD\Tender)
+ const schf={};['rfs','doors','hw'].forEach(k=>{const c=files.filter(x=>['pdf','xlsx','xls','csv'].includes(x.ext)&&!x.old&&!used.has(x.rel)&&FDS_FNAME[k].test(x.name)&&!/spec|manual|submittal|shop|sk[-\s]?\d/i.test(x.name));
+  for(const [,ok] of LF_TIERS){const r=c.filter(x=>ok(x.dir)).sort((a,b)=>b.m-a.m);if(r.length){schf[k]=r;break}}if(!schf[k]&&c.length)schf[k]=c.sort((a,b)=>b.m-a.m)});
+ // project manual (AP) details kept as separate PDFs: used only when the specifications don't contain them
+ const apf=pool.filter(x=>/^AP\s?\d{1,2}[._-]\d{1,3}\b|\bAP[\s_-]*details?\b|project[\s_-]*manual[\s_-]*details?/i.test(x.name));
  const matrix=files.filter(x=>['xlsx','xls','csv','pdf'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
- return {root,files,docs,draw,spec,matrix,cd:!!cdDir,drawFrom,specFrom};
+ return {root,files,docs,draw,spec,matrix,cd:!!cdDir,drawFrom,specFrom,schf,apf};
 }
 function lfState(){return D&&D.kind==='lf'?D.lf:null}
 function openLink(recheck){D={kind:'lf',data:{},rows:{},lf:{step:'pick',recheck:!!recheck,log:[],arch:true,attach:true}};drawLink()}
@@ -5039,6 +5047,9 @@ function drawLink(){
   <div class="fg"><label class="w">Folder path on the server (for the record)<textarea class="one" rows="1" id="lf_path" placeholder="e.g. L:\\2019\\${esc(S_.root)}">${esc(L.path||fr.path||'')}</textarea></label></div>
   ${L.recheck&&fr.key?'':!S_.draw.length&&!S_.spec.length?`<h4>Drawings and specifications</h4><p class="warn">No drawing set or project manual was found in ${esc(S_.root)}. They are looked for in 04-CA\\00-Contract Documents, then 04-CA, then 3-WD\\Tender. Check that you chose the job’s root folder.</p>`:`<h4>Drawing set</h4>${S_.draw.length?`<p class="sub">From ${esc(S_.drawFrom)}${S_.drawFrom!=='04-CA\\00-Contract Documents'?(S_.cd?' (none in 04-CA\\00-Contract Documents)':' (there is no 04-CA\\00-Contract Documents folder)'):''}.</p>`:''}${S_.draw.length?`<p class="sub">Tick every drawing set to include: architectural and each consultant’s (structural, mechanical, electrical, civil, landscape). Sheets are sorted by discipline from their numbers, and every callout is linked.</p><div class="lfl">${S_.draw.map((x,i)=>`<label class="cb"><input type="checkbox" data-lfdraw="${i}"${(L.drawOn||[]).includes(i)?' checked':''}> ${esc(x.name)} <span class="sub">${esc(x.dir)} · ${lfMB(x.size)} · ${esc(fd(ymd(new Date(x.m))))}</span></label>`).join('')}</div>`:'<p class="sub">No drawing set PDF found in 04-CA\\00-Contract Documents, 04-CA or 3-WD\\Tender.</p>'}
   <h4>Specifications</h4>${S_.spec.length?`<p class="sub">From ${esc(S_.specFrom)}.</p><div class="lfl">${S_.spec.slice(0,12).map((x,i)=>`<label class="cb"><input type="checkbox" data-lfspec="${i}"${x.on?' checked':''}> ${esc(x.name)} <span class="sub">${esc(x.dir)} · ${lfMB(x.size)}</span></label>`).join('')}</div>`:'<p class="sub">No project manual PDF found in 04-CA\\00-Contract Documents, 04-CA or 3-WD\\Tender.</p>'}`}
+  <h4>Room finish schedule, door schedule and door hardware</h4><p class="sub">Read from the specifications${SMP?'':' (needs Claude: open the platform in claude.ai)'}. A schedule that isn’t in the specifications is taken from the file chosen here.</p>
+  <div class="fg">${['rfs','doors','hw'].map(k=>`<label>${FDS_NAME[k]} if not in the specifications<select data-lfsch="${k}"><option value="">None</option>${((S_.schf||{})[k]||[]).slice(0,8).map((x,i)=>`<option value="${i}"${i===0?' selected':''}>${esc(x.name)} · ${esc(x.dir)}</option>`).join('')}</select></label>`).join('')}</div>
+  ${(S_.apf||[]).length?`<p class="sub">${S_.apf.length} project manual detail (AP) PDF${S_.apf.length>1?'s':''} found as separate files; they are read only if the specifications don’t contain the AP details.</p>`:''}
   <h4>Contract documents</h4>${docT.length?`<div class="lfl">${docT.map(x=>`<label class="cb"><input type="checkbox" data-lfdoc="${x.t}"${x.add.length?' checked':''}${x.add.length?'':' disabled'}> ${esc(x.n)}: ${x.ds.length} found${x.add.length<x.ds.length?`, ${x.ds.length-x.add.length} already in the register`:''}${x.add.length?` <span class="sub">(${x.add.slice(0,6).map(d=>esc(code(p,x.t))+'-'+String(d.num).padStart(3,'0')).join(', ')}${x.add.length>6?'…':''})</span>`:''}</label>`).join('')}</div>
    <label class="cb"><input type="checkbox" id="lf_attach"${L.attach?' checked':''}> Attach the PDFs of RFIs and submittals dated in the last 30 days, so they can be marked up</label>
    <p class="sub">Documents are added with the file’s date. RFIs and submittals older than 30 days are logged as Closed and Returned; newer ones as Open and Received. Check the statuses in each register.</p>`:'<p class="sub">No RFIs, submittals, instructions or change documents found by file name.</p>'}
@@ -5066,7 +5077,8 @@ async function lfPicked(list){
 function lfRead(){const L=lfState(),g=id=>dlg.querySelector('#'+id);
  L.path=(g('lf_path')||{}).value??L.path;if(dlg.querySelector('[data-lfdraw]'))L.drawOn=[...dlg.querySelectorAll('[data-lfdraw]')].filter(e=>e.checked).map(e=>+e.dataset.lfdraw);const t=g('lf_attach');if(t)L.attach=t.checked;
  L.specOn=[...dlg.querySelectorAll('[data-lfspec]')].filter(e=>e.checked).map(e=>+e.dataset.lfspec);L.docOn=[...dlg.querySelectorAll('[data-lfdoc]')].filter(e=>e.checked).map(e=>e.dataset.lfdoc);
- const m=g('lf_matrix');L.matI=m?(m.value===''?-1:+m.value):-1}
+ const m=g('lf_matrix');L.matI=m?(m.value===''?-1:+m.value):-1;
+ if(dlg.querySelector('[data-lfsch]')){L.schI={};dlg.querySelectorAll('[data-lfsch]').forEach(e=>{L.schI[e.dataset.lfsch]=e.value===''?-1:+e.value})}}
 async function lfGo(){
  lfRead();const L=lfState(),sc=L.scan,p=P(),pid=S.pid;L.step='run';L.log=[];drawLink();
  const now=new Date().toISOString(),today_=today();
@@ -5092,8 +5104,17 @@ async function lfGo(){
   let specsA=null,nSec=0;
   const specF=(L.specOn||[]).map(i=>sc.spec[i]).filter(Boolean);
   if(specF.length){const secs=[];for(const f of specF){lfLog('Reading '+f.name+'…','prog');try{secs.push(...await lfSpecs(f,t=>lfLog(t,'prog')))}catch(e){lfLog(f.name+': '+(e.message||e),'warn')}}
-   const all=specMerge(secs);nSec=all.length;
+   if(!secs.some(x=>/^AP\d/.test(x.n))&&(sc.apf||[]).length){lfLog(`Project manual details are not in the specifications; reading ${sc.apf.length} AP detail file${sc.apf.length>1?'s':''}…`,'prog');for(const f of sc.apf){try{secs.push(...(await lfSpecs(f,t=>lfLog(t,'prog'))).filter(x=>/^AP\d/.test(x.n)))}catch(e){}}}
+   const all=specMerge(secs);nSec=all.length;L.secs=all;const nap=all.filter(x=>/^AP\d/.test(x.n)).length;if(nap)lfLog(`Project manual details: ${nap} AP detail sheets found; drawing callouts to them open the detail.`,'ok');
    if(all.length){const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));specsA=up.id;lfLog(`Specifications: ${all.length} sections read.`,'ok')}else lfLog('No specification sections could be read (the PDFs may have no searchable text).','warn')}
+  // 3b. room finish schedule, door schedule and door hardware: from the specifications, else the chosen separate files
+  if(!L.recheck||specF.length||Object.values(L.schI||{}).some(v=>v>=0)){
+   const fl={};['rfs','doors','hw'].forEach(k=>{const i=(L.schI||{})[k];const x=i>=0&&((sc.schf||{})[k]||[])[i];if(x)fl[k]=x.f});
+   if(!SMP)lfLog('The room finish schedule, door schedule and door hardware are read by Claude, which is not available in this view. Open the platform in claude.ai, then use “Read the schedules” on the Specs page.','warn');
+   else if((L.secs||[]).length||Object.keys(fl).length){try{const sch=await fdsRead(L.secs||[],fl,t=>lfLog(t,'prog'));L.sch=fdsBuild(sch);const msg=fdsSummary(L.sch);
+     if(L.log[L.log.length-1]&&L.log[L.log.length-1].c==='prog')L.log.pop();
+     msg.forEach(t=>lfLog(t,'ok'));['rfs','doors','hw'].forEach(k=>{if(!L.sch[k])lfLog(`${FDS_NAME[k]}: not found in the specifications${fl[k]?' or in '+fl[k].name:' and no separate file was chosen'}.`,'warn')})}
+    catch(e){console.error(e);lfLog('Schedules could not be read: '+(e.message||txSmpErr(e)),'warn')}}}
   // 4. drawing set
   let set=null;
   const dfs=(L.drawOn||[]).map(i=>sc.draw[i]).filter(Boolean).sort((a,b)=>a.m-b.m);
@@ -5108,6 +5129,8 @@ async function lfGo(){
   if(specsA){nfr.specsA=specsA;nfr.specs=nSec}
   if(!cur.key){nfr.src='blob';nfr.key='p'+pid.replace(/[^a-z0-9]/gi,'').slice(0,12).toLowerCase()}
   const upd={fr:nfr};if(L.setNo)upd.no=L.setNo;
+  // schedules with no new drawing set: put them in the current drawing set now (or keep them until one is saved)
+  if(L.sch&&(L.sch.rfs||L.sch.doors||L.sch.hw)&&!set){try{S.projects[pid].fr={...S.projects[pid].fr,...nfr};await fdsSave(pid,L.sch);Object.assign(nfr,S.projects[pid].fr);lfLog('Schedules saved to the drawing set.','ok')}catch(e){lfLog('Schedules could not be saved: '+(e.message||e),'warn')}}
   await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify(upd)));Object.assign(S.projects[pid],upd);
   lfLog(L.recheck?'Folder checked.':'Project linked to '+(L.path||sc.root)+'.','ok');
   L.step='done';drawLink();if(!set)render();
@@ -5117,6 +5140,18 @@ async function lfGo(){
    page and indent (ln) and each page its header and footer (pgs) so the viewer can lay the section out like the PDF ---- */
 async function lfSpecs(f,prog){
  const bytes=new Uint8Array(await f.f.arrayBuffer()),Lb=await loadPdfJs(),pdf=await Lb.getDocument({data:bytes.slice(),isEvalSupported:false}).promise,out=[],pre={ln:[],pgs:[]};let cur=null;
+ const tcase=t=>t.replace(/\b([A-Z])([A-Z]+)\b/g,(a,b,c)=>b+c.toLowerCase()).replace(/(\s)(And|Of|The|For|To|In|At|On|With)\b/g,(a,b,c)=>b+c.toLowerCase());
+ const fileAt=i=>`${f.name.replace(/\.pdf$/i,'')}, p. ${i}`;
+ const place=(i,ap,num,title,ln,pgi)=>{
+  if(ap){const k=apKey(ap.code);if(!cur||cur.n!==k){cur={n:k,t:ap.title?tcase(ap.title):'',lab:ap.lab||ap.code,ap:1,rev:'',file:fileAt(i),ln,pgs:[pgi]};out.push(cur)}else{cur.ln.push(...ln);cur.pgs.push(pgi);if(!cur.t&&ap.title)cur.t=tcase(ap.title)}}
+  else if(num&&(!cur||cur.n!==num)){cur={n:num,t:title?tcase(title):'',rev:'',file:fileAt(i),ln,pgs:[pgi]};out.push(cur)}
+  else if(cur){cur.ln.push(...ln);cur.pgs.push(pgi);if(!cur.t&&title)cur.t=title}
+  else{pre.ln.push(...ln);pre.pgs.push(pgi)}};
+ // pages with no text (scanned or outlined drawings, such as AP detail sheets): Claude reads the sheet number off a picture of the page
+ let pend=[];const ocr=f.noOcr?null:SMP;let ocrN=0;
+ const flush=async()=>{if(!pend.length)return;const P_=pend;pend=[];let got=[];
+  if(ocr&&ocrN<200){ocrN+=P_.length;try{prog(`${f.name}: Claude is reading the sheet numbers on ${P_.length} scanned page${P_.length>1?'s':''} (p. ${P_[0].i}${P_.length>1?'–'+P_[P_.length-1].i:''})…`);got=await lfApOcr(P_.map(p=>p.img))}catch(e){console.warn('sheet numbers',e)}}
+  P_.forEach((p,k)=>{const g=got[k]||{};place(p.i,g.code?{code:g.code,lab:g.lab,title:g.title}:null,null,'',p.ln,p.pgi)})};
  const SEC=/\b(\d{2})\s?(\d{2})\s?(\d{2})(?:\.(\d{2}))?\b/,PGL=/\b(?:page|pg\.?)\s*\d+|^\s*\d+\s*(?:of|\/)\s*\d+\s*$|^\s*[-–]?\s*\d{1,3}\s*[-–]?\s*$/i;
  const r1=v=>Math.round(v*10)/10;
  for(let i=1;i<=pdf.numPages;i++){if(i%10===1)prog(`${f.name}: page ${i} of ${pdf.numPages}…`);
@@ -5129,6 +5164,9 @@ async function lfSpecs(f,prog){
    sg.forEach(g=>g.s=g.s.replace(/\s+/g,' ').trim());
    l.x2=null;if(sg.length>1&&SP_MK.test(sg[0].s)){l.x2=sg[1].x;sg[1]={x:sg[0].x,r:sg[1].r,s:sg[0].s+' '+sg[1].s};sg.shift()}
    l.sg=sg;l.x=sg[0].x;l.s=sg.map(g=>g.s).join('\t')});
+  const ap=lfApPage(lines,W,H);
+  if(lines.length<3&&ocr&&ocrN<200){pend.push({i,ln:[],pgi:[i,r1(W),[],[],[],[]],img:await lfPageImg(pg,1100)});if(pend.length>=8)await flush();continue}
+  await flush();
   const isHf=l=>l.y<H*0.1||l.y>H*0.88,hf=lines.filter(isHf),body=lines.filter(l=>!isHf(l));
   const side=(arr,top)=>{const L=[],R=[];arr.filter(l=>top?l.y<H/2:l.y>=H/2).forEach(l=>l.sg.forEach(g=>((g.x+g.r)/2<W/2?L:R).push(g.s)));return [L,R]};
   const [hl,hr]=side(hf,true),[fl,fr]=side(hf,false);
@@ -5143,10 +5181,9 @@ async function lfSpecs(f,prog){
    break}
   if(num&&!title){const k=body.findIndex(l=>/^\s*section\s+\d{2}\s?\d{2}\s?\d{2}/i.test(l.s));if(k>=0&&body[k+1])title=body[k+1].s.replace(/\t/g,' ').trim()}
   const ln=body.map(l=>{const r=[i,r1(l.x),l.s];if(l.x2!=null)r.push(r1(l.x2));return r}),pgi=[i,r1(W),hl,hr,fl,fr];
-  if(num&&(!cur||cur.n!==num)){cur={n:num,t:title?title.replace(/\b([A-Z])([A-Z]+)\b/g,(a,b,c)=>b+c.toLowerCase()).replace(/(\s)(And|Of|The|For|To|In|At|On|With)\b/g,(a,b,c)=>b+c.toLowerCase()):'',rev:'',file:`${f.name.replace(/\.pdf$/i,'')}, p. ${i}`,ln,pgs:[pgi]};out.push(cur)}
-  else if(cur){cur.ln.push(...ln);cur.pgs.push(pgi);if(!cur.t&&title)cur.t=title}
-  else{pre.ln.push(...ln);pre.pgs.push(pgi)}
+  place(i,ap,num,title,ln,pgi);
  }
+ await flush();
  try{pdf.destroy()}catch(e){}
  // pages before the first numbered section (cover, logos) belong to the first section
  if(out.length&&pre.pgs.length){out[0].ln=pre.ln.concat(out[0].ln);out[0].pgs=pre.pgs.concat(out[0].pgs);out[0].file=`${f.name.replace(/\.pdf$/i,'')}, p. ${pre.pgs[0][0]}`}
@@ -5158,6 +5195,230 @@ async function lfSpecs(f,prog){
   catch(e){console.warn('section PDFs',e)}}
  return out;
 }
+/* ---------- room finish schedule, door schedule and door hardware ----------
+   Looked for in the specifications first (sections titled as a schedule or as door hardware, or pages headed that way).
+   Only a schedule that is not in the specifications is taken from a separate file in the project folder.
+   Claude reads the pages (their text, and a picture of each page so table columns stay lined up) into the schedule tables. */
+const apKey=v=>{const s=String(v||'').toUpperCase().replace(/\s+/g,''),m=s.match(/^AP-?(\d{1,2})(?:\.(\d{1,3})([A-Z]?))?$/);return m?'AP'+(+m[1])+(m[2]?'.'+m[2].padStart(2,'0')+(m[3]||''):''):s};
+const FDS_NAME={rfs:'Room finish schedule',doors:'Door schedule',hw:'Door hardware'};
+const FDS_T={rfs:/\b(?:room\s+)?finish(?:es)?\s+schedule\b|\bschedule\s+of\s+(?:room\s+)?finishes\b|\broom\s+finishes\b/i,
+ doors:/\bdoors?\s+(?:(?:and|&)\s+frames?\s+)?schedule\b|\bschedule\s+of\s+doors\b/i,
+ hw:/\b(?:door|finish(?:ing)?|builders'?)\s+hardware\b|\bhardware\s+(?:schedule|groups?|sets?)\b|^hardware$/i};
+const FDS_HWX=/\b(?:cabinet|millwork|casework|washroom|toilet|window|electrical|metal|rough)\s+hardware\b|\bhardware\s+cloth\b/i;
+const FDS_GRPL=/^\s*(?:\d+(?:\.\d+)*\s+)?(?:(?:door\s+)?hardware\s+(?:schedule|groups?|sets?)\b|(?:hardware\s+|hw\.?\s*|hdwe?\.?\s*)?(?:group|set|heading)\s*(?:no\.?|#)?\s*:?\s*[A-Z]?\d|(?:hw|hdw|hdwe)\.?\s*(?:no\.?|#)?\s*:?\s*\d)/im;
+const FDS_FNAME={rfs:/finish(?:es)?[\s_-]*sched|room[\s_-]*finish|\brfs\b/i,doors:/door[\s_-]*(?:(?:and|&)[\s_-]*frame[\s_-]*)?sched/i,hw:/hardware|\bhdwe?\b|\bhw[\s_-]*(?:sched|groups?|sets?)\b/i};
+const fdsNorm=t=>String(t||'').trim().toUpperCase().replace(/\s+/g,'').replace(/[‐–—]/g,'-');
+/* every page of the stored specification sections, with its text (cells split where the PDF has a wide gap) */
+function fdsPagesOf(secs){const out=[];
+ (secs||[]).forEach(s=>{if(/^AP\d/.test(s.n))return;
+  if(!s.ln&&s.text){out.push({n:s.n,t:s.t||'',pg:0,pi:-1,pdfs:[],head:'',txt:String(s.text)});return}
+  const by=new Map();(s.ln||[]).forEach(l=>{if(!by.has(l[0]))by.set(l[0],[]);by.get(l[0]).push(String(l[2]).replace(/\t/g,' | '))});
+  (s.pgs||[]).forEach((g,pi)=>out.push({n:s.n,t:s.t||'',pg:g[0],pi,pdfs:s.pdfs||[],head:[...(g[2]||[]),...(g[3]||[])].join(' · '),txt:(by.get(g[0])||[]).join('\n')}))});
+ return out}
+const fdsTab=p=>p.txt.split('\n').filter(l=>l.split(' | ').length>=3).length>=4;
+const fdsTop=p=>(p.head+'\n'+p.txt.split('\n').slice(0,8).join('\n'));
+/* which pages hold each schedule */
+function fdsFind(pages){
+ const R={rfs:[],doors:[],hw:[]},secOf=n=>pages.filter(p=>p.n===n);
+ for(const k of ['rfs','doors']){
+  const secs=[...new Set(pages.filter(p=>FDS_T[k].test(p.t)).map(p=>p.n))];
+  if(secs.length){R[k]=secs.flatMap(secOf);continue}
+  // pages headed as the schedule, and the table pages that follow them in the same section
+  const got=new Set();pages.forEach((p,i)=>{if(!FDS_T[k].test(fdsTop(p))||!fdsTab(p)||/\b(refer to|see|as (?:shown|indicated) (?:on|in))\b[^\n]{0,30}schedule/i.test(fdsTop(p)))return;
+   got.add(p);for(let j=i+1;j<pages.length&&pages[j].n===p.n&&fdsTab(pages[j]);j++)got.add(pages[j])});
+  R[k]=pages.filter(p=>got.has(p));
+ }
+ const hs=[...new Set(pages.filter(p=>FDS_T.hw.test(p.t)&&!FDS_HWX.test(p.t)).map(p=>p.n))];
+ hs.forEach(n=>{const ps=secOf(n),i=ps.findIndex(p=>FDS_GRPL.test(p.txt));R.hw.push(...(i>=0?ps.slice(i):ps))});
+ if(!R.hw.length)R.hw=pages.filter(p=>(p.txt.match(new RegExp(FDS_GRPL.source,'gim'))||[]).length>=2&&/hinge|closer|lockset|latch|exit device|pull|stop/i.test(p.txt));
+ Object.keys(R).forEach(k=>{R[k]=[...new Set(R[k])].slice(0,k==='hw'?80:60)});
+ return R}
+/* pages of a separate schedule file in the project folder (PDF, Excel or CSV) */
+async function fdsFilePages(file){
+ const name=file.name||'';
+ if(/\.pdf$/i.test(name)||/pdf/.test(file.type||'')){
+  const bytes=new Uint8Array(await file.arrayBuffer()),Lb=await loadPdfJs(),pdf=await Lb.getDocument({data:bytes.slice(),isEvalSupported:false}).promise,out=[];
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+   const its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);const h=Math.hypot(t.transform[2],t.transform[3])||9;return {s:t.str,x,y,h,r:x+(t.width||t.str.length*h*0.5)}});
+   const lines=[];its.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2,t.h*0.4));if(l)l.its.push(t);else lines.push({y:t.y,its:[t]})});
+   const txt=lines.sort((a,b)=>a.y-b.y).map(l=>{l.its.sort((a,b)=>a.x-b.x);const sg=[];l.its.forEach(t=>{const g=sg[sg.length-1];if(g&&t.x-g.r<Math.max(6,t.h*0.8)){g.s+=(t.x-g.r>t.h*0.12?' ':'')+t.s;g.r=Math.max(g.r,t.r)}else sg.push({s:t.s,r:t.r})});return sg.map(g=>g.s.replace(/\s+/g,' ').trim()).join(' | ')}).join('\n');
+   out.push({n:'',t:name,pg:i,pi:i-1,file:{bytes},head:'',txt})}
+  try{pdf.destroy()}catch(e){}
+  return out}
+ const rows=await tmRead(file),out=[];
+ for(let i=0;i<rows.length;i+=70)out.push({n:'',t:name,pg:Math.floor(i/70)+1,pi:-1,head:'',txt:rows.slice(i,i+70).map(r=>r.map(c=>String(c??'').trim()).join(' | ')).join('\n')});
+ return out}
+/* a picture of a page for Claude: from the section's own PDF pages, or from the schedule file */
+const FDS_PDF=new Map();
+async function fdsPdf(src){const k=typeof src==='string'?src:src;if(FDS_PDF.has(k))return FDS_PDF.get(k);
+ const p=(async()=>{const Lb=await loadPdfJs();let data;if(typeof src==='string'){const r=await fetch('/_blob/'+src);if(!r.ok)throw new Error('page file');data=new Uint8Array(await r.arrayBuffer())}else data=src.bytes.slice();return Lb.getDocument({data,isEvalSupported:false}).promise})();
+ FDS_PDF.set(k,p);return p}
+async function fdsImg(p){
+ try{let pdf,ix=p.pi;if(ix<0)return null;
+  if(p.file)pdf=await fdsPdf(p.file);
+  else{let left=ix;pdf=null;for(const a of p.pdfs||[]){const d=await fdsPdf(a);if(left<d.numPages){pdf=d;ix=left;break}left-=d.numPages}if(!pdf)return null}
+  const pg=await pdf.getPage(ix+1),vp=pg.getViewport({scale:1}),long=Math.max(vp.width,vp.height),k=Math.min(2.4,1900/long);
+  const cv=await renderPage(pg,Math.round(vp.width*k),Math.round(vp.height*k));const b=await canvasBlob(cv,'image/jpeg',0.82);cv.width=1;cv.height=1;return b}
+ catch(e){console.warn('schedule page picture',e);return null}}
+const FDS_JSON={
+ rfs:`{"title":"section number, title and revision as printed, e.g. 09 06 00 Room Finish Schedule","abbreviations":[{"code":"finish code","text":"meaning","section":"spec section number if the legend gives one"}],"remarks":[{"code":"R1","text":"meaning"}],"rooms":[{"num":"room number exactly as printed","name":"room name","heading":"group heading or note printed above this room's rows, if any","floor":"","floor2":"","base":"","base2":"","north":"","north2":"","east":"","east2":"","south":"","south2":"","west":"","west2":"","remarks":"remark codes or text, comma-separated"}]}`,
+ doors:`{"title":"section number, title and revision as printed","abbreviations":[{"code":"door, frame or finish code","text":"meaning"}],"remarks":[{"code":"remark code","text":"meaning"}],"doors":[{"id":"door number exactly as printed","room":"room name or number the door serves","width":"","height":"","thickness":"","door_type":"","door_finish":"","door_style":"door elevation / style","door_protection":"","frame_type":"","frame_finish":"","frame_style":"frame elevation / style","frame_protection":"","fire_rating":"","hardware_group":"hardware group / set number","remarks":"","auto_operator":false}]}`,
+ hw:`{"title":"section number and title as printed","groups":[{"group":"group / set number exactly as printed, e.g. 015 or 117.1","provide":"the 'Provide each ... with the following' line","items":[{"qty":"","unit":"","description":"","catalogue":"catalogue / model number","finish":"","manufacturer":"","electrified":false}],"operation":["operation or sequence notes"],"doors":["door numbers listed for this group"]}]}`};
+const FDS_HOW={
+ rfs:'Read every row of the ROOM FINISH SCHEDULE and its legends. Where the schedule has a material column and a finish column for an element, put the material code in the plain field (floor, base, north…) and the finish code in the field ending in 2 (floor2, base2, north2…); when there is one cell, put it all in the plain field. Wall columns may be labelled N, E, S, W or North, East, South, West, or Walls 1-4 in that order.',
+ doors:'Read every row of the DOOR SCHEDULE (door and frame schedule) and its legends. Set auto_operator true when the row or its remarks call for an automatic door operator (ADO, power operator).',
+ hw:'Read every door HARDWARE GROUP (set, heading) with its items, operation notes and the doors it is used on. A group that starts on these pages and continues past them is still listed with the items shown.'};
+async function fdsAsk(k,chunk,first,prog){
+ if(!SMP)throw Object.assign(new Error('Reading the schedules needs Claude. Open the platform in claude.ai.'),{code:'nosmp'});
+ let lim=null;try{lim=await SMP.limits()}catch(e){}
+ const maxImg=lim&&lim.images?(lim.images.maxCount||0):0,imgs=[];
+ if(k!=='hw'&&maxImg)for(const p of chunk.slice(0,maxImg)){const b=await fdsImg(p);if(b)imgs.push(b)}
+ const head=first&&first!==chunk[0]?`COLUMN HEADINGS AND LEGEND FROM THE FIRST PAGE OF THIS SCHEDULE (for reference only; do not list its rows):\n<<<\n${first.txt.split('\n').slice(0,14).join('\n')}\n>>>\n\n`:'';
+ const body=chunk.map((p,i)=>`=== Page ${i+1}${p.n?' · Section '+p.n+(p.t?' '+p.t:''):' · '+p.t}${p.pg?' · PDF page '+p.pg:''} ===\n${p.head?'[header] '+p.head+'\n':''}${p.txt}`).join('\n\n');
+ const prompt=`You extract data from construction specifications for a contract administration tool. ${FDS_HOW[k]}
+Copy values exactly as printed: keep codes, room numbers, door numbers, catalogue numbers and abbreviations verbatim. Never invent rows. Use an empty string for a blank cell or a dash. If these pages have nothing for this schedule, return empty lists.
+${imgs.length?`A picture of each page is attached in the same order (${imgs.length} of ${chunk.length}); use it to line the text up with the right columns.`:''}
+
+${head}PAGES (text read from the PDF; " | " separates cells):
+<<<
+${body.slice(0,90000)}
+>>>
+
+Reply with only this JSON:
+${FDS_JSON[k]}`;
+ for(let a=0;;a++){
+  try{return await SMP.json(prompt,{modelTier:'complex',...(imgs.length?{images:imgs}:{})})}
+  catch(e){if(e&&e.code==='rate_limited'&&e.reason!=='usage_limit'&&a<3){prog&&prog('Waiting a moment for Claude…');await new Promise(r=>setTimeout(r,15000*(a+1)));continue}
+   if(e&&(e.code==='invalid_json'||e.code==='empty_completion')&&a<1)continue;throw e}}
+}
+function fdsMergeRaw(parts){const o={title:'',abbreviations:[],remarks:[],rooms:[],doors:[],groups:[]};
+ const fill=(a,b)=>{Object.keys(b).forEach(x=>{if((a[x]==null||a[x]==='')&&b[x]!=null&&b[x]!=='')a[x]=b[x]})};
+ parts.forEach(p=>{if(!p||typeof p!=='object')return;if(!o.title&&p.title)o.title=String(p.title);
+  ['abbreviations','remarks'].forEach(a=>(Array.isArray(p[a])?p[a]:[]).forEach(x=>{if(x&&x.code&&!o[a].some(y=>String(y.code).trim()===String(x.code).trim()))o[a].push(x)}));
+  (Array.isArray(p.rooms)?p.rooms:[]).forEach(r=>{if(!r||!fdsNorm(r.num))return;const ex=o.rooms.find(y=>fdsNorm(y.num)===fdsNorm(r.num));if(ex)fill(ex,r);else o.rooms.push({...r})});
+  (Array.isArray(p.doors)?p.doors:[]).forEach(d=>{if(!d||!fdsNorm(d.id))return;const ex=o.doors.find(y=>fdsNorm(y.id)===fdsNorm(d.id));if(ex)fill(ex,d);else o.doors.push({...d})});
+  (Array.isArray(p.groups)?p.groups:[]).forEach(g=>{if(!g||!String(g.group||'').trim())return;const items=Array.isArray(g.items)?g.items:[],ops=Array.isArray(g.operation)?g.operation:[],ds=Array.isArray(g.doors)?g.doors:[];
+   const ex=o.groups.find(y=>fdsNorm(y.group)===fdsNorm(g.group));
+   if(!ex)o.groups.push({group:String(g.group).trim(),provide:g.provide||'',items:[...items],operation:[...ops],doors:[...ds]});
+   else{if(!ex.provide&&g.provide)ex.provide=g.provide;items.forEach(i=>{if(!ex.items.some(j=>JSON.stringify(j)===JSON.stringify(i)))ex.items.push(i)});ops.forEach(n=>{if(!ex.operation.includes(n))ex.operation.push(n)});ds.forEach(d=>{if(!ex.doors.includes(d))ex.doors.push(d)})}})});
+ return o}
+/* read the three schedules: specifications first, then the separate files for any that are missing */
+async function fdsRead(secs,files,prog){
+ const say=t=>prog&&prog(t),R=fdsFind(fdsPagesOf(secs)),out={raw:{},from:{}};
+ for(const k of ['rfs','doors','hw']){
+  let pages=R[k],from=pages.length?'specs':'';
+  if(!pages.length&&files&&files[k]){try{say(`${FDS_NAME[k]}: reading ${files[k].name}…`);pages=await fdsFilePages(files[k]);from=pages.length?'file':''}catch(e){say(`${files[k].name}: ${e.message||e}`)}}
+  if(!pages.length)continue;
+  const per=k==='hw'?6:2,chunks=[];for(let i=0;i<pages.length;i+=per)chunks.push(pages.slice(i,i+per));
+  const parts=new Array(chunks.length);let done=0,next=0;
+  say(`${FDS_NAME[k]}: Claude is reading ${pages.length} page${pages.length>1?'s':''}…`);
+  const worker=async()=>{while(next<chunks.length){const i=next++;parts[i]=await fdsAsk(k,chunks[i],pages[0],say);done++;say(`${FDS_NAME[k]}: ${done} of ${chunks.length} parts read…`)}};
+  await Promise.all([worker(),worker(),worker()]);
+  const raw=fdsMergeRaw(parts);
+  const n=k==='rfs'?raw.rooms.length:k==='doors'?raw.doors.length:raw.groups.length;
+  if(!n)continue;
+  out.raw[k]=raw;out.from[k]=from==='specs'?{specs:1,secs:[...new Set(pages.map(p=>p.n).filter(Boolean))],pages:pages.length}:{file:files[k].name};
+ }
+ FDS_PDF.clear();
+ return out}
+const fdsFromTxt=f=>f?f.specs?'from the specifications ('+(f.secs.length?f.secs.join(', '):f.pages+' pages')+')':'from '+f.file:'';
+/* turn what Claude read into the drawing set's schedule tables (same shape as the full set-up builds) */
+function fdsBuild(sch){
+ const {rfs,doors:dsch,hw}=sch.raw||{},g=(o,f)=>String((o||{})[f]??'').trim(),leg=(rows,sec)=>{const o={};(rows||[]).forEach(r=>{const c=g(r,'code');if(!c)return;let t=g(r,'text');const s=g(r,'section');if(sec&&s&&!t.includes(s))t+=` (${s})`;o[c]=t});return o};
+ const out={};
+ if(rfs){const rooms={},order=[];rfs.rooms.forEach(r=>{const k=fdsNorm(r.num);if(!k||rooms[k])return;rooms[k]={n:g(r,'name'),h:g(r,'heading'),p:0,c:['floor','floor2','base','base2','north','north2','east','east2','south','south2','west','west2','remarks'].map(f=>g(r,f))};order.push(k)});
+  out.rfs={rooms,order,abbr:leg(rfs.abbreviations,1),rem:leg(rfs.remarks),title:rfs.title||''}}
+ if(hw){const groups={};hw.groups.forEach(G=>{const k=String(G.group).trim();groups[k]={p:G.provide||'',i:(G.items||[]).map(i=>[g(i,'qty'),g(i,'unit'),g(i,'description'),g(i,'catalogue'),g(i,'finish'),g(i,'manufacturer'),i&&i.electrified?1:0]),n:(G.operation||[]).map(String),d:(G.doors||[]).map(fdsNorm).filter(Boolean)}});out.hw={groups,title:hw.title||''}}
+ if(dsch){const list=[],seen=new Set();dsch.doors.forEach(d=>{const k=fdsNorm(d.id);if(!k||seen.has(k))return;seen.add(k);
+   list.push({id:k,room:g(d,'room'),sched:['width','height','thickness','door_type','door_finish','door_style','door_protection','frame_type','frame_finish','frame_style','frame_protection','fire_rating'].map(f=>g(d,f)),shw:g(d,'hardware_group'),rm:g(d,'remarks'),adoSched:!!(d.auto_operator)||/\bADO\b/.test(g(d,'remarks'))})});
+  out.doors={list,abbr:leg(dsch.abbreviations),rem:leg(dsch.remarks),title:dsch.title||''}}
+ out.from=sch.from||{};return out}
+/* door number → its room: 1:03A / 1:03.1 open into 1:03 */
+function fdsDoorRoom(id,rooms){let k=String(id).replace(/\.\d+$/,'');if(rooms[k])return k;k=k.replace(/[A-Z]$/,'');return rooms[k]?k:''}
+/* put the schedules into a drawing set's data (rooms keep their tags on the plans; doors are found by their tags on the floor plans) */
+function fdsApply(data,b){
+ if(!b)return data;data.legend=data.legend||{abbr:{},rem:{},door:{abbr:{},rem:{}}};data.legend.door=data.legend.door||{abbr:{},rem:{}};data.project=data.project||{};data.src=data.src||{};
+ if(b.rfs){const R=data.rooms||{},old=data.order||Object.keys(R),nr={};
+  b.rfs.order.forEach(k=>{nr[k]={...(R[k]||{}),...b.rfs.rooms[k],n:b.rfs.rooms[k].n||(R[k]||{}).n||''}});
+  old.forEach(k=>{if(!nr[k]&&R[k])nr[k]=R[k]});
+  data.rooms=nr;data.order=[...b.rfs.order,...old.filter(k=>!b.rfs.rooms[k])];
+  data.legend.abbr=b.rfs.abbr;data.legend.rem=b.rfs.rem;if(b.rfs.title)data.project.rfsLabel=b.rfs.title;data.src.rfs=[b.rfs.title,fdsFromTxt(b.from.rfs)].filter(Boolean).join(' · ')}
+ if(b.hw){data.groups=b.hw.groups;data.src.hw=[b.hw.title,fdsFromTxt(b.from.hw)].filter(Boolean).join(' · ')}
+ const groups=data.groups||{},listing={};Object.entries(groups).forEach(([k,G])=>(G.d||[]).forEach(d=>(listing[d]=listing[d]||[]).push(k)));
+ let list=null;
+ if(b.doors){list=b.doors.list.map(d=>({...d}));data.legend.door={abbr:b.doors.abbr,rem:b.doors.rem};if(b.doors.title)data.project.doorSchedLabel=b.doors.title;data.src.doors=[b.doors.title,fdsFromTxt(b.from.doors)].filter(Boolean).join(' · ')}
+ else if(b.hw&&(data.doors||[]).length)list=data.doors.map(d=>({id:d.id,room:d.room,sched:d.sched,shw:d.shw,rm:d.rm,adoSched:/door schedule/.test(d.ado||''),soo:d.soo||'',_keep:d}));
+ if(!list)return data;
+ const seen=new Set(list.map(d=>d.id));Object.keys(listing).forEach(k=>{if(!seen.has(k)){seen.add(k);list.push({id:k,room:'',sched:Array(12).fill(''),shw:'',rm:'',adoSched:false,onlyHw:1})}});
+ // door tags on the floor plans (sheet.lb, read when the set was built), else the door's room tag
+ const sh=data.sheets||[],prim=sh.map((s,i)=>i).filter(i=>sh[i].floor),plans=prim.length?prim:sh.map((s,i)=>i).filter(i=>/PLAN/i.test(sh[i].title||'')&&!sh[i].ceil);
+ const want=new Set(list.map(d=>d.id)),found={};
+ plans.forEach(i=>{const s=sh[i],rt=s.rooms||[];(s.lb||[]).forEach(([t,x,y,w])=>{if(!want.has(t))return;if(rt.some(r=>r[0]===t&&Math.abs(r[1]-x)<40&&Math.abs(r[2]-y)<40))return;const L=(found[t]=found[t]||[]);if(L.some(o=>o.s===i&&Math.abs(o.x-x)<40&&Math.abs(o.y-y)<40))return;L.push({s:i,x,y,r:Math.max(28,Math.min(44,Math.round((w||20)*0.5+12)))})})});
+ data.doors=list.map(d=>{const hs=listing[d.id]||[],gs=[...new Set([...hs,...(d.shw?[d.shw]:[])])],ado=[];if(d.adoSched)ado.push('door schedule remark ADO');
+  gs.forEach(k=>{const G=groups[k];if(G&&(G.i||[]).some(it=>/OPERATOR|ACTUATOR/i.test(it[2])))ado.push('hardware group '+k)});
+  let locs=found[d.id]||[],fb='';
+  if(!locs.length&&d._keep&&(d._keep.locs||[]).length){locs=d._keep.locs;fb=d._keep.fb||''}
+  if(!locs.length){const rk=fdsDoorRoom(d.id,data.rooms||{});if(rk)for(const i of plans){const r=(sh[i].rooms||[]).find(r=>r[0]===rk);if(r){locs=[{s:i,x:r[1],y:r[2],r:32}];fb='room';break}}}
+  return {id:d.id,room:d.room,sched:d.onlyHw?null:d.sched,shw:d.shw,g:gs,ado:ado.join('; '),rm:d.rm,locs,soo:d.soo||'',hs,fb}});
+ return data}
+function fdsSummary(b){const p=[];if(!b)return p;
+ if(b.rfs)p.push(`Room finish schedule: ${b.rfs.order.length} rooms ${fdsFromTxt(b.from.rfs)}.`);
+ if(b.doors)p.push(`Door schedule: ${b.doors.list.length} doors ${fdsFromTxt(b.from.doors)}.`);
+ if(b.hw)p.push(`Door hardware: ${Object.keys(b.hw.groups).length} hardware groups ${fdsFromTxt(b.from.hw)}.`);
+ return p}
+/* store the schedules in the project's drawing set data (or, with no drawing set yet, on their own until one is saved) */
+async function fdsSave(pid,b){
+ const fr=pj(pid).fr||{};let data=null;
+ if(fr.dataA||(fr.key&&fr.src!=='blob')){const r=await fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json',{cache:'no-cache'});if(!r.ok)throw new Error('the drawing set could not be loaded');data=await r.json()}
+ let nfr;
+ if(data){fdsApply(data,b);const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));nfr={...(S.projects[pid].fr||{}),dataA:up.id,updated:today(),ver:String((+(fr.ver)||0)+1)};delete nfr.schA}
+ else{const up=await assets.upload(new Blob([JSON.stringify(b)],{type:'application/json'}));nfr={...(S.projects[pid].fr||{}),schA:up.id,updated:today()}}
+ await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
+}
+async function fdsLoadPending(fr){if(!fr||!fr.schA)return null;try{const r=await fetch('/_blob/'+fr.schA);return r.ok?await r.json():null}catch(e){return null}}
+/* Specs page: read the schedules again from the stored specifications, or from a schedule file the person picks */
+async function fdsRun(files){
+ const pid=S.pid;if(!assets||!db)return;
+ const say=t=>{S.spec.busy=t;const e=document.getElementById('spbusy');if(e)e.textContent=t;else render()};
+ try{say('Loading the specifications…');let sd=loadSpecs(pid);for(let i=0;i<100&&sd&&sd.loading;i++){await new Promise(r=>setTimeout(r,150));sd=loadSpecs(pid)}
+  const secs=(sd&&sd.sections)||[],fl={};(files||[]).forEach(f=>{const k=['rfs','doors','hw'].find(k=>FDS_FNAME[k].test(f.name));if(k&&!fl[k])fl[k]=f;else if(!k){['rfs','doors','hw'].forEach(x=>{if(!fl[x])fl[x]=f})}});
+  // a file the person picked is used for its schedule even when the specifications have one
+  const R=fdsFind(fdsPagesOf(secs)),use=files&&files.length?secs.filter(s=>!['rfs','doors','hw'].some(k=>fl[k]&&R[k].some(p=>p.n===s.n))):secs;
+  const sch=await fdsRead(use,fl,say),b=fdsBuild(sch),msg=fdsSummary(b);
+  if(!msg.length)throw new Error('No room finish schedule, door schedule or door hardware groups were found in the specifications'+(files&&files.length?' or in '+files.map(f=>f.name).join(', '):'')+'.');
+  say('Saving…');await fdsSave(pid,b);S.spec.busy='';render();toast(msg.join(' '));
+ }catch(e){console.error(e);S.spec.busy='';render();toast(e.code==='nosmp'?e.message:'The schedules could not be read: '+(e.message||txSmpErr(e)))}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=schread]');if(!b)return;e.preventDefault();e.stopPropagation();if(!S.spec.busy)fdsRun(null)},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-schfile]')||!t.files)return;e.stopPropagation();const l=[...t.files];t.value='';if(l.length&&!S.spec.busy)fdsRun(l)},true);
+
+/* a page as a small JPEG (for Claude to read) */
+async function lfPageImg(pg,long){try{const vp=pg.getViewport({scale:1}),k=long/Math.max(vp.width,vp.height),cv=await renderPage(pg,Math.round(vp.width*k),Math.round(vp.height*k));const b=await canvasBlob(cv,'image/jpeg',0.8);cv.width=1;cv.height=1;return b}catch(e){return null}}
+/* sheet numbers of scanned pages: [{code:'AP1.2', lab, title}] in page order ('' when the page is not an AP detail sheet) */
+async function lfApOcr(imgs){
+ let lim=null;try{lim=await SMP.limits()}catch(e){}const max=lim&&lim.images?(lim.images.maxCount||0):0;if(!max)return [];
+ const out=[];for(let s=0;s<imgs.length;s+=max){const part=imgs.slice(s,s+max),ok=part.map((b,i)=>[b,i]).filter(x=>x[0]);if(!ok.length){out.push(...part.map(()=>({})));continue}
+  const r=await SMP.json(`Each attached picture is one page of a construction project manual (specifications), in order (${ok.length} pictures). Many are architectural detail sheets with a title block in the lower right that shows the sheet number, such as "AP1.2" or "AP5.13A", above "COMM. NO.: ####". For each picture give that sheet number exactly as printed (with any letter after it, but without a revision suffix such as R1), and the title(s) of the detail(s) drawn on the sheet. A divider page showing only a series name such as "AP5", a contents page without a sheet number, or a page that is not a detail sheet gets an empty sheet.
+Reply with only this JSON: {"pages":[{"picture":1,"sheet":"","title":""}]}`,{modelTier:'default',images:ok.map(x=>x[0])});
+  const pg=Array.isArray(r&&r.pages)?r.pages:[],res=part.map(()=>({}));
+  ok.forEach(([,i],k)=>{const g=pg.find(x=>+x.picture===k+1)||pg[k]||{};const m=String(g.sheet||'').toUpperCase().replace(/\s+/g,'').match(/^(AP\d{1,2}\.\d{1,3}[A-Z]?)(R\d{1,2})?$/);if(m)res[i]={code:m[1],lab:m[1]+(m[2]||''),title:String(g.title||'').slice(0,160)}});
+  out.push(...res)}
+ return out}
+/* a project manual detail sheet (AP detail) bound into the specifications: its number in the title block, e.g. "AP1.2" with
+   "COMM. NO.: 1714" under it (or the largest AP number in the lower right); its title(s) from the line above each SCALE note */
+function lfApPage(lines,W,H){
+ const sg=lines.flatMap(l=>l.sg.map(g=>({s:String(g.s||'').trim(),x:g.x,r:g.r,y:l.y,h:l.h}))),AP=/^(AP\s?-?\s?\d{1,2}\s?\.\s?\d{1,3}(?:[A-QS-Z])?)(\s?R\d{1,2})?$/i,C=[];
+ sg.forEach(g=>{const m0=g.s.match(AP);if(m0)C.push({...g,code:m0[1].replace(/[\s-]/g,'').toUpperCase(),lab:g.s.replace(/\s+/g,'').toUpperCase()});else{const m=g.s.match(/(?:^|\s)(AP\d{1,2}\.\d{1,3}[A-QS-Z]?)(R\d{1,2})?(?=\s|$)/i);if(m&&/COMM/i.test(g.s))C.push({...g,code:m[1].toUpperCase(),lab:(m[1]+(m[2]||'')).toUpperCase()})}});
+ if(!C.length)return null;
+ const comm=sg.filter(g=>/COMM(?:ISSION)?\.?\s*(?:NO|#)/i.test(g.s));let best=null;
+ if(comm.length)C.forEach(c=>{const d=Math.min(...comm.map(o=>Math.hypot((c.x+c.r)/2-(o.x+o.r)/2,c.y-o.y)));if(d<Math.max(W,H)*0.3&&(!best||d<best.d))best={...c,d}});
+ if(!best){const hs=sg.map(g=>g.h).sort((a,b)=>a-b),med=hs[hs.length>>1]||9;best=C.filter(c=>c.x>W*0.5&&c.y>H*0.6&&c.h>=med*1.4).sort((a,b)=>b.h-a.h)[0]||null}
+ if(!best)return null;
+ const SC=/^(?:scale\b|1\s*:\s*\d+$|n\.?t\.?s\.?$)/i,ttl=[];
+ sg.forEach(g=>{if(!SC.test(g.s))return;const up=(y,h,x)=>sg.filter(o=>o!==g&&o.y<y&&y-o.y<h*2.4&&Math.abs(o.x-x)<h*3&&/[A-Z]{3,}/.test(o.s)&&!SC.test(o.s)).sort((a,b)=>b.y-a.y)[0];
+  const t1=up(g.y,g.h,g.x);if(!t1)return;const t2=up(t1.y,t1.h,t1.x);const t=(t2&&Math.abs(t2.h-t1.h)<t1.h*0.15&&t2.s===t2.s.toUpperCase()&&!/\d{2,}/.test(t2.s)?t2.s+' ':'')+t1.s;if(!ttl.includes(t))ttl.push(t)});
+ return {code:best.code,lab:best.lab||best.code,title:ttl.join('; ').slice(0,160)};
+}
 /* sections read from several PDFs: one entry per number, pages in file order */
 function specMerge(secs){const m=new Map();secs.forEach(s=>{const k=s.n;if(!m.has(k))m.set(k,s);else{const o=m.get(k);if(s.ln){o.ln=(o.ln||[]).concat(s.ln);o.pgs=(o.pgs||[]).concat(s.pgs||[])}if(s.text)o.text=(o.text?o.text+'\n':'')+s.text;if(s.pdfs)o.pdfs=(o.pdfs||[]).concat(s.pdfs)}});return [...m.values()].sort((a,b)=>a.n.localeCompare(b.n))}
 /* ---- drawing callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from a sheet's text ----
@@ -5167,7 +5428,7 @@ function dwgScan(items,W,H,own){
  const norm=s=>{s=String(s||'').replace(/\s+/g,' ').trim();const p=s.split(' ');if(p.length>1&&p.every(x=>x.length<=2))s=p.join('');return s};
  const T=items.map(t=>({...t,raw:String(t.s||''),s:norm(t.s)})).filter(t=>t.s);
  T.forEach(t=>{t.cx=t.x+t.w/2;t.top=t.y-t.h*0.8;t.bot=t.y+t.h*0.15});
- const ID=/^(?:\d{1,3}[A-Z]?(?:R\d)?|[A-Z]{1,2}\d?)$/,REF=/^(?:[A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?|\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)$/,AP=/^AP\d{1,2}(?:\.\d{1,2})?$/;
+ const ID=/^(?:\d{1,3}[A-Z]?(?:R\d)?|[A-Z]{1,2}\d?)$/,REF=/^(?:[A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?|\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)$/,AP=/^AP\d{1,2}(?:\.\d{1,3}[A-Z]?)?$/;
  const ownS=String(own||'').toUpperCase(),ownShort=ownS.replace(/^[A-Z]+-?/,'');
  const isOwn=r=>r===ownS||(/^\d/.test(r)&&r===ownShort);
  const big=Math.max(...T.map(t=>t.h),1);
@@ -5205,7 +5466,7 @@ function dwgScan(items,W,H,own){
   N.forEach(n=>{const c=box([n],n.h*0.45);out.push([r1(c[0]),r1(c[1]),r1(c[2]),r1(c[3]),'e',n.s,ref,'']);used.add(n)});
  }
  // sheets named in notes and drawing lists: 3/A5.1, A5.1, AP1.03, "AP6 sheets"
- const NOTE=/\b(\d{1,2}[A-Z]?)\s*\/\s*([A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2})\b|\b(AP\d{1,2}(?:\.\d{1,2})?)\b|\b([A-Z]{1,2}-?\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\b/g;
+ const NOTE=/\b(\d{1,2}[A-Z]?)\s*\/\s*([A-Z]{1,3}-?\d{1,3}(?:\.\d{1,3}){0,2})\b|\b(AP\s?\d{1,2}(?:\.\d{1,3}[A-Z]?)?)\b|\b([A-Z]{1,2}-?\d{1,2}\.\d{1,2}(?:\.\d{1,2})?[A-Z]?)\b/g;
  for(const t of T){
   if(used.has(t)||t.h>big*0.5)continue;const s=t.s;let m;NOTE.lastIndex=0;
   while((m=NOTE.exec(s))){const id=m[1]||'',ref=(m[2]||m[3]||m[4]).toUpperCase();if(!id&&isOwn(ref))continue;
@@ -5214,11 +5475,39 @@ function dwgScan(items,W,H,own){
  }
  return out;
 }
+/* text grouped by its angle; each group turned level so callouts and room tags in a wing drawn at an angle (or turned 90°) read like level text.
+   back(x,y) turns a point of the level frame back onto the sheet. */
+function dwgFrames(its){
+ const B=new Map();its.forEach(t=>{const a=t.a==null?(t.hor?0:NaN):t.a;if(isNaN(a))return;let k=Math.round(a/3)*3;if(k<=-180)k+=360;if(!B.has(k))B.set(k,[]);B.get(k).push({...t,a})});
+ const out=[];B.forEach((list,k)=>{if(k!==0&&list.length<4)return;
+  if(k===0){out.push({a:0,items:list.filter(t=>t.hor||Math.abs(t.a)<1.5),back:(x,y)=>[x,y]});return}
+  const as=list.map(t=>t.a).sort((x,y)=>x-y),a=as[as.length>>1]*Math.PI/180,c=Math.cos(a),s_=Math.sin(a);
+  // the frame holds every text turned with it (a level bubble number can sit under a turned sheet number); nat marks its own angle's text
+  const mine=new Set(list.map(t=>t.s+'@'+t.x+','+t.y));
+  out.push({a:a*180/Math.PI,items:its.map(t=>({...t,x:t.x*c+t.y*s_,y:-t.x*s_+t.y*c,hor:true,nat:mine.has(t.s+'@'+t.x+','+t.y)})),back:(x,y)=>[x*c-y*s_,x*s_+y*c]})});
+ return out}
+/* callouts in every frame, as sheet boxes */
+function dwgScanAll(frames,W,H,own){const out=[];
+ frames.forEach(fr=>{const cx=dwgScan(fr.items,W,H,own);if(!fr.a){out.push(...cx);return}
+  cx.forEach(c=>{if(!fr.items.some(t=>t.nat&&t.x+t.w/2>=c[0]&&t.x+t.w/2<=c[2]&&t.y-t.h/2>=c[1]&&t.y-t.h/2<=c[3]))return;const P_=[[c[0],c[1]],[c[2],c[1]],[c[0],c[3]],[c[2],c[3]]].map(p=>fr.back(p[0],p[1])),xs=P_.map(p=>p[0]),ys=P_.map(p=>p[1]);
+   const b=[Math.round(Math.min(...xs)),Math.round(Math.min(...ys)),Math.round(Math.max(...xs)),Math.round(Math.max(...ys))];
+   if(out.some(o=>o[4]===c[4]&&o[5]===c[5]&&o[6]===c[6]&&o[0]<b[2]&&b[0]<o[2]&&o[1]<b[3]&&b[1]<o[3]))return;out.push([...b,...c.slice(4)])})});
+ return out}
+/* a drawing sheet without text: Claude reads the sheet number and title from the title block and lists the detail title tags with their places */
+async function lfSheetOcr(cv,W,H){
+ let lim=null;try{lim=await SMP.limits()}catch(e){}if(!lim||!lim.images||(lim.images.maxCount||0)<2)return null;
+ const crop=(x,y,w,h,long)=>{const k=long/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,x,y,w,h,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.82)};
+ const full=await crop(0,0,cv.width,cv.height,2000),tb=await crop(cv.width*0.8,cv.height*0.55,cv.width*0.2,cv.height*0.45,1400);
+ const r=await SMP.json(`Picture 1 is a whole construction drawing sheet; picture 2 is its title block (lower right corner) enlarged. Read the sheet number (for example A5.2 or S2.1A) and the sheet title from the title block. Then list each detail's title tag on the sheet: the detail number in its bubble, the detail title beside it, and where the bubble is on picture 1 as fractions of its width and height from the top left (0 to 1).
+Reply with only this JSON: {"sheet":"","title":"","details":[{"id":"1","title":"","x":0.1,"y":0.9}]}`,{modelTier:'default',images:[full,tb]});
+ const num=String(r&&r.sheet||'').toUpperCase().replace(/\s+/g,'');if(!LF_NUM.test(num))return null;
+ const d=Math.max(W,H)*0.008,cx=(Array.isArray(r.details)?r.details:[]).filter(x=>x&&String(x.id||'').trim()&&x.x>=0&&x.x<=1&&x.y>=0&&x.y<=1).map(x=>{const px=x.x*W,py=x.y*H;return [Math.round(px-d),Math.round(py-d),Math.round(px+d),Math.round(py+d),'t',String(x.id).trim(),num,String(x.title||'').toUpperCase()]});
+ return {num,title:String(r.title||'').replace(/\s+/g,' ').trim().toUpperCase(),cx}}
 /* where a callout points: {sp:'AP1.03'} for a project manual detail, {s:sheet index, id} for a sheet, or null */
 function dwgTarget(c,own,idx){
  const id=String(c[5]||''),r=String(c[6]||'').toUpperCase().replace(/[\s-]/g,'');if(!r)return null;
- let m=r.match(/^AP(\d{1,2})(?:\.(\d{1,2}))?$/);
- if(m){if(m[2])return {sp:'AP'+m[1]+'.'+m[2].padStart(2,'0')};const d=id.match(/^\d{1,2}/);return {sp:d?'AP'+m[1]+'.'+d[0].padStart(2,'0'):'AP'+m[1]}}
+ let m=r.match(/^AP(\d{1,2})(?:\.(\d{1,3})([A-Z]?))?$/);
+ if(m){if(m[2])return {sp:apKey(r)};const d=id.toUpperCase().match(/^(\d{1,3})([A-Z]?)$/);return {sp:d?apKey('AP'+m[1]+'.'+d[1]+d[2]):'AP'+(+m[1])}}
  if(idx.has(r))return {s:idx.get(r),id};
  const pre=String(own||'').toUpperCase().match(/^[A-Z]+/);
  if(pre&&/^\d/.test(r)&&idx.has(pre[0]+r))return {s:idx.get(pre[0]+r),id};
@@ -5243,32 +5532,38 @@ async function lfBuildSet(f,archOnly,prog){
  for(let i=1;i<=N;i++){
   prog(`Drawing set: sheet ${i} of ${N}…`);
   const pg=await pdf.getPage(i),vp1=pg.getViewport({scale:1}),K=2,W=Math.round(vp1.width*K),H=Math.round(vp1.height*K),vp=pg.getViewport({scale:K});
-  const tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);const h=Math.hypot(t.transform[2],t.transform[3])*K;const m=Lb.Util.transform(vp.transform,t.transform);return {s:t.str.trim(),x,y,h,w:t.width*K,hor:Math.abs(m[1])<0.01*Math.abs(m[0]||1)&&m[0]>0}});
+  const tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const [x,y]=vp.convertToViewportPoint(t.transform[4],t.transform[5]);const h=Math.hypot(t.transform[2],t.transform[3])*K;const m=Lb.Util.transform(vp.transform,t.transform);return {s:t.str.trim(),x,y,h,w:t.width*K,a:Math.atan2(m[1],m[0])*180/Math.PI,hor:Math.abs(m[1])<0.01*Math.abs(m[0]||1)&&m[0]>0}});
   if(its.length>20)anyText=true;
+  const frames=dwgFrames(its);
   // sheet number: largest matching text in the title block area
   let num='',nh=0;its.forEach(t=>{const s=t.s.replace(/\s+/g,'');if(LF_NUM.test(s)){const sc=t.h+(t.x>W*0.7&&t.y>H*0.6?1000:0);if(sc>nh){nh=sc;num=s}}});
   const ot=otl[i-1]||'',lb=labels&&labels[i-1]||'';
   if(!num){const m=(ot+' '+lb).match(/\b([A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3})?[A-Z]?)\b/);if(m)num=m[1].replace(/\s+/g,'')}
+  // a sheet with no text (outlined or scanned): Claude reads its number, title and detail titles from pictures of it
+  let cv0=null,ocr0=null;if(its.length<3&&SMP&&!f.noOcr&&(f.ocrN=(f.ocrN||0)+1)<=40){try{prog(`Drawing set: Claude is reading scanned sheet ${i} of ${N}…`);cv0=await renderPage(pg,W,H);const r=await lfSheetOcr(cv0,W,H);if(r&&r.num){num=r.num;ocr0=r}}catch(e){console.warn('sheet OCR',e)}}
   if(!num)num='Sheet '+i;
   if(archOnly&&/^[A-Z]/.test(num)&&!/^A/i.test(num)&&!/^Sheet /.test(num))continue;
   // title: from the bookmark, else the largest heading-like text in the title block
-  let title=ot.replace(new RegExp('^\\s*'+num.replace(/[.]/g,'\\.')+'\\s*[-–—:]?\\s*','i'),'').trim();
+  let title=ocr0&&ocr0.title?ocr0.title:ot.replace(new RegExp('^\\s*'+num.replace(/[.]/g,'\\.')+'\\s*[-–—:]?\\s*','i'),'').trim();
   if(!title){const numH=nh>=1000?nh-1000:nh;const cand=its.filter(t=>t.x>W*0.68&&t.y>H*0.55&&t.hor&&t.h<numH*0.95&&t.h>numH*0.25&&/[A-Z]{3,}/.test(t.s)&&!LF_NUM.test(t.s.replace(/\s+/g,''))&&!/project|client|drawn|checked|date|scale|seal|revision|issued|no\.|sheet\s*(no|number|#)/i.test(t.s)&&(!pname||t.s.toUpperCase()!==pname));
    cand.sort((a,b)=>b.h-a.h);const top=cand[0];if(top){const same=cand.filter(c=>Math.abs(c.h-top.h)<top.h*0.12&&Math.abs(c.x-top.x)<W*0.12&&Math.abs(c.y-top.y)<top.h*3).sort((a,b)=>a.y-b.y);title=same.map(c=>c.s).join(' ')}}
   title=title.replace(/\s+/g,' ').trim();const T=title.toUpperCase();
   const disc=dwgDisc(num),isPlan=/PLAN/.test(T),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T),primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
   // room tags: a room number with a name printed just above it
-  const rooms=[];if(isPlan){const hor=its.filter(t=>t.hor);hor.forEach(t=>{if(!LF_ROOM.test(t.s)||(t.x>W*0.8&&t.y>H*0.7))return;const cx=t.x+t.w/2;
+  // (also in wings drawn at an angle: each text angle is read in its own turned frame)
+  const rooms=[];if(isPlan)frames.forEach(fr=>{const hor=fr.items;hor.forEach(t=>{const [ox,oy]=fr.back(t.x+t.w/2,t.y-t.h/2);if(!LF_ROOM.test(t.s)||(ox>W*0.8&&oy>H*0.7))return;const cx=t.x+t.w/2;
     const above=hor.filter(a=>a!==t&&Math.abs(a.x+a.w/2-cx)<70&&t.y-a.y>0&&t.y-a.y<38&&/[A-Za-z]{2,}/.test(a.s)&&!/\d/.test(a.s.replace(/\s/g,'').slice(0,1))&&!LF_STOP.has(a.s.toUpperCase()));
-    if(above.length&&!rooms.some(r=>r[0]===t.s&&Math.hypot(r[1]-cx,r[2]-t.y)<60)){const nm=above.sort((a,b)=>b.y-a.y)[0];rooms.push([t.s,Math.round(cx),Math.round(t.y-t.h/2),nm.s])}})}
+    if(above.length&&!rooms.some(r=>r[0]===t.s&&Math.hypot(r[1]-ox,r[2]-oy)<60)){const nm=above.sort((a,b)=>b.y-a.y)[0];rooms.push([t.s,Math.round(ox),Math.round(oy),nm.s])}})});
+  // short number labels on plans (door tags, room numbers): doors in the door schedule are placed on the plans by these
+  const nl=[];if(isPlan&&!ceil)its.forEach(t=>{const r=(t.a||0)*Math.PI/180,x=Math.round(t.x+Math.cos(r)*t.w/2+Math.sin(r)*t.h/2),y=Math.round(t.y+Math.sin(r)*t.w/2-Math.cos(r)*t.h/2);if(x>W*0.86&&y>H*0.85)return;const k=t.s.toUpperCase().replace(/\s+/g,'');if(k.length>10||!/^[A-Z]{0,3}[-:.]?\d{1,4}[A-Z]{0,2}(?:[-.:]\d{1,3}[A-Z]?)?$/.test(k)||!/\d/.test(k))return;if(!nl.some(o=>o[0]===k&&Math.abs(o[1]-x)<20&&Math.abs(o[2]-y)<20))nl.push([k,x,y,Math.round(Math.max(t.w,t.h))])});
   // render and store the sheet
-  const cv=await renderPage(pg,W,H);let blob=await canvasBlob(cv,'image/webp',0.86);if(!blob||blob.type!=='image/webp')blob=await canvasBlob(cv,'image/jpeg',0.86);
+  const cv=cv0||await renderPage(pg,W,H);let blob=await canvasBlob(cv,'image/webp',0.86);if(!blob||blob.type!=='image/webp')blob=await canvasBlob(cv,'image/jpeg',0.86);
   const up=await assets.upload(blob);
   const th=document.createElement('canvas');th.width=280;th.height=Math.round(280*0.35*H/(0.35*W));try{th.getContext('2d').drawImage(cv,cv.width*0.65,cv.height*0.65,cv.width*0.35,cv.height*0.35,0,0,th.width,th.height)}catch(e){}
   let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
   // callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from the text
-  let cx=[];try{cx=dwgScan(its.filter(t=>t.hor),W,H,num)}catch(e){console.warn('callouts',num,e)}
-  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,file:f.name});
+  let cx=ocr0?ocr0.cx:[];if(!ocr0)try{cx=dwgScanAll(frames,W,H,num)}catch(e){console.warn('callouts',num,e)}
+  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,...(ocr0?{ocr:1}:{})});
   cv.width=1;cv.height=1;
  }
  try{pdf.destroy()}catch(e){}
@@ -5302,10 +5597,12 @@ async function lfSave(btn){
   const p=P(),data={project:{name:p.name||'',key:(p.fr||{}).key||'',fsrShort:'FSR',seqName:'Sequence',seqSource:'',rfsLabel:'Room finish schedule',doorSchedLabel:'Door schedule'},
    sheets:ordered.map(s=>({num:s.num,floor:s.floor,part:s.part,title:s.title,ser:s.ser,disc:s.disc||dwgDisc(s.num),ceil:s.ceil,w:s.w,h:s.h,img:s.img,rooms:s.rooms.map(r=>[r[0],r[1],r[2]]),rev:s.rev,revs:s.revs,cx:s.cx||[]})),
    rooms,order:ord,legend:{abbr:{},rem:{},door:{abbr:{},rem:{}}},doors:[],groups:{},seeds:[],xf:lfLinks(ordered),order_sheets,src:{drawings:L.setFile?L.setFile.rel:'',sets:L.setFiles||[]}};
+  data.sheets.forEach((d,i)=>{if(ordered[i].lb&&ordered[i].lb.length)d.lb=ordered[i].lb});
+  const sch=L.sch||await fdsLoadPending(P().fr);if(sch)fdsApply(data,sch);
   const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const fr={...(P().fr||{}),src:'blob',dataA:up.id,sheets:ordered.length,set:L.setFile?L.setFile.name.replace(/\.pdf$/i,''):'',updated:today(),ver:String((+((P().fr||{}).ver)||0)+1)};
   await db.doc('projects/'+S.pid).update({fr:JSON.parse(JSON.stringify(fr))});S.projects[S.pid].fr=fr;S.frd[S.pid]=null;
-  closeDlg();toast(`Drawing set saved: ${ordered.length} sheets, ${ord.length} rooms${data.xf.length?`, ${data.xf.length} plan links`:''}.`);location.hash='#drawings';render();
+  closeDlg();toast(`Drawing set saved: ${ordered.length} sheets, ${data.order.length} rooms${data.doors.length?`, ${data.doors.length} doors`:''}${data.xf.length?`, ${data.xf.length} plan links`:''}.`);location.hash='#drawings';render();
  }catch(e){console.error(e);toast('The drawing set could not be saved: '+(e.message||e));btn.disabled=false}
 }
 /* add consultants' drawing sets (or a newer issue) to a project's drawing set: new sheet numbers are added with their callouts;
@@ -5329,8 +5626,8 @@ async function adsRun(files){
   const got=[];for(const f of files.sort((a,b)=>a.lastModified-b.lastModified)){adsLog('Opening '+f.name+'…');const res=await lfBuildSet({f,name:f.name},false,t=>adsLog(t,'prog'));A.log[A.log.length-1].c='ok';got.push(...res.sheets)}
   const idx=new Map(data.sheets.map((s,i)=>[String(s.num).toUpperCase(),i])),add=[],upd=[];
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
-   if(idx.has(k)){const o=data.sheets[idx.get(k)],kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;upd.push(n.num)}
-   else{add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:n.rev,revs:n.revs,cx:n.cx||[]});idx.set(k,-1)}}
+   if(idx.has(k)){const o=data.sheets[idx.get(k)],kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;upd.push(n.num)}
+   else{add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:n.rev,revs:n.revs,cx:n.cx||[],...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
   const base=data.sheets.length;data.sheets.push(...add);
   add.forEach(n=>n.rooms.forEach(([k,,,nm])=>{if(!(data.rooms||{})[k]){(data.rooms=data.rooms||{})[k]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(k)}}));
   const ord=(data.order_sheets&&data.order_sheets.length===base?data.order_sheets:data.sheets.slice(0,base).map((_,i)=>i)).concat(add.map((_,i)=>base+i));
