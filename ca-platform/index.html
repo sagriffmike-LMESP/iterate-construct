@@ -3004,7 +3004,7 @@ function vDrawingsOff(){
  return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">${esc(p?(p.no?p.no+' · ':'')+p.name:'This project')} is not linked to its project folder yet</h3>
  <p>Once it is linked, the architectural drawings and specifications are read from the project folder on the server and set up here: every sheet with room tags, doors and hardware, finish schedule data, and linked floor, enlarged, finish and ceiling plans.</p>
  ${CAN&&p?`<div class="filters" style="margin:6px 0 10px"><button class="btn pri" data-x="lfopen">Link the project folder</button></div><p class="sub">Choose the job folder on the server (e.g. <code>L:\\2019\\1928</code>). The drawing set and specifications are taken from its <code>04-CA\\00-Contract Documents</code> folder (if that is missing or empty, from <code>04-CA</code>, then <code>3-WD\\Tender</code>); contract documents and the communication matrix are found by name. All are set up here. Works in Chrome and Edge on a computer that has the project drive.</p>`:''}
- <p class="sub">For the full set-up with doors, hardware and room finish data from the schedules, you can still ask Claude: <b>“Link ${esc(p&&p.no?p.no:'this project')} to its project folder”</b>.</p>
+ <p class="sub">The room finish schedule, door schedule and door hardware are read from the specifications (a separate schedule file in the folder is used only when the specifications do not have them). Drawing callouts to AP details open those details in the specifications.</p>
  <p class="sub">On site: tap a room tag or door to log an item there, or tap anywhere on a drawing to drop a pin with photos. Deficiencies go to the Deficiencies tracker, action items to Action items, and every note from the day goes into that day's FSR draft.</p></div></section>`;
 }
 function frCard(p){
@@ -5022,7 +5022,8 @@ function lfScan(list){
  const specOf=pdfs=>pdfs.map(x=>{const s=x.rel.toLowerCase();let sc=0;if(/project manual|specification|\bspecs?\b/.test(s))sc+=3;if(/vol(ume)?\.?\s*\d|div(ision)?\s*\d/.test(s))sc+=1;if(/addend|sketch|markup|shop|submittal/.test(s))sc-=3;return {...x,sc}}).filter(x=>x.sc>=2).sort((a,b)=>b.sc-a.sc||b.m-a.m);
  const pick=fn=>{for(const [lab,ok] of LF_TIERS){const r=fn(pool.filter(x=>ok(x.dir)));if(r.length)return [r,lab]}return [[],'']};
  const [draw,drawFrom]=pick(drawOf),[spec,specFrom]=pick(specOf);
- const best=spec[0];spec.forEach(x=>{x.on=!!best&&x.dir===best.dir&&Math.abs(x.m-best.m)<5*864e5});
+ // every volume of the manual: same folder, and issued together or named alike ("Project Manual 1 of 3", "… 2 of 3")
+ const best=spec[0],alike=n=>n.toLowerCase().replace(/\d+/g,'#');spec.forEach(x=>{x.on=!!best&&x.dir===best.dir&&(Math.abs(x.m-best.m)<5*864e5||alike(x.name)===alike(best.name))});
  // schedules that are not in the specifications: a separate file named as the schedule (04-CA\00-Contract Documents, then 04-CA, then 3-WD\Tender)
  const schf={};['rfs','doors','hw'].forEach(k=>{const c=files.filter(x=>['pdf','xlsx','xls','csv'].includes(x.ext)&&!x.old&&!used.has(x.rel)&&FDS_FNAME[k].test(x.name)&&!/spec|manual|submittal|shop|sk[-\s]?\d/i.test(x.name));
   for(const [,ok] of LF_TIERS){const r=c.filter(x=>ok(x.dir)).sort((a,b)=>b.m-a.m);if(r.length){schf[k]=r;break}}if(!schf[k]&&c.length)schf[k]=c.sort((a,b)=>b.m-a.m)});
