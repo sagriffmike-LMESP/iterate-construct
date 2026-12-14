@@ -5631,11 +5631,7 @@ async function lfBuildSet(f,archOnly,prog){
   let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';if(!/FLOOR|LEVEL|MAIN|GROUND|BASEMENT|MEZZANINE/.test(T))floor=title.replace(/\s+/g,' ').trim();const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
   // callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from the text
   let cx=ocr0?ocr0.cx:[];if(!ocr0)try{cx=dwgScanAll(frames,W,H,num)}catch(e){console.warn('callouts',num,e)}
-<<<<<<< Updated upstream
-  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,pkg:f.name,...(upd0?{_upd:upd0}:{}),...(ocr0?{ocr:1}:{})});
-=======
-  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,...(ocr0?{ocr:1}:{}),...(!ocr0&&!ot&&tAlt.length>1?{_ta:tAlt}:{})});
->>>>>>> Stashed changes
+  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,pkg:f.name,...(upd0?{_upd:upd0}:{}),...(ocr0?{ocr:1}:{}),...(!ocr0&&!ot&&tAlt.length>1?{_ta:tAlt}:{})});
   cv.width=1;cv.height=1;
  }
  try{pdf.destroy()}catch(e){}
@@ -5690,20 +5686,13 @@ function dwgRevLabel(name){const s=String(name||'').replace(/\.pdf$/i,'').replac
  const m=s.match(/\b(rev(?:ision)?\.?\s*[A-Z0-9]{1,3})\b/i)||s.match(/\b((?:addend(?:um|a)|bulletin|ASI|SI|CD|CO|PCN?)\s*[-#]?\s*\d{1,3})\b/i)||s.match(/\b(IFC|IFT|IFP|IFR|issued for (?:construction|tender|permit|review))\b/i);
  return m?m[1].replace(/\s+/g,' ').replace(/^rev(?:ision)?\.?\s*/i,'Rev '):'Reissued '+fd(today())}
 function drawAddSets(){
-<<<<<<< Updated upstream
  const A=D.ads,p=P(),upd=D.data.mode==='upd';let body='';
  if(A.step==='pick')body=`<div class="fg">${F('mode','What are you uploading?',{t:'sel',w:1,opts:[['add','New drawing sets: add the sheets that are not in the set yet'],['upd','An update: a new issue or revision of sheets already in the set']]})}
   ${upd?F('rev','Revision label',{ph:'e.g. Rev 2, Addendum 3, IFC (read from the file name if left blank)'})+F('skip','Skip sheets that have not changed',{t:'cb'}):''}</div>
   ${upd?`<p style="margin-top:10px">Choose the reissued drawing PDFs. A sheet with a number already in the set <b>replaces it as a new revision</b> instead of being added twice: the new picture becomes current, the previous issue stays in the sheet’s revision history (‹ Previous revision in the viewer), and site notes, pins and room tags are lined up with the new sheet. Sheet numbers that are not in the set yet are added.</p>`
   :`<p style="margin-top:10px">Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …). Take them from <b>04-CA\\00-Contract Documents</b>; if the project has none there, from <b>04-CA</b>, then <b>3-WD\\Tender</b>.</p>`}
   <label class="btn pri">Choose drawing PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
-  <p class="sub" style="margin-top:12px">${upd?'Each PDF is recorded as an upload package, so a whole update can be taken out again under <b>Manage or delete drawings</b>. ':'New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions, rooms and site notes; only their callout links are read again (use <b>An update</b> above to replace them with a new revision). '}Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
-=======
- const A=D.ads,p=P();let body='';
- if(A.step==='pick')body=`<p>Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …) or a newer issue of the architectural set. Take them from <b>04-CA\\00-Contract Documents</b>; if the project has none there, from <b>04-CA</b>, then <b>3-WD\\Tender</b>.</p>
-  <label class="btn pri">Choose drawing set PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
-  <p class="sub" style="margin-top:12px">New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions and site notes; their callout links, room tags and door tags are read again, and doors from the door schedule are placed on the floor plans by their tags. Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
->>>>>>> Stashed changes
+  <p class="sub" style="margin-top:12px">${upd?'Each PDF is recorded as an upload package, so a whole update can be taken out again under <b>Manage or delete drawings</b>. ':'New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions and site notes; their callout links, room tags and door tags are read again, and doors from the door schedule are placed on the floor plans by their tags (use <b>An update</b> above to replace them with a new revision). '}Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
  else body=`<ol class="lflog">${A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')}</ol>${A.step==='run'?'<p class="sub">Keep this page open until it finishes. A large set can take a few minutes.</p>':''}`;
  const ft=A.step==='run'?'<span class="sp"></span><span class="sub">Working…</span>':`<span class="sp"></span><button class="btn" data-a="close">${A.step==='done'?'Close':'Cancel'}</button>${A.step==='done'?'<button class="btn pri" data-x="adsview">Open the drawings</button>':''}`;
  openDlg(`<div class="dh"><h3>${upd?'Update upload: revised drawings':'Add or update drawing sets'}</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df">${ft}</div>`);dlg.classList.add('wide');
@@ -5748,10 +5737,11 @@ async function adsRun(files){
   }
   const add=[],reread=[];
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
-<<<<<<< Updated upstream
    if(idx.has(k)&&idx.get(k)>=0){const o=data.sheets[idx.get(k)];
     if(upd&&n._upd){revd.push({o,n})}
-    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;reread.push(n.num)}}
+    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title||/^[A-Z]:\\/i.test(o.title))o.title=n.title;
+     if((n.rooms||[]).length>(o.rooms||[]).length){o.rooms=n.rooms.map(r=>[r[0],Math.round(r[1]*kx),Math.round(r[2]*ky)]);n.rooms.forEach(([rk,,,nm])=>{if(!(data.rooms||{})[rk]){(data.rooms=data.rooms||{})[rk]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(rk)}})}
+     if(!o.floor&&n.floor){o.floor=n.floor;o.part=n.part}reread.push(n.num)}}
    else if(!idx.has(k)){add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
   /* revisions: one sheetrevs record per sheet, aligned against the sheet as it is now; callouts are stored in the set's own coordinates */
   const now=new Date().toISOString();
@@ -5765,13 +5755,6 @@ async function adsRun(files){
    o.cx=(n.cx||[]).map(c=>[...B(c[0],c[1]),...B(c[2],c[3]),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],...B(l[1],l[2]),l[3]]);if(n.title&&n.title.toUpperCase()!==String(o.title||'').toUpperCase())o.title=n.title;o.disc=o.disc||n.disc;
    revDocs.push([prevId,{pid,sheet:o.num,rev:u.rev,img:String(n.img).replace('/_blob/',''),date:today(),by:u.rev+' · '+u.pkg,item:'',upd:1,pkg:u.pkg,xf,score:Math.round((al.score||0)*1000)/1000,px:kx,at:now,uid:ME||''},al.ok])}
   const b0=data.sheets.length;data.sheets.push(...add);
-=======
-   if(idx.has(k)){const o=data.sheets[idx.get(k)],kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title||/^[A-Z]:\\/i.test(o.title))o.title=n.title;
-    if((n.rooms||[]).length>(o.rooms||[]).length){o.rooms=n.rooms.map(r=>[r[0],Math.round(r[1]*kx),Math.round(r[2]*ky)]);n.rooms.forEach(([rk,,,nm])=>{if(!(data.rooms||{})[rk]){(data.rooms=data.rooms||{})[rk]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(rk)}})}
-    if(!o.floor&&n.floor){o.floor=n.floor;o.part=n.part}upd.push(n.num)}
-   else{add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:n.rev,revs:n.revs,cx:n.cx||[],...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
-  const base=data.sheets.length;data.sheets.push(...add);
->>>>>>> Stashed changes
   add.forEach(n=>n.rooms.forEach(([k,,,nm])=>{if(!(data.rooms||{})[k]){(data.rooms=data.rooms||{})[k]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(k)}}));
   const ord=(data.order_sheets&&data.order_sheets.length===b0?data.order_sheets:data.sheets.slice(0,b0).map((_,i)=>i)).concat(add.map((_,i)=>b0+i));
   data.order_sheets=ord.map((i,pos)=>({i,pos})).sort((a,b)=>dwgDiscRank(data.sheets[a.i].disc||dwgDisc(data.sheets[a.i].num))-dwgDiscRank(data.sheets[b.i].disc||dwgDisc(data.sheets[b.i].num))||a.pos-b.pos).map(o=>o.i);
