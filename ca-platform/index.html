@@ -6949,11 +6949,11 @@ document.addEventListener('submit',e=>{const f=e.target.closest('form[data-a=rfi
    Docs: u_<uid> user · cfg settings · audit (last 200 events) · f_<pid> project fee and billing · s_<id> staff ·
          a_<id> commitment {sid|'' + role, pid (platform project or x_<id> prospective), hrs/week, from, to, tent} ·
          x_<id> prospective project {name, start, end, prob, fee} · t_<sid>_<monday> hours logged {sid, wk, h:{pid:hours}}. */
-const AD_PERMS=[['health','Project health','Completion, schedule and register health for each project'],['fin','Fees and billing','Fee calculation, earned value, invoices, receivables'],['staff','Staff commitments','Commitments, utilization and staffing projections'],['rates','Rates and labour cost','Staff cost and billing rates, labour cost and margin'],['hours','Log hours','Enter weekly hours for staff'],['edit','Edit portal data','Change fees, invoices, staff and commitments'],['users','Manage users','Add people, set permissions, reset passcodes']];
+const AD_PERMS=[['health','Project health','Staff workload from document tracking (items in each person’s court, overdue, response times), and completion, schedule and register health for each project'],['fin','Fees and billing','Fee calculation, earned value, invoices, receivables'],['staff','Staff commitments','Commitments, utilization and staffing projections'],['rates','Rates and labour cost','Staff cost and billing rates, labour cost and margin'],['hours','Log hours','Enter weekly hours for staff'],['edit','Edit portal data','Change fees, invoices, staff and commitments'],['users','Manage users','Add people, set permissions, reset passcodes']];
 const AD_ROLES={admin:['Administrator',['health','fin','staff','rates','hours','edit','users']],principal:['Principal',['health','fin','staff','rates','hours','edit']],pm:['Project manager',['health','fin','staff','hours','edit']],finance:['Finance / accounting',['health','fin','rates','edit']],resource:['Resource manager',['health','staff','hours','edit']],viewer:['Viewer',['health']]};
 const AD_PHASES=[['Schematic design',15],['Design development',20],['Construction documents',40],['Tendering',5],['Contract administration',20]];
-const AD_CFG={over:100,under:75,hrs:37.5,terms:30,idle:20,weeks:12};
-const A={docs:{},ready:0,owner:false,editor:false,unlocked:false,fails:0,lockUntil:0,last:Date.now(),tab:ls.get('ca.adtab')||'overview',pid:'',names:{},asked:new Set(),stf:{mode:'all',wk:12,tent:'w',role:''},hw:'',ovf:'all'};
+const AD_CFG={over:100,under:75,hrs:37.5,terms:30,idle:20,weeks:12,loadHi:150,loadLo:50,lateHi:3};
+const A={docs:{},ready:0,owner:false,editor:false,unlocked:false,fails:0,lockUntil:0,last:Date.now(),tab:ls.get('ca.adtab')||'overview',pid:'',names:{},asked:new Set(),stf:{mode:'all',wk:12,tent:'w',role:''},hw:'',ovf:'all',wlf:'all',rtw:365,feeOpen:false};
 const adCfg=()=>({...AD_CFG,...(A.docs.cfg||{})});
 const adOf=pre=>Object.entries(A.docs).filter(([k])=>k.startsWith(pre)).map(([k,v])=>({id:k,...v}));
 const adMe=()=>ME&&A.docs['u_'+ME]?{id:'u_'+ME,...A.docs['u_'+ME]}:null;
@@ -7080,6 +7080,7 @@ function adHealth(pid){
  if(time!=null&&cons!=null&&time-cons>15)F('a','health',`Construction ${Math.round(time-cons)} points behind the contract time used (${adPct(cons)} complete, ${adPct(time)} of time).`);
  if(late>=5)F('r','health',late+' register items overdue.');else if(late)F('a','health',late+' register item'+(late===1?'':'s')+' overdue.');
  if(p.spTarget&&!p.sp&&p.spTarget<T)F('r','health','Target substantial performance date has passed.');
+ {const un=its.filter(i=>!i.asg&&adCourt(i)).length;if(un)F('a','health',un+' item'+(un===1?'':'s')+' in our court with no one assigned.')}
  if(!f.feeType&&!num(f.fee))F('n','fin','Fee not set up yet.');
  else{
   if(total&&earned-billed>Math.max(0.1*total,1))F('a','fin',`${money(earned-billed)} of work earned but not billed.`);
@@ -7094,6 +7095,57 @@ function adHealth(pid){
 function adLevel(h){const P=adPerms(),fl=h.flags.filter(x=>x.k==='health'||P.has(x.k)||(x.k==='rates'&&P.has('rates')));const m=h.f.health;if(m&&m!=='auto')return m;return fl.some(x=>x.l==='r')?'r':fl.some(x=>x.l==='a')?'a':'g'}
 const adHChip=l=>`<span class="adh ${l}">${({g:'On track',a:'Watch',r:'At risk',n:'Not set'})[l]}</span>`;
 const adVisFlags=h=>{const P=adPerms();return h.flags.filter(x=>x.k==='health'||P.has(x.k))};
+
+/* ---------- staff workload from document tracking ----------
+   Each register item can be assigned to a person at LM-ESP (items.asg, a claude.ai user id). A staff record (adm/s_<id>)
+   is tied to that account by s.uid. In their court: open with the ball at LM-ESP, or one of our own steps (a draft,
+   an approved PCN / quote / CD waiting to go into a change order). Waiting on others: open, ball elsewhere.
+   Response time, in calendar days: RFIs and submittals from received (issued) to answered / returned (closed); other
+   types from the item's status log, from when the ball came to LM-ESP to the status change that sent it on.
+   Load compares each person's items in their court with the average per person (Settings: loadHi / loadLo %), and
+   lateHi overdue items in their court make them over-committed whatever the count. */
+const adCourt=it=>{const T=TYPES[it.type];if(!T)return false;return (isOpen(it)&&ballOf(it)==='LM-ESP')||(T.ours||[]).includes(it.status)};
+function adResp(it){
+ const out=[];
+ if(it.type==='RFI'||it.type==='SUB'){if(it.issued&&it.closed){const d=dd(it.issued,it.closed);if(d!=null&&d>=0)out.push({d,at:it.closed})}return out}
+ const B=(TYPES[it.type]||{}).ball||{},ours=st=>!!st&&st!=='Draft'&&B[st]==='LM-ESP';
+ const log=it.log||[],cr=log.find(x=>x.m==='Created'),day=t=>String(t||'').slice(0,10);let since=null;
+ for(const x of log){const m=/^Status (.+) → (.+)$/.exec(x.m||'');if(!m)continue;const a=m[1],b=m[2],t=day(x.t);
+  if(since==null&&ours(a))since=it.issued||day(cr&&cr.t)||null;
+  if(ours(a)&&!ours(b)){if(since){const d=dd(since,t);if(d!=null&&d>=0)out.push({d,at:t})}since=null}
+  else if(!ours(a)&&ours(b))since=t}
+ return out}
+const adAvg=a=>a.length?a.reduce((t,e)=>t+e.d,0)/a.length:null;
+const adDays=v=>v==null||!isFinite(v)?'—':(Math.round(v*10)/10).toLocaleString('en-CA',{maximumFractionDigits:1})+' d';
+function adLoad(r,avg){const c=adCfg(),n=r.court.length;
+ if(r.late>=num(c.lateHi||3)||(avg>0&&n>avg*num(c.loadHi)/100&&n>=3))return 'ov';
+ if(!n||(avg>0&&n<avg*num(c.loadLo)/100&&!r.late))return 'un';
+ return 'ok'}
+const AD_LOAD={ov:'Over-committed',ok:'Balanced',un:'Under-committed'};
+const adLChip=l=>`<span class="adld ${l}">${AD_LOAD[l]}</span>`;
+function adWork(){
+ const T=today(),win=+A.rtw||0,from=win?addDays(T,-win,false):'';
+ const staff=adStaff(),byUid={};staff.forEach(s=>{if(s.uid&&(!byUid[s.uid]||s.active!==false))byUid[s.uid]=s});
+ const M=new Map(),get=uid=>{if(!M.has(uid))M.set(uid,{uid,s:byUid[uid]||null,court:[],wait:[],late:0,soon:0,rt:[],pids:new Set()});return M.get(uid)};
+ staff.filter(s=>s.uid&&s.active!==false).forEach(s=>get(s.uid));
+ const all=[],proj={};
+ adPids().forEach(pid=>{const pr=proj[pid]={court:0,late:0,un:0,open:0,rt:[]};itemsOf(pid).forEach(it=>{
+  const ct=adCourt(it),op=ct||isOpen(it),ev=adResp(it).filter(e=>!from||e.at>=from);
+  all.push(...ev);pr.rt.push(...ev);
+  if(op){pr.open++;if(ct){pr.court++;if(it.due&&dd(T,it.due)<0)pr.late++;if(!it.asg)pr.un++}}
+  if(!op&&!ev.length)return;
+  const r=get(it.asg||'');r.rt.push(...ev);
+  if(op){r.pids.add(pid);if(ct){r.court.push(it);const n=it.due?dd(T,it.due):null;if(n!=null&&n<0)r.late++;else if(n!=null&&n<=7)r.soon++}else r.wait.push(it)}
+ })});
+ const rows=[...M.values()].filter(r=>r.uid&&(!r.s||r.s.active!==false)),un=M.get('')||null;
+ const perAvg=rows.length?rows.reduce((t,r)=>t+r.court.length,0)/rows.length:0,co=adAvg(all);
+ rows.forEach(r=>{r.avg=adAvg(r.rt);r.n=r.rt.length;r.open=r.court.length+r.wait.length;r.load=adLoad(r,perAvg);r.name=r.s&&r.s.name||adName(r.uid)});
+ Object.values(proj).forEach(p=>{p.avg=adAvg(p.rt);p.n=p.rt.length});
+ if(un){un.avg=adAvg(un.rt);un.n=un.rt.length;un.open=un.court.length+un.wait.length}
+ return {rows,un,co,coN:all.length,perAvg,from,proj};
+}
+/* this week's committed hours as % of capacity, for a staff record */
+function adUtilNow(s){if(!s)return null;const wk=adMon(),cap=adCap(s,wk);if(!cap)return null;return adCommits().filter(a=>a.sid===s.id).reduce((t,a)=>t+adHrs(a,wk,'w'),0)/cap*100}
 
 /* ---------- views ---------- */
 function vAdmin(){
@@ -7113,23 +7165,68 @@ function admHeader(){
  const P=adPerms(),hs=adPids().map(adHealth),c=adCfg();
  $('#pmeta').textContent=hs.length+' project'+(hs.length===1?'':'s')+' you can see · '+fd(today());
  const F=[];
- if(P.has('health')||P.has('fin')){const lv=hs.map(adLevel);F.push([lv.filter(l=>l==='r').length+' / '+lv.filter(l=>l==='a').length,'At risk / to watch',lv.includes('r')])}
- if(P.has('fin')){F.push([k$(hs.reduce((t,h)=>t+Math.max(0,h.wip),0)),'Earned, not billed'],[k$(hs.reduce((t,h)=>t+h.arAmt,0)),'Receivable',hs.some(h=>h.ar60>0)])}
- if(P.has('staff')){const wk=adMon(),st=adStaff().filter(s=>s.active!==false);let over=0,under=0;st.forEach(s=>{const cap=adCap(s,wk),u=cap?adCommits().filter(a=>a.sid===s.id).reduce((t,a)=>t+adHrs(a,wk,'w'),0)/cap*100:0;if(cap&&u>c.over)over++;else if(cap&&u<c.under)under++});F.push([over+' / '+under,'Over / under-utilized this week',over>0])}
+ if(P.has('health')){const W=adWork(),ov=W.rows.filter(r=>r.load==='ov').length,un=W.rows.filter(r=>r.load==='un').length,late=W.rows.reduce((t,r)=>t+r.late,0)+(W.un?W.un.late:0);
+  F.push([ov+' / '+un,'Staff over / under-committed',ov>0],[String(late),'Overdue in our court',late>0],[adDays(W.co),'Company average response'])}
+ if(P.has('health')||P.has('fin')){const lv=hs.map(adLevel);F.push([lv.filter(l=>l==='r').length+' / '+lv.filter(l=>l==='a').length,'Projects at risk / to watch',lv.includes('r')])}
  figs(F);
 }
 function adOverview(){
- const P=adPerms(),fin=P.has('fin'),rates=P.has('rates'),pids=adPids();
+ const P=adPerms(),fin=P.has('fin'),rates=P.has('rates'),stf=P.has('staff'),pids=adPids();
  if(!pids.length)return '<div class="empty">No projects are assigned to you.</div>';
- let hs=pids.map(adHealth).map(h=>({...h,lv:adLevel(h)}));
+ const W=adWork(),co=W.co,c=adCfg();
+ /* staff workload */
+ let rows=W.rows.slice();const cnt={ov:0,ok:0,un:0};rows.forEach(r=>cnt[r.load]++);
+ if(A.wlf!=='all')rows=rows.filter(r=>r.load===A.wlf);
+ const ord={ov:0,ok:1,un:2};rows.sort((a,b)=>ord[a.load]-ord[b.load]||b.late-a.late||b.court.length-a.court.length||a.name.localeCompare(b.name));
+ const maxC=Math.max(1,...W.rows.map(r=>r.court.length),W.un?W.un.court.length:0);
+ const maxR=Math.max(1,co||0,...W.rows.map(r=>r.avg||0))*1.1;
+ const cmp=r=>{if(r.avg==null)return '<span class="sub">no responses yet</span>';const dv=co==null?0:r.avg-co,pc=co?dv/co*100:0,cl=pc>25?'slow':pc<-10?'fast':'';
+  return `<div class="adrt ${cl}" title="${esc(adDays(r.avg)+' average over '+r.n+' response'+(r.n===1?'':'s')+'; company '+adDays(co))}"><b>${adDays(r.avg)}</b><div class="bar"><span style="width:${r.avg/maxR*100}%"></span>${co!=null?`<i style="left:${co/maxR*100}%"></i>`:''}</div></div><div class="adcmp ${cl}">${co==null||Math.abs(dv)<0.05?'same as company':adDays(Math.abs(dv))+(dv>0?' slower':' faster')} · ${r.n} resp.</div>`};
+ const util=r=>{const u=adUtilNow(r.s);return u==null?'<span class="sub">—</span>':`<span class="${u>c.over?'warn':''}">${Math.round(u)}%</span>`};
+ const bar=n=>`<div class="adcourt"><b>${n}</b><div class="bar"><span style="width:${n/maxC*100}%"></span></div></div>`;
+ const row=r=>`<tr class="go" data-ad="person" data-v="${esc(r.uid)}"><td><b>${esc(r.name)}</b><div class="sub">${esc([r.s?r.s.role:'Not in the staff list',[...r.pids].map(adPshort).join(', ')].filter(Boolean).join(' · '))}</div></td><td>${adLChip(r.load)}</td><td>${bar(r.court.length)}</td><td class="n${r.late?' warn':''}">${r.late}</td><td class="n">${r.soon}</td><td class="n">${r.wait.length}</td><td class="n">${r.open}</td><td>${cmp(r)}</td>${stf?`<td class="n">${util(r)}</td>`:''}</tr>`;
+ const un=W.un&&(W.un.court.length||W.un.wait.length)?`<tr class="go adun" data-ad="person" data-v=""><td><b>Not assigned</b><div class="sub">Items with no one assigned at LM-ESP</div></td><td>${W.un.court.length?'<span class="adld ov">Assign</span>':''}</td><td>${bar(W.un.court.length)}</td><td class="n${W.un.late?' warn':''}">${W.un.late}</td><td class="n">${W.un.soon}</td><td class="n">${W.un.wait.length}</td><td class="n">${W.un.open}</td><td><span class="sub">${adDays(W.un.avg)}</span></td>${stf?'<td></td>':''}</tr>`:'';
+ const th=`<th>Person</th><th>Load</th><th>In their court</th><th class="n">Overdue</th><th class="n">Due in 7 days</th><th class="n" title="Open, assigned to them, ball with the contractor, owner or a consultant">With others</th><th class="n">Total open</th><th title="Bar: their average; line: company average (${esc(adDays(co))})">Avg response vs company</th>${stf?'<th class="n" title="Committed hours this week ÷ available hours (Commitments)">Hours committed</th>':''}`;
+ const win=`<select class="f" data-ad="rtw" aria-label="Response times over">${[[90,'Responses: last 90 days'],[365,'Responses: last 12 months'],[0,'Responses: all time']].map(([v,l])=>`<option value="${v}"${+A.rtw===v?' selected':''}>${l}</option>`).join('')}</select>`;
+ const sel=`<div class="filters"><div class="seg">${[['all','Everyone',W.rows.length],['ov','Over-committed',cnt.ov],['ok','Balanced',cnt.ok],['un','Under-committed',cnt.un]].map(([v,l,n])=>`<button data-ad="wlf" data-v="${v}" aria-pressed="${A.wlf===v}">${l} <span class="sub">${n}</span></button>`).join('')}</div>${win}<span class="sp" style="flex:1"></span><button class="btn sm" data-ad="wlcsv">Export CSV</button></div>`;
+ const kpi=`<div class="adkpis"><div><span class="v">${adDays(co)}</span><span class="l">Company average response<br><span class="sub">${W.coN} response${W.coN===1?'':'s'}${W.from?' since '+esc(fd(W.from)):''}</span></span></div><div><span class="v">${(Math.round(W.perAvg*10)/10).toLocaleString('en-CA')}</span><span class="l">Items in court per person<br><span class="sub">company average</span></span></div><div><span class="v${W.rows.reduce((t,r)=>t+r.late,0)?' warn':''}">${W.rows.reduce((t,r)=>t+r.late,0)+(W.un?W.un.late:0)}</span><span class="l">Overdue in our court<br><span class="sub">all people</span></span></div><div><span class="v${W.un&&W.un.court.length?' warn':''}">${W.un?W.un.court.length:0}</span><span class="l">In our court, not assigned<br><span class="sub">assign on the item</span></span></div></div>`;
+ const unlinked=adStaff().filter(s=>s.active!==false&&!s.uid).length;
+ const staffSec=`<section class="sec"><div class="sh"><h2>Staff workload</h2><span class="note">From document tracking on the projects you can see. <b>In their court</b>: open items assigned to the person with the ball at LM-ESP, plus their drafts and approved changes still to process. <b>Response</b>: days from receipt to answer (RFIs, submittals) or to the next step out of our hands (PCNs, quotes, CDs). Load compares items in their court with the company average per person (over ${c.loadHi}% or ${c.lateHi}+ overdue = over-committed; under ${c.loadLo}% = under-committed). Open a person for their items.</span></div>
+ ${kpi}${sel}
+ ${rows.length||un?`<div class="adwide"><table class="stack adwl"><thead><tr>${th}</tr></thead><tbody>${rows.map(row).join('')}${A.wlf==='all'?un:''}</tbody></table></div>`:'<div class="empty">'+(W.rows.length?'Nobody matches this filter.':'No items are assigned to anyone yet. Assign items to people at LM-ESP on the item form (Assigned at LM-ESP).')+'</div>'}
+ ${unlinked&&P.has('edit')?`<p class="sub" style="margin-top:8px">${unlinked} active staff record${unlinked===1?' is':'s are'} not linked to a platform account, so ${unlinked===1?'its':'their'} items can’t be matched. Link them under Staff utilization → the person → Platform account.</p>`:''}</section>`;
+ /* projects: register health by project, fees in a smaller, folded table */
+ let hs=pids.map(adHealth).map(h=>({...h,lv:adLevel(h),w:W.proj[h.pid]||{}}));
  if(A.ovf!=='all')hs=hs.filter(h=>h.lv===A.ovf);
- const ord={r:0,a:1,g:2,n:3};hs.sort((a,b)=>ord[a.lv]-ord[b.lv]);
- const tot=k=>hs.reduce((t,h)=>t+(h[k]||0),0);
- const th=`<th>Project</th><th>Health</th><th>Construction</th><th>Contract time</th><th>Services</th>${fin?'<th class="n">Fee</th><th class="n">Earned</th><th class="n">Billed</th><th class="n">Earned, not billed</th><th class="n">Receivable</th>':''}${rates?'<th>Effort vs earned</th>':''}<th class="n">Open / late</th>`;
- const row=h=>`<tr class="go" data-ad="proj" data-v="${esc(h.pid)}"><td><b>${esc(h.p.no||'')}</b> ${esc(h.p.name||'Untitled')}<div class="sub">${esc(adVisFlags(h).map(x=>x.t)[0]||'')}</div></td><td>${adHChip(h.lv)}</td><td>${adMeter(h.cons,'Certified complete (latest certified progress claim)')}</td><td>${adMeter(h.time,'Contract time used, start to target substantial performance')}</td><td>${adMeter(h.svc,'Our services complete (fee earned ÷ total fee)')}</td>${fin?`<td class="n">${h.total?money(h.total):'<span class="sub">not set</span>'}</td><td class="n">${money(h.earned)}</td><td class="n">${money(h.billed)}</td><td class="n${h.wip>0.1*h.total&&h.total?' warn':''}">${money(h.wip)}</td><td class="n${h.ar60?' warn':''}">${money(h.arAmt)}</td>`:''}${rates?`<td>${h.act.h?adMeter(h.burn,'Labour value at billing rates ÷ fee earned'):'<span class="sub">no hours</span>'}</td>`:''}<td class="n">${h.open} / <span class="${h.late?'warn':''}">${h.late}</span></td></tr>`;
- const sel=`<div class="filters"><div class="seg">${[['all','All'],['r','At risk'],['a','Watch'],['g','On track']].map(([v,l])=>`<button data-ad="ovf" data-v="${v}" aria-pressed="${A.ovf===v}">${l}</button>`).join('')}</div><span class="sp" style="flex:1"></span>${fin?'<button class="btn sm" data-ad="ovcsv">Export CSV</button>':''}</div>`;
- return `<section class="sec"><div class="sh"><h2>Project health</h2><span class="note">Construction % is the latest certified progress claim; contract time runs from the start date to the target substantial performance date (Project &amp; team); services % is fee earned ÷ total fee from each project’s fee phases. Open a project for the full picture.</span></div>${sel}
- ${hs.length?`<div class="adwide"><table class="stack adov"><thead><tr>${th}</tr></thead><tbody>${hs.map(row).join('')}</tbody>${fin?`<tfoot><tr><td colspan="5"><b>Total</b></td><td class="n"><b>${money(tot('total'))}</b></td><td class="n"><b>${money(tot('earned'))}</b></td><td class="n"><b>${money(tot('billed'))}</b></td><td class="n"><b>${money(tot('wip'))}</b></td><td class="n"><b>${money(tot('arAmt'))}</b></td>${rates?'<td></td>':''}<td></td></tr></tfoot>`:''}</table></div>`:'<div class="empty">Nothing matches this filter.</div>'}</section>`;
+ const po={r:0,a:1,g:2,n:3};hs.sort((a,b)=>po[a.lv]-po[b.lv]);
+ const prow=h=>`<tr class="go" data-ad="proj" data-v="${esc(h.pid)}"><td><b>${esc(h.p.no||'')}</b> ${esc(h.p.name||'Untitled')}<div class="sub">${esc(adVisFlags(h).map(x=>x.t)[0]||'')}</div></td><td>${adHChip(h.lv)}</td><td class="n">${h.w.court||0}</td><td class="n${h.w.late?' warn':''}">${h.w.late||0}</td><td class="n${h.w.un?' warn':''}">${h.w.un||0}</td><td class="n">${h.open}</td><td class="n">${adDays(h.w.avg)}</td><td>${adMeter(h.cons,'Certified complete (latest certified progress claim)')}</td><td>${adMeter(h.time,'Contract time used, start to target substantial performance')}</td></tr>`;
+ const psel=`<div class="filters"><div class="seg">${[['all','All'],['r','At risk'],['a','Watch'],['g','On track']].map(([v,l])=>`<button data-ad="ovf" data-v="${v}" aria-pressed="${A.ovf===v}">${l}</button>`).join('')}</div></div>`;
+ const projSec=`<section class="sec"><div class="sh"><h2>Projects</h2><span class="note">Register items by project; construction % is the latest certified progress claim and contract time runs from the start date to the target substantial performance date. Open a project for the full picture.</span></div>${psel}
+ ${hs.length?`<div class="adwide"><table class="stack"><thead><tr><th>Project</th><th>Health</th><th class="n">In our court</th><th class="n">Overdue (ours)</th><th class="n">Not assigned</th><th class="n">Total open</th><th class="n">Avg response</th><th>Construction</th><th>Contract time</th></tr></thead><tbody>${hs.map(prow).join('')}</tbody></table></div>`:'<div class="empty">Nothing matches this filter.</div>'}</section>`;
+ let feeSec='';
+ if(fin){const tot=k=>hs.reduce((t,h)=>t+(h[k]||0),0);
+  feeSec=`<details class="adfees"${A.feeOpen?' open':''}><summary><span>Fees and billing</span><span class="sub">${esc(k$(tot('earned')))} earned of ${esc(k$(tot('total')))} · ${esc(k$(tot('wip')))} not billed · ${esc(k$(tot('arAmt')))} receivable</span></summary>
+  <div class="adwide"><table class="stack"><thead><tr><th>Project</th><th>Services</th><th class="n">Fee</th><th class="n">Earned</th><th class="n">Billed</th><th class="n">Earned, not billed</th><th class="n">Receivable</th>${rates?'<th>Effort vs earned</th>':''}</tr></thead><tbody>${hs.map(h=>`<tr class="go" data-ad="proj" data-v="${esc(h.pid)}"><td><b>${esc(h.p.no||'')}</b> ${esc(h.p.name||'Untitled')}</td><td>${adMeter(h.svc,'Our services complete (fee earned ÷ total fee)')}</td><td class="n">${h.total?money(h.total):'<span class="sub">not set</span>'}</td><td class="n">${money(h.earned)}</td><td class="n">${money(h.billed)}</td><td class="n${h.wip>0.1*h.total&&h.total?' warn':''}">${money(h.wip)}</td><td class="n${h.ar60?' warn':''}">${money(h.arAmt)}</td>${rates?`<td>${h.act.h?adMeter(h.burn,'Labour value at billing rates ÷ fee earned'):'<span class="sub">no hours</span>'}</td>`:''}</tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="2"><b>Total</b></td><td class="n"><b>${money(tot('total'))}</b></td><td class="n"><b>${money(tot('earned'))}</b></td><td class="n"><b>${money(tot('billed'))}</b></td><td class="n"><b>${money(tot('wip'))}</b></td><td class="n"><b>${money(tot('arAmt'))}</b></td>${rates?'<td></td>':''}</tr></tfoot></table></div>
+  <div class="filters" style="margin-top:8px"><span class="sub">Services % is fee earned ÷ total fee from each project’s fee phases.</span><span class="sp" style="flex:1"></span><button class="btn sm" data-ad="ovcsv">Export CSV</button></div></details>`}
+ return staffSec+projSec+(feeSec?`<section class="sec">${feeSec}</section>`:'');
+}
+/* one person's items: in their court, then waiting on others */
+function adPersonDlg(uid){
+ const W=adWork(),r=uid?W.rows.find(x=>x.uid===uid):W.un;if(!r){toast('Nothing to show for this person.');return}
+ const name=uid?r.name:'Not assigned',T=today();
+ const byDue=(a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'));
+ const tr=it=>{const p=pj(it.pid);return `<tr class="go" data-item="${esc(it.id)}"><td><span class="ref">${esc(ref(it,p))}</span><div class="sub">${esc(adPshort(it.pid))}</div></td><td>${esc(it.title||'')}<div class="sub">${esc(it.status)}</div></td><td>${ballChip(ballOf(it),p)}</td><td class="n">${dueChip(it.due)}</td></tr>`};
+ const tbl=(L,e)=>L.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${L.slice().sort(byDue).map(tr).join('')}</tbody></table>`:`<p class="sub">${e}</p>`;
+ const co=W.co;
+ D={kind:'adm',ak:'person',data:{uid}};
+ openDlg(`<div class="dh"><h3>${esc(name)}</h3></div><div class="db">
+ ${uid?`<p class="sub" style="margin:-4px 0 12px">${esc([r.s?r.s.role:'Not in the staff list',r.s&&adCan('staff')&&adUtilNow(r.s)!=null?Math.round(adUtilNow(r.s))+'% committed this week':''].filter(Boolean).join(' · '))}</p>`:''}
+ <div class="adkpis sm"><div><span class="v">${r.court.length}</span><span class="l">In their court</span></div><div><span class="v${r.late?' warn':''}">${r.late}</span><span class="l">Overdue</span></div><div><span class="v">${r.wait.length}</span><span class="l">Waiting on others</span></div><div><span class="v">${adDays(r.avg)}</span><span class="l">Avg response · company ${adDays(co)}</span></div></div>
+ <h4 class="adsec">In their court</h4>${tbl(r.court,'Nothing in their court.')}
+ <h4 class="adsec">Waiting on others</h4>${tbl(r.wait,'Nothing waiting on others.')}
+ <p class="sub adsec">Open an item to change who it’s assigned to (Assigned at LM-ESP).</p></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`);
 }
 function adProject(){
  const pids=adPids();if(!pids.length)return '<div class="empty">No projects are assigned to you.</div>';
@@ -7232,10 +7329,10 @@ function adSecurityCard(){return `<section class="sec"><div class="card adwarn">
  <p><b>Enforced by the page only:</b> roles, permissions, project limits and passcodes. They decide what each portal user sees and can change, and stop someone using an unattended, signed-in computer. But any Editor could read the raw portal data with developer tools, or publish a changed page, so give Editor access only to people you would trust with all the portal’s information.</p>
  <p class="sub" style="margin:0">For per-person access enforced by a server (for example, project managers who must not see salaries even technically), the portal needs a back end with its own sign-in: Microsoft 365 (SharePoint lists + Entra ID sign-in) fits the office best; Firebase or Supabase with Microsoft sign-in also work.</p></div></section>`}
 function adSettings(){const c=adCfg();const F=(k,l,s)=>`<label>${esc(l)}<input class="f" type="number" id="ac_${k}" value="${esc(c[k])}" step="${s||1}"></label>`;
- return `<section class="sec"><div class="sh"><h2>Settings</h2></div><div class="card"><div class="fg">${F('over','Over-utilized above (%)')}${F('under','Under-utilized below (%)')}${F('hrs','Standard weekly hours',0.5)}${F('terms','Invoice payment terms (days)')}${F('idle','Lock the portal after idle (minutes)')}</div><div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="savecfg">Save settings</button></div></div></section>${adSecurityCard()}`}
+ return `<section class="sec"><div class="sh"><h2>Settings</h2></div><div class="card"><div class="fg">${F('over','Over-utilized above (%)')}${F('under','Under-utilized below (%)')}${F('hrs','Standard weekly hours',0.5)}${F('terms','Invoice payment terms (days)')}${F('idle','Lock the portal after idle (minutes)')}</div><h4 class="adsec">Staff workload</h4><div class="fg">${F('loadHi','Over-committed above (% of the average items in court)')}${F('loadLo','Under-committed below (% of the average)')}${F('lateHi','Over-committed at this many overdue items')}</div><div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="savecfg">Save settings</button></div></div></section>${adSecurityCard()}`}
 
 /* names of the people the portal shows */
-async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
+async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u),...adStaff().map(x=>x.uid),...Object.values(S.items).map(i=>i.asg)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
 
 /* ---------- dialogs ---------- */
 const adV=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value):''};
@@ -7283,11 +7380,14 @@ function adInvDlg(id){
  <label>Status<select id="ai_st"><option value="">Issued</option><option value="Void"${d.st==='Void'?' selected':''}>Void</option></select></label><label class="w">Note<input class="f" id="ai_note" value="${esc(d.note||'')}"></label></div>
  ${x?'':`<p class="sub">The fee amount starts at the work earned but not billed (${esc(money(h.wip))}).</p>`}<p class="sub">Leave Tax empty to calculate ${esc(num(p.tax||5))}% on fee and disbursements.</p></div>${adFoot(x?'invdel':'')}`);
 }
+/* claude.ai accounts a staff record can be tied to: people with items assigned, portal users, and anyone already linked */
+function adAccts(cur,self){const ids=[...new Set([cur,...Object.values(S.items).map(i=>i.asg),...adOf('u_').map(u=>u.uid),...adStaff().map(x=>x.uid)].filter(Boolean))];return ids.map(u=>{const t=adStaff().find(x=>x.uid===u&&x.id!==self);return [u,adName(u)+(t?' (linked to '+t.name+')':'')]}).sort((a,b)=>a[1].localeCompare(b[1]))}
 function adStaffDlg(id,draft){
  const s=id?A.docs[id]:null,d=draft||(s?{...s,off:(s.off||[]).slice()}:{name:'',role:'',cap:adCfg().hrs,cost:'',bill:'',start:'',end:'',active:true,off:[]}),rates=adCan('rates');
  adDlg('staff',{...d,id:id||d.id||'s_'+adId()},`<div class="dh"><h3>${s?esc(s.name):'Add a person'}</h3></div><div class="db"><div class="fg">
  <label>Name<input class="f" id="as_name" value="${esc(d.name)}"></label><label>Role<input class="f" id="as_role" value="${esc(d.role||'')}" list="adroles" placeholder="e.g. Contract administrator"></label>
  <datalist id="adroles">${[...new Set(['Principal','Project manager','Contract administrator','Architect','Intern architect','Technologist','Designer','Administration',...adStaff().map(x=>x.role).filter(Boolean)])].map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
+ <label>Platform account<select class="f" id="as_uid"><option value="">Not linked</option>${adAccts(d.uid,id||d.id).map(([u,n])=>`<option value="${esc(u)}"${d.uid===u?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
  <label>Available hours / week<input class="f" id="as_cap" type="number" step="0.5" value="${esc(d.cap)}"></label>
  ${rates?`<label>Cost rate ($/h)<input class="f" id="as_cost" type="number" step="0.01" value="${esc(d.cost)}"></label><label>Billing rate ($/h)<input class="f" id="as_bill" type="number" step="0.01" value="${esc(d.bill)}"></label>`:''}
  <label>Start date<input class="f" id="as_start" type="date" value="${esc(d.start||'')}"></label><label>End date<input class="f" id="as_end" type="date" value="${esc(d.end||'')}"></label>
@@ -7296,7 +7396,7 @@ function adStaffDlg(id,draft){
  <div class="filters" style="margin-top:6px"><button class="btn sm" data-ad="offadd">Add time off</button></div>
  ${s?`<h4 class="adsec">Commitments</h4>${(()=>{const L=adCommits().filter(a=>a.sid===id);return L.length?`<table class="stack"><tbody>${L.map(a=>`<tr><td>${esc(adPname(a.pid))}</td><td class="n">${num(a.hrs)} h/wk</td><td>${esc(fd(a.from))} – ${esc(a.to?fd(a.to):'open')}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">None.</p>'})()}`:''}</div>${adFoot(s?'staffdel':'')}`);
 }
-function adStaffRead(){const d=D.data;['name','role','cap','cost','bill','start','end'].forEach(k=>{const e=document.getElementById('as_'+k);if(e)d[k]=e.value});d.active=adV('as_active');dlg.querySelectorAll('tr[data-off]').forEach(tr=>{const o=d.off[+tr.dataset.off];if(o)tr.querySelectorAll('[data-k]').forEach(e=>o[e.dataset.k]=e.value)})}
+function adStaffRead(){const d=D.data;['name','role','uid','cap','cost','bill','start','end'].forEach(k=>{const e=document.getElementById('as_'+k);if(e)d[k]=e.value});d.active=adV('as_active');dlg.querySelectorAll('tr[data-off]').forEach(tr=>{const o=d.off[+tr.dataset.off];if(o)tr.querySelectorAll('[data-k]').forEach(e=>o[e.dataset.k]=e.value)})}
 function adCommitDlg(id,pid){
  const a=id?A.docs[id]:null,d=a?{...a}:{sid:'',role:'',pid:pid||A.pid||adPids()[0]||'',hrs:'',from:adMon(),to:'',tent:false,prob:50,note:''};
  const st=adStaff().filter(s=>s.active!==false||s.id===d.sid);
@@ -7355,6 +7455,9 @@ document.addEventListener('click',async e=>{
   case 'tab':A.tab=v;ls.set('ca.adtab',v);render();break;
   case 'lock':A.unlocked=false;render();break;
   case 'ovf':A.ovf=v;render();break;
+  case 'wlf':A.wlf=v;render();break;
+  case 'person':adPersonDlg(v);break;
+  case 'wlcsv':adCsv('workload');break;
   case 'proj':A.pid=v;A.tab='project';ls.set('ca.adtab','project');render();window.scrollTo(0,0);break;
   case 'wk':A.stf.wk=+v;render();break;
   case 'editfin':if(need('edit')&&need('fin'))adFinDlg();break;
@@ -7383,7 +7486,7 @@ document.addEventListener('click',async e=>{
   case 'uall':adUserRead();D.data.projects=v==='1'?'*':(Array.isArray(D.data.projects)?D.data.projects:[]);adUserDraw();break;
   case 'upin':if(await ask('Reset this person’s passcode? They will choose a new one the next time they open the portal.','Reset'))busy(async()=>{const {id,...r}=D.data;const rec={...A.docs[id]};delete rec.pin;await adWrite(id,rec);adLog('Reset the passcode of '+adName(r.uid))});break;
   case 'udel':if(await ask('Remove '+adName(D.data.uid)+'’s access to the admin portal?','Remove'))busy(async()=>{await adDel(D.data.id);adLog('Removed portal access for '+adName(D.data.uid))});break;
-  case 'savecfg':if(need('users')){const c={};Object.keys(AD_CFG).forEach(k=>{const e=document.getElementById('ac_'+k);c[k]=e?num(e.value)||AD_CFG[k]:adCfg()[k]});if(c.under>=c.over){toast('The under-utilized level must be below the over-utilized level.');break}el.disabled=true;try{await adWrite('cfg',c);adLog('Changed portal settings');toast('Saved.');render()}catch(err){toast(saveErr(err))}el.disabled=false}break;
+  case 'savecfg':if(need('users')){const c={};Object.keys(AD_CFG).forEach(k=>{const e=document.getElementById('ac_'+k);c[k]=e?num(e.value)||AD_CFG[k]:adCfg()[k]});if(c.under>=c.over){toast('The under-utilized level must be below the over-utilized level.');break}if(c.loadLo>=c.loadHi){toast('The under-committed level must be below the over-committed level.');break}el.disabled=true;try{await adWrite('cfg',c);adLog('Changed portal settings');toast('Saved.');render()}catch(err){toast(saveErr(err))}el.disabled=false}break;
   case 'ovcsv':adCsv('overview');break;
   case 'utcsv':adCsv('util');break;
   case 'dsave':busy(adSaveDlg);break;
@@ -7392,6 +7495,7 @@ document.addEventListener('click',async e=>{
 function adStaffDlg2(){const d=D.data;adStaffDlg(A.docs[d.id]?d.id:'',d)}
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset&&t.dataset.ad;
  if(a==='pid'){A.pid=t.value;render();return}
+ if(a==='rtw'){A.rtw=+t.value;render();return}
  if(a==='tent'){A.stf.tent=t.value;render();return}
  if(a==='role'){A.stf.role=t.value;render();return}
  if(a==='hwd'){if(t.value){A.hw=adMon(t.value);render()}return}
@@ -7400,6 +7504,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset&&t.dataset.a
  if(inD()&&D.kind==='adm'&&D.ak==='user'&&t.id==='au_role'&&AD_ROLES[t.value]){adUserRead();D.data.perms=AD_ROLES[t.value][1].slice();adUserDraw();return}
  if(inD()&&D.kind==='adm'&&D.ak==='user'&&t.dataset.perm){const ps=[...dlg.querySelectorAll('[data-perm]')].filter(x=>x.checked).map(x=>x.dataset.perm).sort().join();const m=Object.entries(AD_ROLES).find(([,v])=>v[1].slice().sort().join()===ps);const r=document.getElementById('au_role');if(r)r.value=m?m[0]:'custom'}
 },true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('adfees'))A.feeOpen=e.target.open},true);
 let adQT;document.addEventListener('input',e=>{if(e.target.id!=='au_q')return;clearTimeout(adQT);adQT=setTimeout(()=>adSearch(e.target.value),200)},true);
 document.addEventListener('focusin',e=>{if(e.target.id==='au_q')adSearch(e.target.value)});
 async function adSearch(q){const ul=document.getElementById('au_l');if(!ul||!user||!user.search)return;let hits=[];try{hits=await user.search(q||'')}catch(e){}ul.innerHTML='';hits.forEach(h=>{const li=document.createElement('li');li.dataset.uid=h.id;li.textContent=(h.name||'Someone')+(h.guest?' (guest)':'')+(A.docs['u_'+h.id]?' · already has access':'');li.style.cssText='padding:8px 10px;border-radius:8px;cursor:pointer';ul.appendChild(li)});if(!hits.length){const li=document.createElement('li');li.textContent='Nobody found';li.className='sub';li.style.padding='8px 10px';ul.appendChild(li)}ul.hidden=false}
@@ -7407,8 +7512,9 @@ document.addEventListener('click',e=>{const li=e.target.closest('#au_l li[data-u
 function adCsv(kind){
  const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};let rows=[];
  if(kind==='overview'){rows.push(['Project no.','Project','Health','Construction %','Contract time %','Services %','Total fee','Earned','Billed','Earned not billed','Paid','Receivable','Open items','Overdue']);adPids().map(adHealth).forEach(h=>rows.push([h.p.no,h.p.name,({g:'On track',a:'Watch',r:'At risk'})[adLevel(h)],h.cons==null?'':Math.round(h.cons),h.time==null?'':Math.round(h.time),h.svc==null?'':Math.round(h.svc),h.total.toFixed(2),h.earned.toFixed(2),h.billed.toFixed(2),h.wip.toFixed(2),h.paid.toFixed(2),h.arAmt.toFixed(2),h.open,h.late]))}
+ else if(kind==='workload'){const W=adWork();rows.push(['Person','Role','Load','In their court','Overdue','Due in 7 days','Waiting on others','Total open','Avg response (days)','Responses','Company avg response (days)','Projects']);const d1=v=>v==null?'':Math.round(v*10)/10;W.rows.forEach(r=>rows.push([r.name,r.s?r.s.role:'',AD_LOAD[r.load],r.court.length,r.late,r.soon,r.wait.length,r.open,d1(r.avg),r.n,d1(W.co),[...r.pids].map(adPshort).join(' ')]));if(W.un)rows.push(['Not assigned','','',W.un.court.length,W.un.late,W.un.soon,W.un.wait.length,W.un.open,d1(W.un.avg),W.un.n,d1(W.co),[...W.un.pids].map(adPshort).join(' ')])}
  else{const W=adWeeks(adMon(),+A.stf.wk||12);rows.push(['Person','Role','Hours/week',...W]);adStaff().filter(s=>s.active!==false).forEach(s=>rows.push([s.name,s.role,num(s.cap||adCfg().hrs),...W.map(wk=>{const cap=adCap(s,wk),h=adCommits().filter(a=>a.sid===s.id).reduce((t,a)=>t+adHrs(a,wk,A.stf.tent),0);return cap?Math.round(h/cap*100)+'%':''})]))}
- const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}),name=(kind==='overview'?'project-health-':'staff-utilization-')+today()+'.csv';
+ const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}),name=(kind==='overview'?'project-fees-':kind==='workload'?'staff-workload-':'staff-utilization-')+today()+'.csv';
  if(dl&&dl.save){dl.save(blob,name).catch(()=>{})}else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 }
 
@@ -9018,6 +9124,25 @@ h4{display:flex;align-items:center;gap:10px}
 .adkv dt{color:var(--mute)}.adkv dd{margin:0;text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
 .adkv .tot{border-top:1px solid var(--line);padding-top:6px}
 .adflags{margin:0;padding:0;list-style:none}.adflags .adh{flex:none;white-space:nowrap}.adflags li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.adflags li:last-child{border:0}
+.adld{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.adld.ov{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}.adld.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.adld.un{background:var(--accsoft);color:var(--sky)}
+.adcourt{display:flex;align-items:center;gap:8px;min-width:120px}.adcourt b{min-width:22px;text-align:end;font-variant-numeric:tabular-nums}
+.adcourt .bar{flex:1;height:7px;border-radius:99px;background:var(--s2);overflow:hidden;min-width:50px}.adcourt .bar span{display:block;height:100%;border-radius:99px;background:var(--sky)}
+.adwl td:first-child{min-width:170px}.adwl th{white-space:normal}
+.adrt{display:flex;align-items:center;gap:8px;min-width:150px}.adrt b{min-width:44px;font-variant-numeric:tabular-nums}
+.adrt .bar{position:relative;flex:1;height:7px;border-radius:99px;background:var(--s2);min-width:60px}.adrt .bar span{display:block;height:100%;border-radius:99px;background:var(--mute)}
+.adrt.slow .bar span{background:var(--acc)}.adrt.fast .bar span{background:var(--ok)}
+.adrt .bar i{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.adcmp{font-size:12.5px;color:var(--mute);margin-top:3px}.adcmp.slow{color:var(--acc);font-weight:600}.adcmp.fast{color:var(--ok);font-weight:600}
+.adwl tr.adun td{border-top:1px solid var(--edge2)}
+.adkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:4px 0 16px}
+.adkpis>div{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.adkpis .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.adkpis .v.warn{color:var(--acc)}.adkpis .l{font-size:13px;color:var(--mute);line-height:1.35}
+.adkpis.sm .v{font-size:19px}
+.adfees{border:1px solid var(--line);border-radius:14px;padding:4px 14px;background:var(--card)}
+.adfees summary{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}
+.adfees summary::-webkit-details-marker{display:none}.adfees summary::before{content:"›";display:inline-block;transition:transform .15s;color:var(--mute)}.adfees[open] summary::before{transform:rotate(90deg)}
+.adfees[open]{padding-bottom:12px}
 .adcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-bottom:24px}
 .adcards .card h3{margin:0 0 12px;font-size:15px}
 .adgrid{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
