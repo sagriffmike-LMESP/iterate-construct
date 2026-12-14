@@ -432,6 +432,7 @@ dialog.wide{width:min(1180px,98vw)}
 <style>
 .mkpg,.mkpages,.mkd .mkscroll{touch-action:none}.mkd{touch-action:pan-x pan-y}.mkpages[data-tool=sel] .mkpg{cursor:grab}
 .fg .files,.fg>p.sub{grid-column:1/-1}.files label.btn{display:inline-flex;flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ink)}
+.cdlist{max-height:46vh}.cdlist td{vertical-align:top}.cdlist input[type=checkbox]{width:22px;height:22px}.cdf .q{flex:1 1 280px}.cdf select.f{flex:1 1 240px;max-width:100%}.cdsrc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 .tmrows td{vertical-align:top}.tmrows tr.dupr td{opacity:.6}.tmrows input[type=checkbox]{width:22px;height:22px}
 @media (pointer:coarse){
  .btn.sm{min-height:44px;padding:0 14px}
@@ -2887,8 +2888,8 @@ function vProject(){
  return `<section class="sec"><div class="sh"><h2>Project settings</h2>${CAN?'<button class="btn pri sm" data-a="editp">Edit settings</button>':''}</div>
  <div class="grid2"><div class="card"><table><tbody>${[['Project no.',p.no],['Owner / client',p.owner],['Contractor',p.contractor],['Address',p.address],['Contract form',p.form],['Jurisdiction',PROV[p.prov]?.n],['Original contract sum',money(num(p.sum))],['Owner contingency',money(num(p.cont))]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`).join('')}</tbody></table></div>
  <div class="card"><table><tbody>${[[terms(p).hb,p.hb+'%'],['Lien period',p.lien+' days after substantial performance'],['Tax on certificates',p.tax+'%'],['RFI response',p.rfiDays+' days'],['Submittal review',p.subDays+' days'],['Pricing requests',p.pcDays+' days'],['Quote review',(p.qDays??5)+' days'],['Consultant turnaround',p.consultDays+' days'],['Payment comments / notice of non-payment','10 / 14 calendar days after proper invoice'],['Day count',p.work?'Working days':'Calendar days'],['Target substantial performance',fd(p.spTarget)]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>${frCard(p)}</div></section>
- <section class="sec"><div class="sh"><h2>Project team</h2>${CAN?'<button class="btn sm pri" data-x="tmopen">Import from communication matrix</button><button class="btn sm" data-a="editp">Edit team</button>':''}<span class="note">Consultants listed here appear as reviewers and as “ball in court” choices.</span></div>
- ${team.length?`<table class="stack"><thead><tr><th>Role</th><th>Discipline</th><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th></tr></thead><tbody>${team.map(m=>`<tr><td>${esc(m.role)}</td><td>${esc(m.disc)}</td><td>${esc(m.co)}</td><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No team members yet.${CAN?' <button class="btn sm pri" data-x="tmopen">Import from a communication matrix</button>':''}</div>`}</section>
+ <section class="sec"><div class="sh"><h2>Project team</h2>${CAN?'<button class="btn sm pri" data-x="cdopen">Add from company contacts</button><button class="btn sm" data-x="tmopen">Import from communication matrix</button><button class="btn sm" data-a="editp">Edit team</button>':''}<span class="note">Consultants listed here appear as reviewers and as “ball in court” choices.</span></div>
+ ${team.length?`<table class="stack"><thead><tr><th>Role</th><th>Discipline</th><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th></tr></thead><tbody>${team.map(m=>`<tr><td>${esc(m.role)}</td><td>${esc(m.disc)}</td><td>${esc(m.co)}</td><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No team members yet.${CAN?' <button class="btn sm pri" data-x="cdopen">Add from company contacts</button> <button class="btn sm" data-x="tmopen">Import from a communication matrix</button>':''}</div>`}</section>
  ${CAN?`<section class="sec"><div class="sh"><h2>Project record</h2></div><div class="filters"><button class="btn" data-a="archive">${p.archived?'Restore project':'Archive project'}</button><button class="btn warn" data-a="delp">Delete project and all its records</button></div></section>`:''}`;
 }
 
@@ -4904,6 +4905,163 @@ async function tmSave(btn){
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='tm_replace'&&D&&D.kind==='tm'&&D.tm&&D.tm.rows){tmSync();D.tm.rows.forEach(r=>{if(r.dup)r.on=t.checked});const rp=t.checked;drawTeamImport();const c=dlg.querySelector('#tm_replace');if(c)c.checked=rp;return}if(t.dataset&&'tmfile' in t.dataset&&t.files&&t.files[0]){e.stopPropagation();const f=t.files[0];t.value='';tmSync();tmFile(f)}else if(t.dataset&&t.dataset.tm!=null){tmSync();if(t.dataset.k==='on'){const b=dlg.querySelector('[data-x=tmsave]');if(b)b.textContent=`Add ${D.tm.rows.filter(r=>r.on).length} to the team`}}},true);
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.tm!=null)tmSync()},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x=tmsave],[data-x=tmopen]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='tmopen')openTeamImport();else tmSave(b)},true);
+/* ---------- company contacts (Newforma "Company Contacts" export) ----------
+   The firm-wide contact list is imported once from the Newforma export (Excel or CSV) and shared with every project.
+   db dir/contacts = {a (JSON asset {v:1, c:[[name, email, company, discipline, work phone, mobile, address, internal 0|1]]}),
+   n, file, prep (prepared by), date (prepared on), at, by}. Project & team → Add from company contacts picks people by
+   company or search and adds them to the team with a role; the Edit team dialog's Contact field suggests names from it. */
+let CDIR=null,CDIRp=null;
+const cdMeta=()=>(S.dir||{}).contacts||null;
+function cdLoad(){const m=cdMeta();if(!m||!/^[\w.-]+$/.test(m.a||''))return Promise.resolve(null);if(CDIR&&CDIR.a===m.a)return Promise.resolve(CDIR);if(CDIRp&&CDIRp.a===m.a)return CDIRp.p;
+ const p=fetch('/_blob/'+m.a).then(r=>{if(!r.ok)throw new Error('the list could not be downloaded ('+r.status+')');return r.json()}).then(j=>{CDIR=cdIndex(m.a,j.c||[]);return CDIR});
+ CDIRp={a:m.a,p};p.catch(()=>{CDIRp=null});return p}
+const CD_CO=[[/construct|contracting|builders|general contractor/i,'Contractor',''],[/architect/i,'Consultant','Architectural'],[/landscape/i,'Consultant','Landscape'],[/engineer|consult/i,'Consultant',null]];
+const CD_DISC=[[/construct|general contractor|trades?\b|sub-?trade/i,'Contractor',''],[/owner|board member|client|tenant|property manag/i,'Owner',''],[/^architect/i,'Consultant','Architectural'],[/structural/i,'Consultant','Structural'],[/electrical.*mechanical|mechanical.*electrical/i,'Consultant','Mechanical / Electrical'],[/mechanical/i,'Consultant','Mechanical'],[/electrical/i,'Consultant','Electrical'],[/civil/i,'Consultant','Civil'],[/landscape/i,'Consultant','Landscape'],[/interior/i,'Consultant','Interior'],[/fire protect|sprinkler/i,'Consultant','Fire protection'],[/envelope/i,'Consultant','Envelope'],[/geotech|energy|environment|cost|estimat|acoustic|code consult|engineer/i,'Consultant',null]];
+function cdIndex(a,c){
+ const rows=c.map((r,i)=>({i,name:r[0]||'',email:r[1]||'',co:r[2]||'',disc:r[3]||'',phone:r[4]||'',mobile:r[5]||'',addr:r[6]||'',int:!!r[7]||/@lm-esp\.ca$/i.test(r[1]||'')}));
+ // Newforma marks people who have left as "(Retired) Name", "(Resigned) Name" or "(Obsolete) Name"
+ rows.forEach(r=>{const m=/^\W*\((retired|resigned|obsolete)\)\s*/i.exec(r.name)||(/\.resigned$/i.test(r.email)?['','resigned']:null);r.gone=m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():''});
+ // a company's usual discipline, from the people at it who have one
+ const cd={};rows.forEach(r=>{if(r.co&&r.disc){const m=cd[r.co]=cd[r.co]||{};m[r.disc]=(m[r.disc]||0)+1}});
+ const coDisc=Object.fromEntries(Object.entries(cd).map(([k,m])=>[k,Object.entries(m).sort((x,y)=>y[1]-x[1])[0][0]]));
+ const cos={};rows.forEach(r=>{const k=r.co||'(No company)';cos[k]=(cos[k]||0)+1;r.s=(r.name+' '+r.email+' '+r.co+' '+r.disc+' '+r.phone+' '+r.mobile).toLowerCase()});
+ rows.sort((x,y)=>x.co.localeCompare(y.co)||(!!x.gone-!!y.gone)||x.name.localeCompare(y.name));
+ return {a,rows,coDisc,cos:Object.entries(cos).sort((x,y)=>x[0].localeCompare(y[0]))};
+}
+/* role and discipline for the team from the Newforma discipline (or the company's usual one) */
+function cdGuess(r){
+ if(r.int)return {role:'LM-ESP',disc:r.disc};
+ const d=r.disc||(CDIR&&CDIR.coDisc[r.co])||'';
+ for(const [re,role,disc] of CD_DISC)if(re.test(d))return {role,disc:disc===null?d:disc};
+ if(!d)for(const [re,role,disc] of CD_CO)if(re.test(r.co))return {role,disc:disc===null?'':disc};
+ return {role:'Other',disc:d};
+}
+const cdPhone=r=>r.phone||r.mobile||'';
+const cdTeamKey=m=>(String(m.email||'').trim().toLowerCase())||('n:'+String(m.name||'').trim().toLowerCase()+'|'+String(m.co||'').trim().toLowerCase());
+const cdKey=r=>r.email?r.email.toLowerCase():'n:'+r.name.toLowerCase()+'|'+r.co.toLowerCase();
+
+/* reading the export: the header row has Name and Email; "PREPARED BY:" and "DATE:" sit above it */
+async function cdRead(file){
+ const X=await loadXlsx(),wb=X.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:true}),out=[];let prep='',date='';
+ for(const n of wb.SheetNames){
+  const rows=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}),raw=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
+  let h=-1,m=null;
+  for(let i=0;i<Math.min(rows.length,60);i++){const r=rows[i].map(clean),l=r.map(x=>x.toLowerCase());
+   if(/^prepared by/i.test(r[0]||''))prep=r.slice(1).find(Boolean)||'';
+   if(/^date:?$/i.test(r[0]||'')){const v=(raw[i]||[]).slice(1).find(Boolean);date=v instanceof Date?[v.getFullYear(),String(v.getMonth()+1).padStart(2,'0'),String(v.getDate()).padStart(2,'0')].join('-'):clean(v)}
+   const f=re=>l.findIndex(x=>x&&x.length<40&&re.test(x));
+   const name=f(/^(name|full name|contact|contact name)$/),email=f(/e-?mail/);
+   if(name>=0&&email>=0){h=i;m={type:f(/^type$/),name,email,disc:f(/disciplin|^role$|^title$/),co:f(/^company|organi[sz]ation|^firm$/),phone:f(/work phone|business phone|^phone$|^telephone$|office/),mobile:f(/mobile|cell/),addr:f(/mailing address|^address$|street/),city:f(/^city$/),prov:f(/^(state|province|prov)$/),zip:f(/^(zip|postal)/)};break}}
+  if(h<0)continue;
+  const g=(r,k)=>m[k]>=0?clean(r[m[k]]):'';
+  for(const r of rows.slice(h+1)){const name=g(r,'name'),email=g(r,'email');if(!name&&!email)continue;
+   let disc=g(r,'disc');if(/^-+$/.test(disc))disc='';
+   let addr=g(r,'addr');if(!addr)addr=[g(r,'city'),g(r,'prov'),g(r,'zip')].filter(Boolean).join(' ');
+   out.push([name,email,g(r,'co'),disc,g(r,'phone'),g(r,'mobile'),addr,/internal/i.test(g(r,'type'))?1:0])}
+ }
+ return {c:out,prep,date:/^\d{4}-\d\d-\d\d/.test(date)?date.slice(0,10):date};
+}
+async function cdImport(f){
+ if(!assets){toast('Uploading the list needs Editor access to this page.');return}
+ toast('Reading '+f.name+'…');
+ let r;try{r=await cdRead(f)}catch(e){console.error(e);toast('The file could not be read ('+(e.message||e)+').');return}
+ if(!r.c.length){toast('No contacts were found. The file needs a header row with Name and Email Address.');return}
+ try{const up=await assets.upload(new Blob([JSON.stringify({v:1,c:r.c})],{type:'application/json'}));
+  const doc={a:up.id,n:r.c.length,file:f.name,prep:r.prep,date:r.date,at:new Date().toISOString(),by:ME||''};
+  await db.doc('dir/contacts').set(doc);S.dir={...(S.dir||{}),contacts:doc};CDIR=cdIndex(up.id,r.c);
+  toast(`${r.c.length.toLocaleString('en-CA')} company contacts saved for every project.`)}
+ catch(e){console.error(e);toast(saveErr(e));return}
+ if(D&&D.kind==='cd')drawCd();
+}
+
+/* the picker */
+function openCd(){D={kind:'cd',data:{},rows:{},q:'',co:'',sel:[]};drawCd();cdLoad().then(()=>{if(D&&D.kind==='cd')drawCd()}).catch(e=>{if(D&&D.kind==='cd'){D.err=String(e.message||e);drawCd()}})}
+function drawCd(){
+ const p=P(),m=cdMeta(),ready=m&&CDIR&&CDIR.a===m.a;
+ const upl=(t,pri)=>CAN?`<label class="btn sm${pri?' pri':''}">${t}<input type="file" data-cdfile accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`:'';
+ let body;
+ if(!m)body=`<p>The company contact list isn’t loaded yet. Export it from Newforma (Company Contacts, as Excel) and upload it here once; every project can then pick its team from it.</p>${upl('Upload the Newforma contacts',1)||'<p class="sub">Ask someone with Editor access to upload it.</p>'}`;
+ else if(!ready)body=D.err?`<p class="warn">The contact list could not be opened: ${esc(D.err)}</p>${upl('Upload it again')}`:'<p class="sub">Opening the company contacts…</p>';
+ else{
+  body=`<div class="filters cdf"><input class="q" id="cd_q" type="search" placeholder="Search name, company, email or discipline" value="${esc(D.q)}" aria-label="Search the company contacts" autocomplete="off">
+  <select class="f" id="cd_co" aria-label="Company"><option value="">All companies</option>${CDIR.cos.map(([c,n])=>`<option value="${esc(c)}"${D.co===c?' selected':''}>${esc(c)} (${n})</option>`).join('')}</select></div>
+  <div id="cd_res"></div><div id="cd_sel"></div>`;
+ }
+ const src=m?`<div class="sub cdsrc">${esc(m.file||'Company contacts')} · ${Number(m.n||0).toLocaleString('en-CA')} people${m.date?' · prepared '+esc(fd(m.date)):''}${m.prep?' by '+esc(m.prep):''} ${upl('Update the list')}</div>`:'';
+ openDlg(`<div class="dh"><h3>Add from company contacts</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${src}${body}</div><div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button>${ready?`<button class="btn pri" data-x="cdsave"${D.sel.length?'':' disabled'}>${cdBtn()}</button>`:''}</div>`);
+ dlg.classList.add('wide');
+ if(ready){cdRes();cdSel();const q=dlg.querySelector('#cd_q');if(q&&!D.co)q.focus()}
+}
+const cdBtn=()=>D.sel.length?`Add ${D.sel.length} to the team`:'Tick people to add';
+function cdRes(){
+ const box=dlg.querySelector('#cd_res');if(!box)return;
+ const team=new Set((P().team||[]).map(cdTeamKey)),picked=new Set(D.sel.map(s=>s.k));
+ const words=D.q.toLowerCase().split(/\s+/).filter(Boolean);
+ if(!words.length&&!D.co){box.innerHTML=`<p class="sub">Choose a company or type a name to see people. ${CDIR.rows.length.toLocaleString('en-CA')} contacts from ${CDIR.cos.length.toLocaleString('en-CA')} companies.</p>`;return}
+ const hits=CDIR.rows.filter(r=>(!D.co||(r.co||'(No company)')===D.co)&&words.every(w=>r.s.includes(w)));
+ const L=hits.slice(0,150);
+ box.innerHTML=hits.length?`<p class="sub">${hits.length.toLocaleString('en-CA')} ${hits.length===1?'person':'people'}${hits.length>L.length?`, first ${L.length} shown; narrow the search`:''}.</p>
+ <div class="rows scroll cdlist"><table><thead><tr><th style="width:3em">Add</th><th>Name</th><th>Company</th><th>Discipline</th><th>Email</th><th>Phone</th></tr></thead><tbody>${L.map(r=>{const k=cdKey(r),on=team.has(k);return `<tr${on?' class="dupr"':''}><td><input type="checkbox" data-cdpick="${r.i}"${picked.has(k)||on?' checked':''}${on?' disabled':''} aria-label="Add ${esc(r.name||r.email)}"></td><td><b>${esc(r.name)}</b>${r.int?' <span class="chip">LM-ESP</span>':''}${r.gone?` <span class="chip warn">${esc(r.gone)}</span>`:''}${on?'<div class="sub">On the team</div>':''}</td><td>${esc(r.co)}</td><td>${esc(r.disc||(CDIR.coDisc[r.co]?CDIR.coDisc[r.co]+' (company)':''))}</td><td>${esc(r.email)}</td><td>${esc(r.phone)}${r.mobile&&r.mobile!==r.phone?`<div class="sub">Mobile ${esc(r.mobile)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">Nobody matches. Try part of the name or the company.</p>';
+}
+function cdSel(){
+ const box=dlg.querySelector('#cd_sel');if(!box)return;
+ box.innerHTML=D.sel.length?`<h4>Adding to the team</h4><div class="rows scroll tmrows"><table><thead><tr><th>Name</th><th style="width:10em">Role</th><th>Discipline / title</th><th>Company</th><th style="width:44px"></th></tr></thead><tbody>${D.sel.map((s,i)=>`<tr><td><b>${esc(s.name)}</b><div class="sub">${esc(s.email)}</div></td><td><select data-cds="${i}" data-k="role" aria-label="Role">${['Owner','Contractor','Consultant','LM-ESP','Other'].map(o=>`<option${s.role===o?' selected':''}>${o}</option>`).join('')}</select></td><td><input type="text" data-cds="${i}" data-k="disc" value="${esc(s.disc)}" aria-label="Discipline or title"></td><td>${esc(s.co)}</td><td><button class="x" data-cdx="${i}" aria-label="Don’t add ${esc(s.name)}">×</button></td></tr>`).join('')}</tbody></table></div><p class="sub">Roles are guessed from the Newforma discipline; check them. Consultants’ disciplines become the review choices.</p>`:'';
+ const b=dlg.querySelector('[data-x=cdsave]');if(b){b.textContent=cdBtn();b.disabled=!D.sel.length}
+}
+function cdToggle(i,on){
+ const r=CDIR.rows.find(x=>x.i===i);if(!r)return;const k=cdKey(r);
+ D.sel=D.sel.filter(s=>s.k!==k);
+ if(on){const g=cdGuess(r);D.sel.push({k,role:g.role,disc:g.disc,co:r.co,name:r.name,email:r.email,phone:cdPhone(r)})}
+ cdSel();
+}
+async function cdSave(btn){
+ if(!D.sel.length){toast('Tick at least one person.');return}
+ const p=P(),have=new Set((p.team||[]).map(cdTeamKey));
+ const add=D.sel.filter(s=>!have.has(s.k)).map(({role,disc,co,name,email,phone})=>({role,disc,co,name,email,phone}));
+ const team=[...(p.team||[]),...add];btn.disabled=true;
+ try{await db.doc('projects/'+S.pid).update({team:JSON.parse(JSON.stringify(team)),updated:new Date().toISOString()});S.projects[S.pid].team=team;closeDlg();render();toast(`${add.length} ${add.length===1?'person':'people'} added to the team.`)}
+ catch(e){toast(saveErr(e));btn.disabled=false}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-x=cdopen],[data-x=cdsave],[data-cdx]');if(!b)return;e.preventDefault();e.stopPropagation();
+ if(b.dataset.x==='cdopen')openCd();else if(b.dataset.x==='cdsave')cdSave(b);
+ else if(D&&D.kind==='cd'){D.sel.splice(+b.dataset.cdx,1);cdSel();cdRes()}
+},true);
+document.addEventListener('input',e=>{const t=e.target;if(!D)return;
+ if(D.kind==='cd'&&t.id==='cd_q'){D.q=t.value;clearTimeout(cdRes.t);cdRes.t=setTimeout(cdRes,120)}
+ else if(D.kind==='cd'&&t.dataset.cds!=null){const s=D.sel[+t.dataset.cds];if(s)s[t.dataset.k]=t.value}
+ else if(D.kind==='proj'&&t.dataset.r==='team'&&t.dataset.k==='name')cdFillRow(t);
+},true);
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset&&'cdfile' in t.dataset&&t.files&&t.files[0]){e.stopPropagation();const f=t.files[0];t.value='';cdImport(f);return}
+ if(!D||D.kind!=='cd')return;
+ if(t.id==='cd_co'){e.stopPropagation();D.co=t.value;cdRes()}
+ else if(t.dataset.cdpick!=null){e.stopPropagation();cdToggle(+t.dataset.cdpick,t.checked)}
+ else if(t.dataset.cds!=null){e.stopPropagation();const s=D.sel[+t.dataset.cds];if(s)s[t.dataset.k]=t.value}
+},true);
+
+/* Edit team: the Contact field suggests people from the company contacts and fills the row */
+const cdOpt=r=>r.name+(r.co?' · '+r.co:'')+(r.email?' · '+r.email:'');
+function cdDatalist(){
+ if(!dlg.querySelector('[data-r=team][data-k=name]'))return;
+ const go=()=>{if(!D||D.kind!=='proj'||!CDIR)return;
+  if(!dlg.querySelector('#cd_dl')){const dl=document.createElement('datalist');dl.id='cd_dl';dl.innerHTML=CDIR.rows.filter(r=>r.name&&!r.gone).map(r=>`<option value="${esc(cdOpt(r))}">`).join('');dlg.appendChild(dl)}
+  dlg.querySelectorAll('[data-r=team][data-k=name]').forEach(i=>i.setAttribute('list','cd_dl'));
+  const h=dlg.querySelector('#cd_hint');if(h)h.hidden=false};
+ if(CDIR&&cdMeta()&&CDIR.a===cdMeta().a)go();else cdLoad().then(go).catch(()=>{});
+}
+function cdFillRow(t){
+ if(!CDIR||!t.value.includes(' · '))return;
+ const r=CDIR.rows.find(x=>cdOpt(x)===t.value);if(!r)return;
+ syncRows();const row=D.rows.team?.[+t.dataset.i];if(!row)return;
+ const g=cdGuess(r);
+ Object.assign(row,{name:r.name,co:r.co,email:r.email,phone:cdPhone(r)});
+ // a row already set to Owner or Contractor keeps that role unless the contact is clearly someone else's
+ if(!((row.role==='Owner'||row.role==='Contractor')&&(g.role==='Consultant'||g.role==='Other'))){row.role=g.role;if(!row.disc)row.disc=g.disc}
+ const tr=t.closest('tr');
+ tr.querySelectorAll('[data-k]').forEach(el=>{const v=row[el.dataset.k];if(v!=null&&el!==t)el.value=v});
+ t.value=r.name;
+}
 
 /* ---------- revised drawings attached to an SI, PCN, CD or CO: imported in the browser straight away ---------- */
 /* revisions live in db sheetrevs/{id}: {pid,sheet,rev,img(asset),date,by,item,xf:[k,tx,ty],score,at,uid} and are merged over data.json */
@@ -6734,7 +6892,8 @@ function drawProject(){
  <div class="fg">${F('sum','Original contract sum ($, excl. tax)',{t:'number'})}${F('cont','Owner contingency ($)',{t:'number'})}${F('hb',TERMS[FORMS[p.form]||'ccdc'].hb+' (%)',{t:'number'})}${F('lien','Lien period (days)',{t:'number'})}${F('tax','Tax on certificates (%)',{t:'number'})}</div>
  <h4>Response times</h4><div class="fg">${F('rfiDays','RFI response (days)',{t:'number'})+F('qDays','Quote review (days)',{t:'number'})}${F('subDays','Submittal review (days)',{t:'number'})}${F('pcDays','Pricing requests (days)',{t:'number'})}${F('consultDays','Consultant turnaround (days)',{t:'number'})}${F('work','Count working days (skip weekends)',{t:'cb'})}</div>
  <h4>Key dates</h4><div class="fg">${['start','spTarget','sp','takeover','total'].map((k,i)=>F(k,['Construction start','Target substantial performance','Substantial performance certified','Takeover / occupancy','Total performance'][i],{t:'date'})).join('')}</div>
- <h4>Team</h4>${rowsEd('team',[{k:'role',l:'Role',t:'sel',opts:['Owner','Contractor','Consultant','LM-ESP','Other'],w:'9em'},{k:'disc',l:'Discipline / title'},{k:'co',l:'Company'},{k:'name',l:'Contact'},{k:'email',l:'Email'},{k:'phone',l:'Phone',w:'9em'}])}</div>${foot()}`);
+ <h4>Team</h4><p class="sub" id="cd_hint" hidden>Start typing in Contact to pick someone from the company contacts; their company, email and phone fill in.</p>${rowsEd('team',[{k:'role',l:'Role',t:'sel',opts:['Owner','Contractor','Consultant','LM-ESP','Other'],w:'9em'},{k:'disc',l:'Discipline / title'},{k:'co',l:'Company'},{k:'name',l:'Contact',t:'text'},{k:'email',l:'Email'},{k:'phone',l:'Phone',w:'9em'}])}</div>${foot()}`);
+ cdDatalist();
 }
 async function saveProject(){
  readF();const p=D.data;p.team=(D.rows.team||[]).filter(m=>m.co||m.name||m.disc);
@@ -7536,7 +7695,7 @@ dlg.addEventListener('close',()=>{pend=0});
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
  const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=thaw(d.data())});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
- sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');
+ sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');sub('dir','dir');
  admBoot();
  render();
 })();
