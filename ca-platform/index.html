@@ -1559,7 +1559,7 @@ function buildSheets(){
     if(sh.ser!==last){ h+=`<div class="gh">${esc(sh.ser||'')}</div>`; last=sh.ser; }
     const n=SHEETOPEN[i]||0;
     const V=sh.revs||[], pv=V.length>1?V[V.length-2]:null;
-    h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(revName(pv.rev))}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}</button>`; }
+    h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(revName(pv.rev))}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}${CTX.manage&&!readOnly?`<span class="xs" data-mg="${i}" role="button" title="Delete this sheet or any of its revisions" style="margin-left:6px;padding:4px 8px;border:1px solid currentColor;border-radius:8px;opacity:.75">Manage</span>`:''}</button>`; }
   $('slist').innerHTML=(h||'<p class="empty" style="padding:16px">No matching drawings.</p>')+(CTX.addSets&&!readOnly?'<button class="btn sm sadd" id="sAdd">Add or update drawing sets (PDF)…</button>':'')+(CTX.manage&&!readOnly?'<button class="btn sm sadd" id="sMgr">Manage or delete sheets…</button>':'');
 }
 function openListView(v){ list.classList.add('open'); HOST.classList.add('list-open'); if(innerWidth<=900) closePanel(); lview=v; syncLtabs(); apply(false); if(v==='sheets') setTimeout(()=>{ const el=$('slist').querySelector('.item.on'); el&&el.scrollIntoView({block:'center'}); },30); }
@@ -1569,7 +1569,7 @@ $('listClose').onclick=()=>{ list.classList.remove('open'); HOST.classList.remov
 SR.querySelector('.ltabs').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; lview=c.dataset.v; syncLtabs(); };
 $('sq').oninput=buildSheets;
 $('sdisc').onclick=e=>{ const c=e.target.closest('[data-disc]'); if(!c) return; sdisc=c.dataset.disc; ls.set('sdisc',sdisc); buildSheets(); };
-$('slist').onclick=e=>{ if(e.target.closest('#sAdd')){ CTX.addSets(); return; } if(e.target.closest('#sMgr')){ CTX.manage(SHEETS[cur]?SHEETS[cur].num:''); return; } const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
+$('slist').onclick=e=>{ if(e.target.closest('#sAdd')){ CTX.addSets(); return; } if(e.target.closest('#sMgr')){ CTX.manage(''); return; } const mg=e.target.closest('[data-mg]'); if(mg){ e.stopPropagation(); CTX.manage(SHEETS[+mg.dataset.mg].num); return; } const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
 $('rfil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; rfilter=c.dataset.f; buildRfil(); buildRooms(); };
 $('ifil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; for(const k of ['status','kind','src','floor']) if(c.dataset[k]) ifilter[k]=c.dataset[k]; if(c.dataset.photo) ifilter.photo=!ifilter.photo; ls.set('ifilter',ifilter); buildIfil(); buildItems(); };
 $('q').oninput=buildRooms; $('dq').oninput=buildDoors;
@@ -5745,13 +5745,18 @@ document.addEventListener('change',e=>{const t=e.target;if(D&&D.kind==='ads'&&t.
    sheet keep its number and stay in the trackers. */
 const dwgPkgOf=(s,data)=>s.pkg||(((s.revs||[])[0]||{}).by&&/\.pdf$/i.test(s.revs[0].by)?s.revs[0].by:'')||((data.src||{}).drawings?String(data.src.drawings).split(/[\\/]/).pop():'')||'Original drawing set';
 async function openDwgMgr(focus){
- const pid=S.pid;D={kind:'dwm',data:{},rows:{},dwm:{pid,loading:1,disc:'',pkg:'',q:focus||'',sel:new Set(focus?[String(focus).toUpperCase()]:[])}};drawDwgMgr();
+ const pid=S.pid;D={kind:'dwm',data:{},rows:{},dwm:{pid,loading:1,disc:'',pkg:'',q:focus||'',open:new Set(focus?[String(focus).toUpperCase()]:[]),sel:new Set()}};drawDwgMgr();
  try{const raw=await dwgLoadRaw(pid);if(!D||D.kind!=='dwm')return;D.dwm.raw=raw;D.dwm.loading=0;drawDwgMgr()}
  catch(e){if(D&&D.kind==='dwm'){D.dwm.loading=0;D.dwm.err=e.message||String(e);drawDwgMgr()}}
 }
 function dwgMgrModel(){
  const M=D.dwm,raw=M.raw,pid=M.pid,revs=srevsOf(pid);
- const rows=raw.sheets.map(s=>{const k=String(s.num).toUpperCase(),rv=revs.filter(r=>String(r.sheet).toUpperCase()===k);return {s,k,num:s.num,title:s.title||'',disc:s.disc||dwgDisc(s.num),pkg:dwgPkgOf(s,raw),rev:rv.length?rv[rv.length-1].rev:(s.rev&&s.rev!=='Current'?s.rev:''),nrev:rv.length}});
+ const rows=raw.sheets.map(s=>{const k=String(s.num).toUpperCase(),rv=revs.filter(r=>String(r.sheet).toUpperCase()===k),
+  /* every issue of the sheet: the ones stored with the set (revs[j]), then revision records (revised drawings from changes, update uploads) */
+  base=(s.revs&&s.revs.length?s.revs:[{rev:s.rev||'Original issue',img:s.img,date:'',by:''}]).map((v,j)=>({kind:'base',j,rev:v.rev||'Original issue',date:v.date||'',by:v.by||'',img:v.img})),
+  all=[...base,...rv.map(r=>({kind:'srev',id:r.id,rev:r.rev,date:r.date||'',by:r.by||'',img:'/_blob/'+r.img}))];
+  all.forEach((v,j)=>{if(j<all.length-1&&v.rev==='Current')v.rev='Original issue'});
+  return {s,k,num:s.num,title:s.title||'',disc:s.disc||dwgDisc(s.num),pkg:dwgPkgOf(s,raw),rev:all.length>1||all[0].rev!=='Current'?all[all.length-1].rev:'',nrev:all.length,all}});
  const pk=new Map();rows.forEach(r=>{if(!pk.has(r.pkg))pk.set(r.pkg,{name:r.pkg,sheets:[],revs:[]});pk.get(r.pkg).sheets.push(r.k)});
  revs.filter(r=>r.upd&&r.pkg).forEach(r=>{if(!pk.has(r.pkg))pk.set(r.pkg,{name:r.pkg,sheets:[],revs:[]});pk.get(r.pkg).revs.push(r)});
  const dc={};rows.forEach(r=>dc[r.disc]=(dc[r.disc]||0)+1);
@@ -5774,11 +5779,25 @@ function drawDwgMgr(){
    ${pkI?`<button class="btn sm danger" data-x="dwmpkg">Delete this upload package</button>`:''}
    ${M.disc&&!M.pkg?`<button class="btn sm danger" data-x="dwmdisc">Delete all ${esc(M.disc.toLowerCase())} drawings (${dc[M.disc]||0})</button>`:''}
    ${rows.length?'<button class="btn sm danger" data-x="dwmall">Delete all drawings</button>':''}</div>
-  <div class="dwmt"><table><thead><tr><th style="width:34px"><input type="checkbox" data-dwmall aria-label="Select all shown"${vis.length&&vis.every(r=>M.sel.has(r.k))?' checked':''}></th><th>Sheet</th><th>Title</th><th>Discipline</th><th>Upload package</th><th>Revision</th><th style="width:40px"></th></tr></thead><tbody>
-  ${vis.map(r=>`<tr${M.sel.has(r.k)?' class="on"':''}><td><input type="checkbox" data-dwmk="${esc(r.k)}"${M.sel.has(r.k)?' checked':''} aria-label="Select ${esc(r.num)}"></td><td><b>${esc(r.num)}</b></td><td>${esc(r.title)}</td><td class="sub">${esc(r.disc)}</td><td class="sub"><span class="dwmpk" title="${esc(r.pkg)}">${esc(r.pkg)}</span></td><td class="sub">${esc(r.rev||'—')}${r.nrev>1?` <span class="cnt">${r.nrev} revisions</span>`:''}</td><td><button class="x" data-x="dwmone" data-k="${esc(r.k)}" title="Delete ${esc(r.num)}" aria-label="Delete ${esc(r.num)}">🗑</button></td></tr>`).join('')||`<tr><td colspan="7" class="sub" style="padding:14px">${rows.length?'No sheets match.':'The drawing set is empty. Use Add or update drawing sets to upload drawings.'}</td></tr>`}
+  <div class="dwmt"><table><thead><tr><th style="width:34px"><input type="checkbox" data-dwmall aria-label="Select all shown"${vis.length&&vis.every(r=>M.sel.has(r.k))?' checked':''}></th><th>Sheet</th><th>Title</th><th>Discipline</th><th>Upload package</th><th>Current issue</th><th style="width:40px"></th></tr></thead><tbody>
+  ${vis.map(r=>`<tr${M.sel.has(r.k)?' class="on"':''}><td><input type="checkbox" data-dwmk="${esc(r.k)}"${M.sel.has(r.k)?' checked':''} aria-label="Select ${esc(r.num)}"></td><td><b>${esc(r.num)}</b></td><td>${esc(r.title)}</td><td class="sub">${esc(r.disc)}</td><td class="sub"><span class="dwmpk" title="${esc(r.pkg)}">${esc(r.pkg)}</span></td><td class="sub"><button class="dwmrv" data-x="dwmrevs" data-k="${esc(r.k)}" aria-expanded="${M.open.has(r.k)}" title="Show every issue of ${esc(r.num)}, to view or delete one">${esc(r.rev||'Current')} <span class="cnt">${r.nrev} ${r.nrev===1?'issue':'issues'} ${M.open.has(r.k)?'▴':'▾'}</span></button></td><td><button class="x" data-x="dwmone" data-k="${esc(r.k)}" title="Delete sheet ${esc(r.num)}" aria-label="Delete sheet ${esc(r.num)}">🗑</button></td></tr>${M.open.has(r.k)?`<tr class="dwmrevs"><td></td><td colspan="6"><div class="sub" style="margin-bottom:4px">Issues of ${esc(r.num)}, oldest first. Deleting the current one makes the one before it current${r.all.length<2?'; a sheet with one issue is deleted with the 🗑 on its row':''}.</div><table>${r.all.map((v,j)=>`<tr><td><b>${esc(v.rev)}</b>${j===r.all.length-1?' <span class="cnt">current</span>':''}</td><td class="sub">${esc(v.date?fd(String(v.date).slice(0,10)):'')}</td><td class="sub">${esc(v.by)}</td><td style="width:200px;text-align:right;white-space:nowrap">${v.img?`<a class="btn sm" href="${esc(dwgImgUrl(v.img))}" target="_blank" rel="noopener">View</a>`:''}${r.all.length>1?` <button class="btn sm danger" data-x="dwmrev" data-k="${esc(r.k)}" data-r="${j}" title="Delete this issue of ${esc(r.num)}">Delete</button>`:''}</td></tr>`).join('')}</table></td></tr>`:''}`).join('')||`<tr><td colspan="7" class="sub" style="padding:14px">${rows.length?'No sheets match.':'The drawing set is empty. Use Add or update drawing sets to upload drawings.'}</td></tr>`}
   </tbody></table></div>
   ${pkI&&pkI.revs.length?`<p class="sub" style="margin-top:8px">This package also revised ${pkI.revs.length} ${pkI.revs.length===1?'sheet':'sheets'} already in the set (${esc([...new Set(pkI.revs.map(r=>r.sheet))].join(', '))}). Deleting the package takes those revisions out and the sheets go back to their previous issue.</p>`:''}`}
  openDlg(`<div class="dh"><h3>Manage or delete drawings</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df"><button class="btn sm" data-x="adsopen">Add drawing sets</button><button class="btn sm" data-x="adsupd">Update upload (revised drawings)</button><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`);dlg.classList.add('wide');
+}
+const dwgImgUrl=img=>/^(\/|data:|https?:)/.test(img)?img:'p/'+encodeURIComponent((P().fr||{}).key||'')+'/'+img;
+/* delete one issue of a sheet: a revision record, or one of the issues stored with the set (the one before it becomes current) */
+async function dwgDeleteRev(pid,num,v,what){
+ const fr=pj(pid).fr||{},undo={what,at:new Date().toISOString(),by:ME||'',dataA:fr.dataA||'',sheets:fr.sheets,srevs:[],pins:[]};
+ if(v.kind==='srev'){const r=S.srevs[v.id];if(!r)throw new Error('that revision is no longer there');undo.srevs=[{id:v.id,r:{...r}}];
+  const nfr={...fr,undo};await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;
+  await db.doc('sheetrevs/'+v.id).delete();delete S.srevs[v.id]}
+ else{const raw=await dwgLoadRaw(pid),sh=raw.sheets.find(s=>String(s.num).toUpperCase()===String(num).toUpperCase());if(!sh)throw new Error('the sheet is no longer in the set');
+  const V=sh.revs&&sh.revs.length?sh.revs:[{rev:sh.rev,img:sh.img}];if(V.length<2&&!srevsOf(pid).some(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase()))throw new Error('it is the only issue of the sheet');
+  if(V.length<2){/* the first issue goes and the first revision record becomes the sheet's own picture */const r0=srevsOf(pid).find(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase());undo.srevs=[{id:r0.id,r:{...S.srevs[r0.id]}}];
+   sh.revs=[{rev:r0.rev,img:'/_blob/'+r0.img,date:r0.date||'',by:r0.by||''}];sh.img='/_blob/'+r0.img;sh.rev=r0.rev;await dwgSaveRaw(pid,raw,{undo});await db.doc('sheetrevs/'+r0.id).delete();delete S.srevs[r0.id]}
+  else{V.splice(v.j,1);sh.revs=V;const last=V[V.length-1];sh.img=last.img;sh.rev=last.rev;await dwgSaveRaw(pid,raw,{undo})}}
+ S.frd[pid]=null;unmountFR();
 }
 async function dwgDelete(pid,nums,revIds,what){
  const raw=await dwgLoadRaw(pid),old=raw.sheets,keep=[],map=new Map();
@@ -5818,6 +5837,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-x^=d
   try{await dwgUndo(M.pid);M.raw=await dwgLoadRaw(M.pid);toast('Delete undone.');drawDwgMgr();render()}catch(err){console.error(err);toast('Could not undo: '+(err.message||err))}return}
  const {rows,pk,dc}=dwgMgrModel(),nm=ks=>{const l=rows.filter(r=>ks.has(r.k)).map(r=>r.num);return l.length>6?l.slice(0,6).join(', ')+` and ${l.length-6} more`:l.join(', ')};
  const tail=' Notes and deficiencies logged on them stay in the trackers. You can undo this until the drawing set is changed again.';
+ if(x==='dwmrevs'){const k=b.dataset.k;M.open.has(k)?M.open.delete(k):M.open.add(k);drawDwgMgr();return}
+ if(x==='dwmrev'){const r=rows.find(r=>r.k===b.dataset.k),v=r&&r.all[+b.dataset.r];if(!v)return;const cur=+b.dataset.r===r.all.length-1;
+  if(!await ask(`Delete ${v.rev}${v.date?' ('+fd(String(v.date).slice(0,10))+')':''} of sheet ${r.num}?${cur?` ${r.all[r.all.length-2].rev} becomes the current issue.`:' It is taken out of the sheet’s revision history.'} You can undo this until the drawing set is changed again.`,'Delete issue'))return;
+  dlg.querySelectorAll('.df button,.dwmbar button').forEach(e=>e.disabled=true);
+  try{await dwgDeleteRev(M.pid,r.num,v,`${v.rev} of ${r.num}`);M.raw=await dwgLoadRaw(M.pid);toast(`${v.rev} of ${r.num} deleted. Undo is at the top of the list.`);drawDwgMgr();render()}
+  catch(e){console.error(e);toast('Could not delete that issue: '+(e.message||e));drawDwgMgr()}return}
  if(x==='dwmone'){const r=rows.find(r=>r.k===b.dataset.k);if(r)dwmRun(new Set([r.k]),new Set(),'sheet '+r.num,`Delete sheet ${r.num}${r.title?' '+r.title:''}${r.nrev?` and its ${r.nrev} ${r.nrev===1?'revision':'revisions'}`:''} from the drawings?`+tail)}
  else if(x==='dwmsel'){const ks=new Set([...M.sel].filter(k=>rows.some(r=>r.k===k)));if(ks.size)dwmRun(ks,new Set(),ks.size+' selected sheets',`Delete ${ks.size} ${ks.size===1?'sheet':'sheets'} (${nm(ks)}) from the drawings?`+tail)}
  else if(x==='dwmdisc'){const ks=new Set(rows.filter(r=>r.disc===M.disc).map(r=>r.k));dwmRun(ks,new Set(),'all '+M.disc.toLowerCase()+' drawings',`Delete all ${ks.size} ${M.disc.toLowerCase()} ${ks.size===1?'sheet':'sheets'} (${nm(ks)})?`+tail,`Delete ${ks.size} sheets`)}
@@ -5835,6 +5860,8 @@ document.head.insertAdjacentHTML('beforeend',`<style id="dwmcss">
 .dwmpk{display:block;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dwmt td{vertical-align:middle}
 .dwmbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
 .dwmt{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.dwmt table{width:100%}.dwmt thead th{position:sticky;top:0;background:var(--card,#fff);z-index:1}
+.dwmrv{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.dwmrv:hover .cnt{text-decoration:underline}
+.dwmt tr.dwmrevs>td{background:var(--s1);padding-top:6px;padding-bottom:10px}.dwmt tr.dwmrevs table td{border:0;padding:4px 8px}
 .dwmt tr.on td{background:color-mix(in srgb,var(--acc) 8%,transparent)}.dwmt .x{font-size:14px}
 .dwmundo{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px;padding:8px 12px}
 .btn.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.btn.danger:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
