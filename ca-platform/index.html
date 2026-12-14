@@ -6675,7 +6675,7 @@ function drawItem(){
  body+=`<div class="fg" style="margin-top:12px">${t==='SUB'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
  if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
- if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here.'})+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'');
+ if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here.'})+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
  if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);
  if(['RFI','SUB','PC','CD'].includes(t)){const cs=consultants(p);body+=`<h4>Consultant reviews</h4>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Result / note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route reviews.</p>'}`}
@@ -8787,8 +8787,381 @@ document.addEventListener('click',e=>{
  if(a==='go'){const j=b.dataset.j;const sn=j!=null?gsSnips(r)[+j]:null;gsGo(sn&&sn.go||r.d.go,r.d.pid)}
 },true);
 $('#newp').addEventListener('click',()=>openProject(true));
+/* ---------- preliminary submittal review by Claude (Dec 14) ----------
+   On a submittal with documents attached, Claude reads the submittal (text of every PDF page, the most useful pages as
+   pictures), checks it against the specification sections it answers (clause by clause, each clause labelled with its
+   number) and, where the submittal holds drawings, against the project drawings and details: drawing details cut from the
+   sheets by their title tags, whole sheets in quarters, AP details from the project manual, and the door, hardware and room
+   finish schedules. Two calls: a quick one picks the sheets, details and pages to look at; the review call returns
+   deviations, missing information and points to clarify, each citing the spec clause or sheet. The result is saved on the
+   submittal as a DRAFT (it.ai). The reviewer accepts, edits or dismisses each item; accepted items are added to the review
+   comments as a numbered list, and the draft is then marked confirmed by that reviewer. Nothing goes out on its own. */
+const SAI_KIND={dev:'Deviation',miss:'Missing information',clar:'To clarify'};
+const SAI_KMAP={deviation:'dev',missing:'miss',clarify:'clar'};
+let SAIX=null; // run in progress: {id, steps, at, ctl, err}
+const saiOn=()=>typeof SMP!=='undefined'&&!!SMP;
+const saiFiles=it=>(it.files||[]).filter(f=>f&&f.a&&(isPdfF(f)||isImgF(f)));
+const saiNorm=v=>String(v||'').toUpperCase().replace(/\s+/g,'').replace(/\.0+(\d)/g,'.$1');
+function saiSecs(it){
+ const sd=loadSpecs(S.pid)||{},all=sd.sections||[],out=[],add=n=>{const k=String(n||'').replace(/\s+/g,' ').trim();if(!k)return;
+  const s=all.find(x=>x.n===k)||all.find(x=>x.n.replace(/\s/g,'')===k.replace(/\s/g,''))||(k.length>=6?all.find(x=>x.n.replace(/\s/g,'').startsWith(k.replace(/\s/g,''))):null);if(s&&!out.includes(s))out.push(s)};
+ add(it.spec);(it.reqs||[]).forEach(r=>add(String(r).split('/')[0]));
+ return {all,secs:out};
+}
+/* the section as text, every article and paragraph labelled with its number: [2.3.1.a] */
+function saiSpec(sec){
+ if(sec._sai)return sec._sai;
+ const M=specModel(sec),L=[],map={};let art='',st=[];
+ for(const b of M.B){
+  if(b.k==='part'){art='';st=[];L.push((b.mk+' '+(b.tx||'')).trim());continue}
+  if(b.k==='art'){art=String(b.mk).replace(/\.$/,'');st=[];map[art]=map[art]||{tx:b.tx,sub:[]};L.push(`[${art}] ${b.tx}`);continue}
+  if(b.k==='p'){const mk=String(b.mk).replace(/[.()\s]/g,'');st=st.slice(0,Math.max(0,b.lv-1));while(st.length<b.lv-1)st.push('_');st.push(mk);
+   const lab=(art?art+'.':'')+st.join('.');if(!map[lab])map[lab]={tx:b.tx,sub:[]};for(let j=1;j<st.length;j++){const up=(art?art+'.':'')+st.slice(0,j).join('.');if(map[up])map[up].sub.push(lab)}if(art&&map[art])map[art].sub.push(lab);
+   L.push(`${'  '.repeat(b.lv)}[${lab}] ${b.tx}`);continue}
+  if(b.k==='row'){L.push('  '+b.cells.join(' | '));continue}
+  if(b.tx)L.push(String(b.tx));
+ }
+ const v={text:L.join('\n'),map};Object.defineProperty(sec,'_sai',{value:v,enumerable:false,configurable:true});return v;
+}
+/* the drawing set with every sheet's callouts (title tags with their boxes), as stored, with revisions merged */
+const SAISET={};
+async function saiSet(pid){
+ const fr=pj(pid).fr;if(!fr||!fr.key||(fr.src==='blob'&&!fr.dataA))return null;
+ const ver=String(fr.ver||'')+(fr.dataA||'')+':'+srevSig(pid);if(SAISET[pid]&&SAISET[pid].ver===ver)return SAISET[pid].p;
+ const p=fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json?v='+encodeURIComponent(String(fr.ver||'')+(fr.dataA||'')+':'+srevSig(pid))).then(r=>{if(!r.ok)throw new Error('drawings');return r.json()}).then(j=>mergeRevs(j,pid)).catch(e=>{delete SAISET[pid];return null});
+ SAISET[pid]={ver,p};return p;
+}
+const saiImgUrl=(pid,img)=>/^(\/|data:|https?:)/.test(img)?img:'p/'+encodeURIComponent((pj(pid).fr||{}).key||'')+'/'+img;
+const saiTags=sh=>(sh.cx||[]).filter(c=>c[4]==='t');
+function saiFindTag(sh,id){const T=saiTags(sh),k=saiNorm(id),base=k.replace(/R\d+$/,''),num=(k.match(/^\d+/)||[''])[0];
+ return T.find(c=>saiNorm(c[5])===k)||T.find(c=>saiNorm(c[5]).replace(/R\d+$/,'')===base)||(num?T.find(c=>(saiNorm(c[5]).match(/^\d+/)||[''])[0]===num):null)||null}
+/* the area a detail takes on its sheet: the same rule as the drawing viewer (title tag up to the next detail above, across to the next on the right) */
+function saiBox(sh,tag){
+ const T=saiTags(sh).filter(c=>c!==tag),bh=Math.max(20,tag[3]-tag[1]),cy=(tag[1]+tag[3])/2,wl=sh.w>sh.h?sh.w*0.855:sh.w,left=Math.max(0,tag[0]-bh*0.6);
+ const rs=T.filter(o=>Math.abs((o[1]+o[3])/2-cy)<sh.h*0.06&&o[0]>tag[2]).map(o=>o[0]-bh*0.6),right=Math.min(wl,rs.length?Math.min(...rs):wl),bottom=Math.min(sh.h,tag[3]+bh*1.4);
+ const ab=T.filter(o=>o[3]<tag[1]-bh*0.5&&o[0]<right-bh&&o[0]>left-sh.w*0.08).map(o=>o[3]+bh*1.5),top=Math.max(0,ab.length?Math.max(...ab):0);
+ if(right-left<bh*3||bottom-top<bh*3)return [Math.max(0,tag[0]-sh.w*0.12),Math.max(0,tag[1]-sh.h*0.3),Math.min(sh.w,tag[2]+sh.w*0.18),Math.min(sh.h,tag[3]+bh)];
+ return [left,top,right,bottom];
+}
+const SAIIMG=new Map();
+function saiLoadImg(url){if(!SAIIMG.has(url))SAIIMG.set(url,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>{SAIIMG.delete(url);rej(new Error('image'))};i.src=url}));return SAIIMG.get(url)}
+async function saiCut(img,box,long){
+ const sx=img.naturalWidth/(box.W||img.naturalWidth),sy=img.naturalHeight/(box.H||img.naturalHeight),[x0,y0,x1,y1]=box.b.map((v,i)=>v*(i%2?sy:sx));
+ const w=x1-x0,h=y1-y0,k=Math.min(1,(long||1600)/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,x0,y0,w,h,0,0,c.width,c.height);const b=await canvasBlob(c,'image/jpeg',0.86);c.width=1;c.height=1;return b;
+}
+/* one picture of a drawing reference: a detail box, a quarter of a sheet, or the whole sheet */
+async function saiDwgBlob(pid,d){
+ if(d.ap){const doc=await specPdfDoc(d.ap);const pg=await doc.getPage(Math.min(doc.numPages,d.pg||1)),vp=pg.getViewport({scale:1}),k=1700/Math.max(vp.width,vp.height);const c=await renderPage(pg,Math.round(vp.width*k),Math.round(vp.height*k));const b=await canvasBlob(c,'image/jpeg',0.86);c.width=1;return b}
+ const img=await saiLoadImg(saiImgUrl(pid,d.img));return saiCut(img,{b:d.box,W:d.W,H:d.H},d.long||1600);
+}
+/* ---------- reading the submittal ---------- */
+async function saiReadSub(files,signal){
+ const pages=[];
+ for(const f of files){
+  if(signal.aborted)break;
+  if(isImgF(f)){pages.push({f,name:f.name||'Picture',p:1,img:true,text:'',big:false});continue}
+  try{const L=await loadPdfJs(),doc=await L.getDocument({url:'/_blob/'+f.a,isEvalSupported:false}).promise;
+   for(let i=1;i<=Math.min(doc.numPages,120);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1});let text='';
+    try{const tc=await pg.getTextContent();let y=null;tc.items.forEach(t=>{const ty=t.transform?Math.round(t.transform[5]):0;if(y!==null&&Math.abs(ty-y)>3)text+='\n';else if(text&&!/\s$/.test(text))text+=' ';text+=t.str;y=ty})}catch(e){}
+    text=text.replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim();
+    pages.push({f,name:f.name||'Submittal.pdf',p:i,doc,pg,w:vp.width,h:vp.height,text,big:Math.max(vp.width,vp.height)>1000})}
+   if(doc.numPages>120)pages.push({f,name:f.name,p:0,more:doc.numPages-120,text:''});
+  }catch(e){console.warn('submittal pdf',e);pages.push({f,name:f.name||'File',p:0,err:1,text:''})}
+ }
+ return pages.filter(p=>p.p).map((p,i)=>({...p,n:i+1}));
+}
+async function saiPageBlob(p){
+ if(p.img){const r=await fetch('/_blob/'+p.f.a);const b=await r.blob();if(b.size<4e6)return b;const im=await createImageBitmap(b),k=1800/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.86)}
+ const k=(p.big?2000:1700)/Math.max(p.w,p.h),c=await renderPage(p.pg,Math.round(p.w*k),Math.round(p.h*k));const b=await canvasBlob(c,'image/jpeg',0.86);c.width=1;return b;
+}
+const saiCut2=(s,n)=>s.length>n?s.slice(0,n)+' …[cut]':s;
+function saiSchedText(f,which){
+ const out=[];if(!f)return '';
+ if(which.includes('doors')&&(f.doors||[]).length)out.push('DOOR SCHEDULE (door: width, height, thickness, door type, finish, style, protection, frame type, finish, style, protection, fire rating · hardware group):\n'+f.doors.filter(d=>d.sched).slice(0,260).map(d=>`${d.id} (${d.room||''}): ${(d.sched||[]).join(', ')} · HW ${(d.g||d.hs||[]).join('/')||d.shw||''}`).join('\n'));
+ if(which.includes('hardware')&&Object.keys(f.groups||{}).length)out.push('DOOR HARDWARE GROUPS:\n'+Object.entries(f.groups).slice(0,120).map(([k,g])=>`Group ${k}: ${g.p||''}\n${(g.i||[]).map(x=>'  '+[x[0],x[1],x[2],x[3],x[4],x[5]].filter(Boolean).join(' ')).join('\n')}${(g.d||[]).length?'\n  Doors: '+g.d.join(', '):''}`).join('\n'));
+ if(which.includes('finishes')&&Object.keys(f.rooms||{}).length)out.push('ROOM FINISH SCHEDULE (room: floor, base, north, east, south, west walls, remarks):\n'+(f.order||Object.keys(f.rooms)).slice(0,300).map(k=>{const r=f.rooms[k];return r?`${k} ${r.n||''}: ${(r.c||[]).filter(Boolean).join(', ')}`:''}).filter(Boolean).join('\n'));
+ return saiCut2(out.join('\n\n'),40000);
+}
+const saiErr=e=>{const c=e&&e.code;return c==='not_granted'?'Claude was not allowed on this page. Allow it when asked, then run the review again.':c==='sampling_disabled'?'Claude is not available for this account.':c==='rate_limited'?(e.reason==='usage_limit'?'Your Claude usage limit was reached. Try again later.':'Too many requests just now. Wait a minute and try again.'):c==='prompt_too_large'?'The submittal and specifications are too long to send together. Link fewer spec sections or split the submittal.':c==='image_rejected'||c==='images_unavailable'?'A page picture could not be sent. Try again with fewer pages.':c==='invalid_json'||c==='empty_completion'?'Claude\'s answer could not be read. Try again.':c==='refused'?'Claude declined to review this submittal.':c==='session_expired'?'Sign in to claude.ai again, then try again.':'Claude could not finish the review. Try again.'};
+/* ---------- the run ---------- */
+const SAI_STEPS=['Reading the submittal','Choosing the drawings and details to compare','Preparing drawings and pages','Reviewing against the specifications and drawings'];
+function saiStep(i){if(!SAIX)return;SAIX.step=i;saiPaint()}
+async function saiRun(){
+ if(!D||D.kind!=='item'||D.data.type!=='SUB'||SAIX)return;
+ readF();const it=D.data,id=D.id,pid=S.pid,p=P()||{},files=saiFiles(it);
+ if(!files.length){toast('Attach the submittal first.');return}
+ const opt={dwg:!!(document.getElementById('sai_dwg')||{checked:true}).checked,deep:!!(document.getElementById('sai_deep')||{checked:true}).checked,focus:((document.getElementById('sai_focus')||{}).value||'').trim()};
+ D.saiOpt=opt;const ctl=new AbortController();SAIX={id,step:0,ctl,err:''};saiPaint();
+ const same=()=>SAIX&&SAIX.ctl===ctl&&D&&D.data===it;
+ try{
+  let lim=null;try{lim=await SMP.limits()}catch(e){}
+  const maxImg=lim&&lim.images?Math.max(0,lim.images.maxCount||0):0,maxBytes=(lim&&lim.maxPromptBytes)||262144;
+  // 1. the submittal
+  const pages=await saiReadSub(files,ctl.signal);if(ctl.signal.aborted)throw {code:'cancelled'};
+  if(!pages.length)throw new Error('The submittal files could not be read.');
+  const {all,secs}=saiSecs(it),f0=S.frd[pid]&&S.frd[pid].sheets?S.frd[pid]:null,set=opt.dwg?await saiSet(pid):null;
+  const sheets=set&&set.sheets||[],aps=all.filter(s=>/^AP/i.test(s.n)&&(s.pdfs||[]).length);
+  // references written in the submittal itself: sheet numbers, AP details, spec sections
+  const allText=pages.map(x=>x.text).join('\n'),refSheets=new Set(),refAp=new Set(),refSec=new Set();
+  if(sheets.length){const idx=new Map(sheets.map(s=>[saiNorm(s.num),s.num]));(allText.match(/\b[A-Z]{1,2}-?\d{1,2}(?:\.\d{1,3}){1,2}\b/g)||[]).forEach(m=>{const k=idx.get(saiNorm(m.replace('-','')));if(k)refSheets.add(k)})}
+  (allText.match(/\bAP\s?-?\d{1,2}\.\d{1,3}[A-Z]?\b/gi)||[]).forEach(m=>{const s=aps.find(x=>apKey(x.n)===apKey(m));if(s)refAp.add(s.n)});
+  (allText.match(/\b\d{2}\s\d{2}\s\d{2}(?:\.\d{1,2})?\b/g)||[]).forEach(m=>{const s=all.find(x=>x.n===m);if(s&&!/^0[01]/.test(m))refSec.add(s.n)});
+  saiStep(1);
+  // 2. a quick call picks what to look at
+  const pageDir=pages.map(x=>`p${x.n} (${x.name}${x.img?', picture':' p.'+x.p+', '+Math.round(x.w/72)+'×'+Math.round(x.h/72)+' in'}${x.text.length<80?', little or no text: probably a drawing, scan or photo':''}): ${saiCut2(x.text.replace(/\n/g,' '),700)}`).join('\n');
+  const sheetDir=sheets.map(s=>`${s.num} ${s.title||''}${saiTags(s).length?' — details: '+saiTags(s).map(c=>c[5]+' '+(c[7]||'')).join('; '):''}`).join('\n');
+  const apDir=aps.map(s=>`${s.n} ${s.t||''}`).join('\n');
+  const secDir=all.filter(s=>!/^(00|AP)/i.test(s.n)).map(s=>s.n+' '+(s.t||'')).join('\n');
+  let pick={};
+  try{pick=await SMP.json(`You are helping an architect's contract administrator prepare to review a construction submittal. Decide what Claude should look at in the review. Reply with only JSON.
+
+SUBMITTAL: ${it.title||''}${it.spec?' · spec section '+it.spec:''}${it.from?' · from '+it.from:''}
+Description: ${saiCut2(rtText(it.desc||''),1500)}
+
+PAGES OF THE SUBMITTAL (number, file, size, start of the text):
+${saiCut2(pageDir,30000)}
+
+PROJECT SPECIFICATION SECTIONS:
+${saiCut2(secDir,14000)}
+${sheets.length?`\nPROJECT DRAWING SHEETS (number, title, detail titles):\n${saiCut2(sheetDir,22000)}`:''}${aps.length?`\n\nARCHITECTURAL DETAILS IN THE PROJECT MANUAL (AP sheets):\n${saiCut2(apDir,6000)}`:''}
+
+Reply with this JSON:
+{"what":"one line: what is submitted (product, system or shop drawings) and by whom","has_drawings":true if the submittal includes shop drawings, layouts, sections or details (not only product data),"pages":[up to ${Math.max(4,Math.ceil(maxImg*0.5))} page numbers worth looking at as pictures: drawings, tables, cut sheets with model options ticked],"sections":[up to 4 spec section numbers, besides ${secs.map(s=>s.n).join(', ')||'none'}, that the submittal must also meet, e.g. the section that specifies a component it includes],"sheets":[{"sheet":"A5.5","detail":"4 or empty for the whole sheet","why":"short"}] (up to 6 project sheets or details that show the same work, only when the submittal includes drawings or the work is scheduled on a sheet; empty otherwise),"ap":[up to 3 AP sheet numbers],"schedules":["doors","hardware","finishes": only the project schedules this submittal must match]}`,{modelTier:'quick',signal:ctl.signal,cache:false})||{}}
+  catch(e){if(e&&e.code==='cancelled')throw e;if(e&&['not_granted','sampling_disabled','session_expired','rate_limited'].includes(e.code))throw e;console.warn('sai pick',e);pick={}}
+  if(!same())return;
+  saiStep(2);
+  // 3. pictures: submittal pages first, then drawings
+  const useSecs=[...secs];[...(pick.sections||[]),...refSec].forEach(n=>{const s=all.find(x=>x.n===String(n).trim());if(s&&!useSecs.includes(s)&&useSecs.length<6&&!/^AP/i.test(s.n))useSecs.push(s)});
+  const wantPg=[...new Set([...(pick.pages||[]).map(n=>+n).filter(n=>n>=1&&n<=pages.length),...pages.filter(x=>x.big||x.img||x.text.length<80).map(x=>x.n),...pages.map(x=>x.n)])];
+  const dwgOn=opt.dwg&&(pick.has_drawings!==false||refSheets.size||refAp.size||pages.some(x=>x.big));
+  const dwgWant=[];
+  if(dwgOn){const seen=new Set();
+   const addSh=(num,det,why)=>{const sh=sheets.find(s=>saiNorm(s.num)===saiNorm(num));if(!sh)return;const k=sh.num+'|'+saiNorm(det);if(seen.has(k))return;seen.add(k);dwgWant.push({sh,det:String(det||'').trim(),why:why||''})};
+   (pick.sheets||[]).forEach(x=>x&&addSh(x.sheet,x.detail,x.why));refSheets.forEach(n=>addSh(n,'','named in the submittal'));
+   [...(pick.ap||[]),...refAp].forEach(n=>{const s=aps.find(x=>apKey(x.n)===apKey(n));if(s&&!seen.has('ap|'+s.n)){seen.add('ap|'+s.n);dwgWant.push({ap:s})}});}
+  let left=maxImg;const subImgs=[],dwgImgs=[];
+  const subCap=dwgWant.length?Math.max(2,Math.ceil(maxImg*0.5)):maxImg;
+  for(const n of wantPg){if(ctl.signal.aborted)break;if(subImgs.length>=subCap||left<=0)break;const pg=pages[n-1];try{const b=await saiPageBlob(pg);if(b){subImgs.push({b,lab:`Submittal page p${n} (${pg.name}${pg.img?'':' p.'+pg.p})`,n});left--}}catch(e){console.warn('page picture',e)}}
+  for(const w of dwgWant){if(ctl.signal.aborted||left<=0)break;
+   try{
+    if(w.ap){const b=await saiDwgBlob(pid,{ap:w.ap.pdfs[0],pg:1});dwgImgs.push({b,lab:`Project manual detail ${w.ap.n} ${w.ap.t||''}`,ref:{type:'ap',n:w.ap.n}});left--;continue}
+    const sh=w.sh,tag=w.det?saiFindTag(sh,w.det):null;
+    if(tag){const box=saiBox(sh,tag),b=await saiDwgBlob(pid,{img:sh.img,box,W:sh.w,H:sh.h,long:1700});dwgImgs.push({b,lab:`Sheet ${sh.num}, detail ${tag[5]}${tag[7]?' '+tag[7]:''}`,ref:{type:'dwg',sheet:sh.num,det:tag[5],box}});left--;continue}
+    if(left>=4&&dwgWant.length<=3){const W=sh.w,H=sh.h,ox=W*0.04,oy=H*0.04;
+     for(const [qx,qy,nm] of [[0,0,'top left'],[1,0,'top right'],[0,1,'bottom left'],[1,1,'bottom right']]){const box=[Math.max(0,qx*W/2-ox),Math.max(0,qy*H/2-oy),Math.min(W,(qx+1)*W/2+ox),Math.min(H,(qy+1)*H/2+oy)];
+      const b=await saiDwgBlob(pid,{img:sh.img,box,W,H,long:1700});dwgImgs.push({b,lab:`Sheet ${sh.num} ${sh.title||''}, ${nm} quarter`,ref:{type:'dwg',sheet:sh.num,det:'',box}});left--}}
+    else{const b=await saiDwgBlob(pid,{img:sh.img,box:[0,0,sh.w,sh.h],W:sh.w,H:sh.h,long:2000});dwgImgs.push({b,lab:`Sheet ${sh.num} ${sh.title||''} (whole sheet)`,ref:{type:'dwg',sheet:sh.num,det:'',box:[0,0,sh.w,sh.h]}});left--}
+   }catch(e){console.warn('drawing picture',e)}}
+  if(ctl.signal.aborted)throw {code:'cancelled'};
+  if(!same())return;
+  saiStep(3);
+  // 4. the review
+  const imgs=[...subImgs,...dwgImgs],imgList=imgs.map((x,i)=>`Image ${i+1}: ${x.lab}`).join('\n');
+  const sched=saiSchedText(f0||set,Array.isArray(pick.schedules)?pick.schedules.map(String):/^08\s?(06|11|14|71)/.test(String(it.spec||''))?['doors','hardware']:[]);
+  const reqs=(()=>{try{const R=srList(pid),by=new Map(R.list.map(r=>[r.id,r]));return (it.reqs||[]).map(id=>by.get(id)).filter(Boolean).map(r=>`${r.n} ${srRef(r)} (${SR_KIND[r.kind]||r.kind}): ${r.tx}${(r.sub||[]).length?'\n  '+r.sub.join('\n  '):''}`).join('\n')}catch(e){return ''}})();
+  const build=(perSec,perPage)=>{
+   const specTxt=useSecs.map((s,i)=>`=== SECTION ${s.n} ${s.t||''} ===\n${saiCut2(saiSpec(s).text,i<secs.length||i===0?perSec:Math.round(perSec*0.5))}`).join('\n\n');
+   const subTxt=pages.map(x=>`--- p${x.n} (${x.name}${x.img?', picture':' p.'+x.p}) ---\n${x.text?saiCut2(x.text,perPage):'(no text: see the picture if one is attached)'}`).join('\n');
+   return `You are assisting the contract administrator at an architecture firm with a PRELIMINARY review of a contractor's submittal on ${p.name||'a building project'}${p.no?' ('+p.no+')':''}. A person will check everything you write before anything is sent, so be precise and do not overstate.
+
+Compare what the submittal shows against the project specifications below${dwgImgs.length||sched?' and against the project drawings, details and schedules provided':''}. Find DEVIATIONS: anything the submittal proposes that differs from, falls short of, or leaves out what the documents require: product, manufacturer, model or series (and whether a substitution needs approval), material, thickness or gauge, size and dimensions, finish and colour, performance and ratings (fire, acoustic, thermal, structural, wind, water), standards and certifications, accessories and components, configuration, quantities, locations, and connection or installation details shown on drawings. Also list MISSING information (contents the specifications say the submittal must include but it does not: e.g. required data, samples, calculations, certificates, warranties, engineer's seal) and points to CLARIFY (the submittal is ambiguous or cannot be checked from what was sent).
+
+Rules:
+- Cite every item. For a specification requirement give the section number and the clause label exactly as shown in square brackets in the specification text (for example section "08 71 00", clause "2.3.1"). For a drawing give the sheet number and the detail number when the image is a detail. For a schedule name the schedule and the door or room. Never cite a clause, sheet or detail that is not given below.
+- Quote the requirement word for word in "required".
+- In "submitted", say what the submittal shows (quote it where you can) and the submittal page number (p-number), or "Not provided".
+- Only report real differences. Do not list items that comply as deviations. Do not repeat the same issue under several clauses: cite the governing one.
+- When you cannot read something clearly in an image, make it a point to clarify rather than a deviation.
+- Suggest a review result from: "Reviewed", "Reviewed as noted", "Revise and resubmit", "Rejected". This is a suggestion only.
+- Write each "comment" as the review comment the reviewer could send to the contractor: one or two plain sentences, imperative, no mention of AI.
+- Canadian spelling.${opt.focus?`\n- The reviewer asks you to pay attention to: ${opt.focus}`:''}
+
+SUBMITTAL: ${it.title||'Untitled'}${it.num?' · No. '+it.num:''}${it.rev?' · revision '+it.rev:''}${it.spec?' · spec section '+it.spec:''}${it.from?' · from '+it.from:''}
+${it.desc?'Description on the log: '+saiCut2(rtText(it.desc),2000)+'\n':''}${pick.what?'In brief: '+pick.what+'\n':''}${reqs?`\nSPECIFIED SUBMITTAL REQUIREMENTS THIS SUBMITTAL ANSWERS:\n${saiCut2(reqs,6000)}\n`:''}
+SPECIFICATIONS (each article and paragraph starts with its clause label in square brackets):
+${specTxt||'(No specification section is linked to this submittal.)'}
+${sched?'\nPROJECT SCHEDULES (from the drawings and specifications):\n'+sched+'\n':''}
+SUBMITTAL TEXT, PAGE BY PAGE:
+${subTxt}
+
+${imgs.length?`IMAGES ATTACHED, IN ORDER:\n${imgList}\n`:'No images are attached: review from the text only, and say in not_checked what needs the drawings or pictures.\n'}
+Reply with only this JSON:
+{"what":"one line: what is submitted","summary":"two to four sentences: overall, the most important deviations, and what could not be checked","result":"Reviewed | Reviewed as noted | Revise and resubmit | Rejected","findings":[{"kind":"deviation | missing | clarify","severity":"major | minor","topic":"a few words","submitted":"what the submittal shows, with the p-number","page":3,"required":"the requirement, quoted","source":{"type":"spec","section":"08 71 00","clause":"2.3.1"} or {"type":"drawing","sheet":"A5.5","detail":"4"} or {"type":"schedule","name":"Door schedule","item":"1:04"},"comment":"review comment to the contractor"}],"complies":[{"item":"a key requirement the submittal meets","ref":"08 71 00 2.3.1"}],"not_checked":["what you could not check and why"]}`};
+  let perSec=60000,perPage=4000,prompt=build(perSec,perPage);
+  const bytes=s=>new Blob([s]).size;
+  for(let k=0;k<6&&bytes(prompt)>maxBytes-8000;k++){perSec=Math.round(perSec*0.7);perPage=Math.round(perPage*0.75);prompt=build(perSec,perPage)}
+  const out=await SMP.json(prompt,{modelTier:opt.deep?'complex':'default',signal:ctl.signal,cache:false,images:imgs.length?imgs.map(x=>x.b):undefined});
+  if(!same())return;
+  const o=out&&typeof out==='object'?out:{};let n=0;
+  const F=(Array.isArray(o.findings)?o.findings:[]).filter(x=>x&&typeof x==='object').slice(0,60).map(x=>{const s=x.source&&typeof x.source==='object'?x.source:{};
+   return {id:'f'+(++n),kind:SAI_KMAP[String(x.kind||'').toLowerCase()]||'dev',sev:/major/i.test(x.severity)?'major':'minor',topic:String(x.topic||'').slice(0,160),submitted:String(x.submitted||'').slice(0,1200),page:+x.page||0,required:String(x.required||'').slice(0,1500),
+    src:{t:String(s.type||'').toLowerCase().slice(0,12),sec:String(s.section||'').slice(0,20),cl:String(s.clause||'').slice(0,30),sheet:String(s.sheet||'').slice(0,20),det:String(s.detail||'').slice(0,12),name:String(s.name||'').slice(0,60),item:String(s.item||'').slice(0,40)},
+    comment:String(x.comment||'').slice(0,1200),st:''}});
+  const ai={v:1,at:new Date().toISOString(),by:ME||'',tier:opt.deep?'complex':'default',focus:opt.focus,what:String(o.what||pick.what||'').slice(0,300),summary:String(o.summary||'').slice(0,2000),result:RESULTS.includes(String(o.result||'').trim())?String(o.result).trim():'',
+   findings:F,complies:(Array.isArray(o.complies)?o.complies:[]).slice(0,30).map(c=>({item:String(c&&c.item||'').slice(0,300),ref:String(c&&c.ref||'').slice(0,40)})).filter(c=>c.item),
+   gaps:(Array.isArray(o.not_checked)?o.not_checked:[]).slice(0,12).map(x=>String(x).slice(0,400)),
+   checked:{secs:useSecs.map(s=>s.n+(s.t?' '+s.t:'')),dwg:[...new Set(dwgImgs.map(x=>x.ref.type==='ap'?x.ref.n:x.ref.det?x.ref.sheet+' detail '+x.ref.det:x.ref.sheet))],pages:pages.length,seen:subImgs.map(x=>x.n),sched:sched?(pick.schedules||['doors','hardware']):[],files:files.map(f=>f.name||'File')},
+   status:'draft'};
+  it.ai=ai;SAIX=null;saiPaint();await saiSave(id,'Preliminary review drafted by Claude');
+ }catch(e){
+  if(!SAIX||SAIX.ctl!==ctl)return;
+  const c=e&&e.code;SAIX=c==='cancelled'||ctl.signal.aborted?null:{...SAIX,step:-1,err:c?saiErr(e):(e&&e.message)||'The review could not be finished. Try again.'};
+  if(!SAIX){saiPaint();return}console.warn('sai',e);saiPaint();
+ }
+}
+let saiT=0;
+async function saiSave(id,msg){
+ clearTimeout(saiT);if(!id||!db||!D||D.id!==id)return;const ai=JSON.parse(JSON.stringify(D.data.ai||null));
+ try{const ch={ai};if(msg){const lg=[...(S.items[id]&&S.items[id].log||D.data.log||[])];lg.push({t:new Date().toISOString(),u:ME||'',m:msg});ch.log=lg.slice(-60);D.data.log=ch.log}
+  await db.doc('items/'+id).update(ch);if(S.items[id])Object.assign(S.items[id],JSON.parse(JSON.stringify(ch)))}
+ catch(e){console.warn('sai save',e);toast(typeof saveErr==='function'?saveErr(e):'The draft review could not be saved.')}
+}
+const saiSaveSoon=()=>{clearTimeout(saiT);const id=D&&D.id;saiT=setTimeout(()=>saiSave(id),900)};
+/* ---------- the panel ---------- */
+function saiRefLabel(s){if(!s)return '';if(s.t==='spec'||(!s.t&&s.sec))return (s.sec+' '+s.cl).trim();if(s.t==='drawing'||s.sheet)return /^AP/i.test(s.sheet)?s.sheet:(s.det?'Detail '+s.det+' / ':'')+s.sheet;if(s.t==='schedule'||s.name)return [s.name,s.item].filter(Boolean).join(' ');return ''}
+function saiPanel(it){
+ const ai=it.ai,files=saiFiles(it),run=SAIX&&SAIX.id===D.id&&D.data===it?SAIX:null,o=D.saiOpt||{dwg:true,deep:true,focus:''};
+ const head=`<div class="saih"><div><h4>Preliminary review by Claude</h4><div class="sub">Checks the submittal against its specification sections and, where it includes drawings, against the project drawings and details. A draft for you to confirm, never sent on its own.</div></div>${ai&&!run?`<span class="saidraft${ai.status==='confirmed'?' ok':''}">${ai.status==='confirmed'?'Confirmed by reviewer':'Draft · not reviewed'}</span>`:''}</div>`;
+ if(!saiOn())return head+`<p class="sub" style="margin-top:10px">${ai?'':'Asking Claude is not available in this view. Open the platform in claude.ai to use it.'}</p>`+(ai?saiResult(it,ai):'');
+ if(run){
+  if(run.err)return head+`<p class="warn" role="alert" style="margin:10px 0">${esc(run.err)}</p><div class="saibar"><button class="btn sm pri" data-sai="run">Try again</button><button class="btn sm" data-sai="clear">Close</button></div>`+(ai?saiResult(it,ai):'');
+  return head+`<ul class="saisteps" aria-live="polite">${SAI_STEPS.map((s,i)=>`<li class="${i<run.step?'ok':i===run.step?'on':''}">${esc(s)}${i===3&&i===run.step?`<span class="sub"> · ${o.deep?'the thorough review can take two or three minutes':'usually under a minute'}</span>`:''}</li>`).join('')}</ul><button class="btn sm" data-sai="stop">Stop</button>`;
+ }
+ const loc=!files.length?`<p class="sub" style="margin:10px 0 0">Attach the submittal above (PDF or pictures) to have Claude review it.</p>`:'';
+ const {secs}=saiSecs(it),sdl=(loadSpecs(S.pid)||{}).loading;if(sdl){clearTimeout(saiPaint.t);saiPaint.t=setTimeout(saiPaint,700)}
+ const form=files.length&&CAN?`<div class="saiopts"><label><input type="checkbox" id="sai_dwg"${o.dwg!==false?' checked':''}> Compare with the drawings and details</label><label><input type="checkbox" id="sai_deep"${o.deep!==false?' checked':''}> Thorough (most capable model, slower)</label></div>
+  <input class="saifocus" id="sai_focus" type="text" maxlength="300" placeholder="Anything to look at closely? (optional, e.g. fire ratings, finish colours)" value="${esc(o.focus||'')}" aria-label="Anything for Claude to look at closely">
+  <p class="sub" style="margin:0 0 10px">${sdl?'Reading the specifications…':secs.length?'Checks against '+secs.map(s=>esc(s.n+' '+(s.t||''))).join(', ')+' and any section the submittal must also meet.':'No spec section is set on this submittal yet: add one above so Claude checks against the right section.'}</p>
+  <button class="btn sm pri" data-sai="run">${ai?'Run the review again':'Run preliminary review'}</button>${ai?' <span class="sub">Running again replaces the draft below.</span>':''}`:'';
+ return head+loc+(ai?saiResult(it,ai):'')+(ai&&form?`<details style="margin-top:12px"><summary class="sub" style="cursor:pointer">Run the review again</summary>${form}</details>`:form);
+}
+function saiResult(it,ai){
+ const F=ai.findings||[],ro=!CAN,acc=F.filter(f=>f.st==='acc').length,open=F.filter(f=>!f.st).length;
+ const ck=ai.checked||{};
+ const who=ai.by?`<span data-uid="${esc(ai.by)}">a reviewer</span>`:'a reviewer';
+ let h=`<p class="saichk">Drafted ${esc(fd((ai.at||'').slice(0,10)))} for ${who}${ai.tier==='complex'?' (thorough)':''}. Read ${esc(String(ck.pages||0))} page${ck.pages===1?'':'s'} of ${esc((ck.files||[]).join(', '))}${(ck.seen||[]).length?` (${ck.seen.length} looked at as pictures)`:''}. Checked against ${(ck.secs||[]).length?esc(ck.secs.join('; ')):'no specification section'}${(ck.dwg||[]).length?'; drawings '+esc(ck.dwg.join(', ')):''}${(ck.sched||[]).length?'; the '+esc(ck.sched.map(x=>({doors:'door',hardware:'door hardware',finishes:'room finish'})[x]||x).join(' and '))+' schedule'+(ck.sched.length>1?'s':''):''}.</p>`;
+ if(ai.status==='confirmed'&&ai.conf)h+=`<p class="sub" style="margin:0 0 8px">Confirmed by <span data-uid="${esc(ai.conf.by||'')}">a reviewer</span> on ${esc(fd(String(ai.conf.at||'').slice(0,10)))}: ${esc(String(ai.conf.n||0))} comment${ai.conf.n===1?'':'s'} added to the review comments.</p>`;
+ if(ai.what)h+=`<p class="saisum"><b>${esc(ai.what)}</b></p>`;
+ if(ai.summary)h+=`<p class="saisum">${esc(ai.summary)}</p>`;
+ if(ai.result)h+=`<div class="saires"><span class="sub">Suggested result:</span> <span class="chip">${esc(ai.result)}</span>${!ro&&it.result!==ai.result?'<button class="btn sm" data-sai="result">Use this result</button>':''}</div>`;
+ if(!F.length)h+=`<p class="sub">No deviations found in what Claude could check. Confirm against the documents before returning it.</p>`;
+ for(const k of ['dev','miss','clar']){const L=F.filter(f=>f.kind===k);if(!L.length)continue;
+  h+=`<div class="saig">${esc(SAI_KIND[k])}${L.length>1?'s':''} · ${L.length}</div>`+L.map(f=>saiItem(f,ro)).join('')}
+ if((ai.complies||[]).length)h+=`<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">What Claude found compliant (${ai.complies.length})</summary><ul class="saiok">${ai.complies.map(c=>`<li>${esc(c.item)}${c.ref?` <span class="sub">${esc(c.ref)}</span>`:''}</li>`).join('')}</ul></details>`;
+ if((ai.gaps||[]).length)h+=`<details style="margin-top:6px" open><summary class="sub" style="cursor:pointer">Not checked (${ai.gaps.length})</summary><ul class="saiok">${ai.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></details>`;
+ if(!ro)h+=`<div class="saibar"><button class="btn sm pri" data-sai="apply"${acc?'':' disabled'}>Add ${acc} accepted comment${acc===1?'':'s'} to the review comments</button>${F.length?`<button class="btn sm" data-sai="accall"${open?'':' disabled'}>Accept the rest</button>`:''}<span class="sub">${open?esc(open+' to decide'):''}</span><span style="flex:1"></span><button class="btn sm" data-sai="discard">Discard draft</button></div>`;
+ return h;
+}
+function saiItem(f,ro){
+ const ref=saiRefLabel(f.src);
+ return `<div class="saif ${f.st||''}" data-fid="${esc(f.id)}"><div class="saifh"><span class="k ${esc(f.kind)}">${esc(SAI_KIND[f.kind]||'')}</span>${f.sev==='major'?'<span class="sev">Major</span>':''}<b>${esc(f.topic||'')}</b>${ref?`<button type="button" class="sairef" data-sai="src" data-f="${esc(f.id)}" aria-expanded="false" title="Show the cited ${f.src.t==='spec'||f.src.sec?'clause':'drawing'}">${esc(ref)}</button>`:''}</div>
+ <dl class="saidl"><dt>Submitted</dt><dd>${esc(f.submitted||'—')}${f.page&&!/\bp\s?\d/.test(f.submitted||'')?` <span class="sub">(p${esc(String(f.page))})</span>`:''}</dd><dt>Required</dt><dd>${esc(f.required||'—')}</dd></dl>
+ <div class="saisrc" id="sais_${esc(f.id)}" hidden></div>
+ ${f.st==='dis'?'':`<label class="saicm">Comment to the contractor<textarea data-saic="${esc(f.id)}"${ro?' readonly':''}>${esc(f.comment||'')}</textarea></label>`}
+ ${ro?'':`<div class="saifa"><button type="button" class="btn sm" data-sai="acc" data-f="${esc(f.id)}" aria-pressed="${f.st==='acc'}">${f.st==='acc'?'Accepted':'Accept'}</button><button type="button" class="btn sm" data-sai="dis" data-f="${esc(f.id)}" aria-pressed="${f.st==='dis'}">${f.st==='dis'?'Dismissed':'Dismiss'}</button>${f.added?'<span class="sub">Added to the review comments</span>':''}</div>`}</div>`;
+}
+function saiBoxHtml(it){return `<div class="sai" id="sai">${saiPanel(it)}</div>`}
+function saiPaint(){const el=document.getElementById('sai');if(el&&D&&D.kind==='item'&&D.data.type==='SUB'){el.innerHTML=saiPanel(D.data);fillNames(el).catch(()=>{})}}
+/* the cited source, shown under the item: the clause text, or the detail cut from the sheet */
+async function saiShowSrc(btn){
+ const f=(D.data.ai.findings||[]).find(x=>x.id===btn.dataset.f),box=document.getElementById('sais_'+btn.dataset.f);if(!f||!box)return;
+ const on=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!on));box.hidden=on;if(on)return;
+ const s=f.src,pid=S.pid;box.textContent='Loading…';
+ try{
+  if(s.t==='spec'||(!s.t&&s.sec)){const {all}=saiSecs(D.data),sec=all.find(x=>x.n===s.sec)||all.find(x=>x.n.replace(/\s/g,'')===s.sec.replace(/\s/g,''));
+   if(!sec){box.innerHTML=`<span class="sub">Section ${esc(s.sec)} is not in this project's specifications.</span>`;return}
+   const m=saiSpec(sec).map,c=m[s.cl]||m[String(s.cl).replace(/^\d+\.\d+\./,'')];
+   const txt=c?[c.tx,...(c.sub||[]).slice(0,14).map(l=>'   '+l.slice((s.cl+'.').length)+' '+((m[l]||{}).tx||''))].join('\n'):'';
+   box.innerHTML=`<div class="sub">${esc(sec.n+' '+(sec.t||''))}${s.cl?' · '+esc(s.cl):''}</div>${c?`<div class="cl">${esc(txt)}</div>`:`<div class="sub">Clause ${esc(s.cl)} could not be found in the section text. Check the section.</div>`}<button class="btn sm" data-sai="open" data-f="${esc(f.id)}" style="margin-top:6px">Open in Specifications</button>`;return}
+  if(s.t==='schedule'||(!s.sheet&&s.name)){box.innerHTML=`<div class="sub">${esc(s.name)}${s.item?' · '+esc(s.item):''}</div><button class="btn sm" data-sai="open" data-f="${esc(f.id)}" style="margin-top:6px">Open the schedule</button>`;return}
+  if(/^AP/i.test(s.sheet)){const {all}=saiSecs(D.data),sec=all.find(x=>apKey(x.n)===apKey(s.sheet));if(!sec||!(sec.pdfs||[]).length){box.innerHTML='<span class="sub">That AP detail is not in the project manual.</span>';return}
+   const b=await saiDwgBlob(pid,{ap:sec.pdfs[0],pg:1});saiImgInto(box,b,`${sec.n} ${sec.t||''}`,f);return}
+  const set=await saiSet(pid),sh=set&&(set.sheets||[]).find(x=>saiNorm(x.num)===saiNorm(s.sheet));
+  if(!sh){box.innerHTML=`<span class="sub">Sheet ${esc(s.sheet)} is not in the drawing set.</span>`;return}
+  const tag=s.det?saiFindTag(sh,s.det):null,b=await saiDwgBlob(pid,{img:sh.img,box:tag?saiBox(sh,tag):[0,0,sh.w,sh.h],W:sh.w,H:sh.h,long:tag?1400:1800});
+  saiImgInto(box,b,`${sh.num} ${sh.title||''}${tag?' · detail '+tag[5]+(tag[7]?' '+tag[7]:''):s.det?' · detail '+s.det+' (its title tag could not be found, so the whole sheet is shown)':''}`,f);
+ }catch(e){console.warn('sai src',e);box.innerHTML='<span class="sub">The source could not be shown.</span>'}
+}
+function saiImgInto(box,b,cap,f){const u=URL.createObjectURL(b);box.innerHTML=`<div class="sub">${esc(cap)}</div><img alt="${esc(cap)}" src="${u}"><button class="btn sm" data-sai="open" data-f="${esc(f.id)}">${/^AP/i.test(f.src.sheet||'')?'Open in Specifications':'Open on the drawings'}</button>`;const im=box.querySelector('img');im.onload=()=>setTimeout(()=>URL.revokeObjectURL(u),1000)}
+async function saiOpen(f){
+ const s=f.src;if(!s)return;
+ const go=async t=>{if(D&&D.id&&typeof saveItem==='function'){try{readF();const ok=await saveItem();if(ok===false)return}catch(e){toast('Save the submittal first.');return}}closeDlg();gsGo(t,S.pid)};
+ if(s.t==='spec'||(!s.t&&s.sec)){const {all}=saiSecs(D.data),sec=all.find(x=>x.n===s.sec)||all.find(x=>x.n.replace(/\s/g,'')===s.sec.replace(/\s/g,''));if(!sec)return;
+  const c=saiSpec(sec).map[s.cl],q=c?'"'+String(c.tx).split(/\s+/).slice(0,7).join(' ').replace(/["“”]/g,'').replace(/[.,;:]$/,'')+'"':'';return go({v:'spec',n:sec.n,q})}
+ if(s.t==='schedule'||(!s.sheet&&s.name))return go({v:'sch',tab:/door|hardware/i.test(s.name)?'doors':'finishes',q:s.item||''});
+ if(/^AP/i.test(s.sheet)){const {all}=saiSecs(D.data),sec=all.find(x=>apKey(x.n)===apKey(s.sheet));if(sec)return go({v:'spec',n:sec.n,q:''});return}
+ const f0=S.frd[S.pid]||{},si=(f0.sheets||[]).findIndex(x=>saiNorm(x.num)===saiNorm(s.sheet));if(si<0)return;
+ return go({v:'dwg',to:s.det?{s:si,id:s.det}:{s:si}});
+}
+function saiApply(){
+ readF();const it=D.data,ai=it.ai;if(!ai)return;const L=(ai.findings||[]).filter(f=>f.st==='acc'&&!f.added);
+ if(!L.length){toast('Accept at least one item first.');return}
+ const li=L.map(f=>{const r=saiRefLabel(f.src),pre=f.src.t==='spec'||(!f.src.t&&f.src.sec)?'Spec ':(f.src.t==='drawing'||f.src.sheet)&&!/^AP/i.test(f.src.sheet)?'Dwg ':'';return `<li>${esc(f.comment||f.topic)}${r?` (Ref. ${esc(pre+r)})`:''}</li>`}).join('');
+ const cur=String(it.resp||'').trim();it.resp=(cur?(isRt(cur)?cur:'<p>'+esc(cur).replace(/\n/g,'<br>')+'</p>'):'')+`<ol>${li}</ol>`;
+ L.forEach(f=>f.added=1);ai.status='confirmed';ai.conf={by:ME||'',at:new Date().toISOString(),n:(ai.conf&&ai.conf.n||0)+L.length};
+ const keep=dlg.scrollTop;drawItem();dlg.scrollTop=keep;
+ const id=D.id;if(id)saiSave(id,`Preliminary review confirmed: ${L.length} comment${L.length===1?'':'s'} added`);
+ toast(`${L.length} comment${L.length===1?'':'s'} added to the review comments. Check them and Save.`);
+ setTimeout(()=>{const el=dlg.querySelector('[data-rtk=resp]');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},50);
+}
+document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('[data-saic]');if(!t||!D||!D.data||!D.data.ai)return;const f=(D.data.ai.findings||[]).find(x=>x.id===t.dataset.saic);if(f){f.comment=t.value;saiSaveSoon()}},true);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest&&e.target.closest('[data-sai]');if(!b||!D||D.kind!=='item')return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
+ const a=b.dataset.sai,it=D.data,ai=it.ai,f=ai&&(ai.findings||[]).find(x=>x.id===b.dataset.f);
+ switch(a){
+  case 'run':if(it.ai&&it.ai.status==='confirmed'&&!await ask('Run the review again? The draft below is replaced (comments already added to the review comments stay).','Run again'))return;SAIX=null;saiRun();break;
+  case 'stop':if(SAIX&&SAIX.ctl)SAIX.ctl.abort();SAIX=null;saiPaint();break;
+  case 'clear':SAIX=null;saiPaint();break;
+  case 'src':saiShowSrc(b);break;
+  case 'open':if(f)saiOpen(f);break;
+  case 'acc':case 'dis':if(!f)return;{const v=a==='acc'?'acc':'dis';f.st=f.st===v?'':v;const card=b.closest('.saif'),el=document.getElementById('sai'),y=card&&card.getBoundingClientRect().top;saiPaint();const n=el&&el.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);if(n&&y!=null)dlg.scrollTop+=n.getBoundingClientRect().top-y;saiSaveSoon()}break;
+  case 'accall':(ai.findings||[]).forEach(x=>{if(!x.st)x.st='acc'});saiPaint();saiSaveSoon();break;
+  case 'apply':saiApply();break;
+  case 'result':readF();it.result=ai.result;{const s=dlg.querySelector('#f_result');if(s){s.value=ai.result;s.dispatchEvent(new Event('change',{bubbles:true}))}}toast('Review result set to '+ai.result+'. Save to keep it.');saiPaint();break;
+  case 'discard':if(!await ask('Discard Claude\'s draft review? Comments already added to the review comments stay.','Discard'))return;it.ai=null;saiPaint();if(D.id){try{await db.doc('items/'+D.id).update({ai:null});if(S.items[D.id])S.items[D.id].ai=null}catch(err){toast(saveErr(err))}}break;
+ }
+},true);
 }
 </script>
+<style id="sai-css">
+/* ---------- preliminary submittal review by Claude (Dec 14) ---------- */
+.sai{margin-top:16px;border:1px solid color-mix(in srgb,var(--sky) 35%,var(--line));border-radius:16px;padding:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--sky) 7%,transparent),transparent 140px)}
+.sai h4{margin:0 0 4px}
+.sai .saih{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.sai .saidraft{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;background:color-mix(in srgb,var(--acci) 18%,transparent);color:var(--acci)}
+.sai .saidraft.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.sai .saiopts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}
+.sai .saiopts label{display:flex;gap:8px;align-items:center;font-size:14px}.sai .saiopts input[type=checkbox]{width:18px;height:18px}
+.sai .saifocus{width:100%;min-height:38px;font-size:14px;margin:4px 0 10px}
+.sai .saisteps{list-style:none;margin:10px 0;padding:0;font-size:14px}.sai .saisteps li{padding:3px 0;color:var(--mute)}.sai .saisteps li.on{color:var(--ink);font-weight:600}.sai .saisteps li.ok{color:var(--ok)}
+.sai .saisteps li::before{content:'○';display:inline-block;width:20px}.sai .saisteps li.on::before{content:'◐'}.sai .saisteps li.ok::before{content:'✓'}
+.sai .saisum{font-size:14.5px;line-height:1.5;margin:10px 0}
+.sai .saichk{font-size:13px;color:var(--mute);margin:6px 0 12px;line-height:1.5}
+.sai .saires{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px;font-size:14px}
+.sai .saig{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.saif{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:var(--card)}
+.saif.acc{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));box-shadow:inset 3px 0 0 var(--ok)}
+.saif.dis{opacity:.55}.saif.dis .saidl,.saif.dis .saicm{display:none}
+.saif .saifh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.saif .k{font-size:12px;font-weight:650;padding:1px 9px;border-radius:99px;background:var(--s2)}
+.saif .k.dev{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.saif .k.miss{background:color-mix(in srgb,var(--acci) 18%,transparent);color:var(--acci)}
+.saif .k.clar{background:var(--accsoft);color:var(--sky)}
+.saif .sev{font-size:12px;color:var(--mute)}
+.saif .sairef{font-size:12.5px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--sky);cursor:pointer;min-height:28px}
+.saif .sairef[aria-expanded=true]{background:var(--accsoft)}
+.saidl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0 6px;font-size:14px}
+.saidl dt{color:var(--mute)}.saidl dd{margin:0}
+.saisrc{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--s1,var(--s2));font-size:13.5px;line-height:1.5}
+.saisrc img{display:block;max-width:100%;max-height:520px;border-radius:6px;background:#fff;margin:6px 0}
+.saisrc .cl{white-space:pre-wrap}
+.saicm{display:block;font-size:13px;color:var(--mute);margin-top:6px}.saicm textarea{display:block;width:100%;min-height:54px;font-size:14px;margin-top:4px}
+.saifa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.saifa .btn[aria-pressed=true]{background:var(--accsoft);border-color:var(--sky)}
+.saibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.saiok{font-size:13.5px;margin:4px 0 0;padding-left:18px}.saiok li{margin:2px 0}
+</style>
 <style id="polish">
 /* ---------- design polish layer (Dec 8) ----------
    Visual only: type, accents, depth, motion. No layout or workflow changes.
