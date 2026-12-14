@@ -1291,9 +1291,9 @@ function saveDraft(){
   if(draftKind==='cond'&&!text&&!draftPhotos.length){ toast('Add a photo or a note'); return; }
   if(draftKind!=='cond'&&!text){ $('ntext').focus(); toast('Describe the item first'); return; }
   const id=uid('i'); let body;
-  if(SUBJ.t==='door'){ const d=DOORBY.get(SUBJ.id)||{locs:[]}; const l=d.locs.find(l=>l.s===cur)||d.locs[0]; body={door:SUBJ.id,room:doorRoom(SUBJ.id)||'',s:l?l.s:-1,x:l?l.x:0,y:l?l.y:0}; }
+  if(SUBJ.t==='door'){ const d=DOORBY.get(SUBJ.id)||{locs:[]}; const l=d.locs.find(l=>l.s===cur)||d.locs[0]; body={door:SUBJ.id,room:doorRoom(SUBJ.id)||'',s:l?l.s:-1,x:l?l.x:0,y:l?l.y:0}; if(l&&SHEETS[l.s]) body.sheet=SHEETS[l.s].num; }
   else if(SUBJ.t==='sheet'){ if(!draft){ toast('Tap the drawing to place the pin first'); return; } body={room:'',sheet:SHEETS[draft.s].num,s:draft.s,x:Math.round(draft.x),y:Math.round(draft.y)}; }
-  else { body={room:SUBJ.id,s:draft?draft.s:-1,x:draft?Math.round(draft.x):0,y:draft?Math.round(draft.y):0}; if(!draft&&SHEETS[cur]&&SHEETS[cur].ceil) body.ceil=true; }
+  else { body={room:SUBJ.id,s:draft?draft.s:-1,x:draft?Math.round(draft.x):0,y:draft?Math.round(draft.y):0}; if(draft&&SHEETS[draft.s]) body.sheet=SHEETS[draft.s].num; if(!draft&&SHEETS[cur]&&SHEETS[cur].ceil) body.ceil=true; }
   Object.assign(body,{kind:draftKind,text,resp,status:draftKind==='cond'?'rec':'open',at:Date.now(),by:who(),rday:CTX.today(),r:body.s>=0&&SHEETS[body.s]?(SHEETS[body.s].rev||''):''});
   if(['def','mis','inc','dmg'].includes(draftKind)){ body.dn=CTX.nextDefNum(); body.dst='Open'; }
   queue({op:'set',id,body});
@@ -1560,7 +1560,7 @@ function buildSheets(){
     const n=SHEETOPEN[i]||0;
     const V=sh.revs||[], pv=V.length>1?V[V.length-2]:null;
     h+=`<button class="item${i===cur?' on':''}" data-s="${i}"><span class="id" style="min-width:76px">${esc(sh.num)}</span><span class="tx">${esc(sh.title||'')}${sh.rev?`<span class="revb">${esc(sh.rev)}</span>`:''}${pv?`<br><span class="xs" data-old="${i}" role="button" style="text-decoration:underline;color:var(--acc)">View previous: ${esc(revName(pv.rev))}${pv.date?' · '+esc(pv.date):''}</span>`:''}</span>${n?`<span class="ob">${n}</span>`:''}</button>`; }
-  $('slist').innerHTML=(h||'<p class="empty" style="padding:16px">No matching drawings.</p>')+(CTX.addSets&&!readOnly?'<button class="btn sm sadd" id="sAdd">Add or update drawing sets (PDF)…</button>':'');
+  $('slist').innerHTML=(h||'<p class="empty" style="padding:16px">No matching drawings.</p>')+(CTX.addSets&&!readOnly?'<button class="btn sm sadd" id="sAdd">Add or update drawing sets (PDF)…</button>':'')+(CTX.manage&&!readOnly?'<button class="btn sm sadd" id="sMgr">Manage or delete sheets…</button>':'');
 }
 function openListView(v){ list.classList.add('open'); HOST.classList.add('list-open'); if(innerWidth<=900) closePanel(); lview=v; syncLtabs(); apply(false); if(v==='sheets') setTimeout(()=>{ const el=$('slist').querySelector('.item.on'); el&&el.scrollIntoView({block:'center'}); },30); }
 function syncLtabs(){ for(const [id,v] of [['lvRooms','rooms'],['lvDoors','doors'],['lvItems','items'],['lvSheets','sheets'],['lvFile','file']]) $(id).classList.toggle('on',lview===v); for(const [id,v] of [['roomsView','rooms'],['doorsView','doors'],['itemsView','items'],['sheetsView','sheets'],['fileView','file']]) $(id).style.display=lview===v?'flex':'none'; refreshList(); }
@@ -1569,7 +1569,7 @@ $('listClose').onclick=()=>{ list.classList.remove('open'); HOST.classList.remov
 SR.querySelector('.ltabs').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; lview=c.dataset.v; syncLtabs(); };
 $('sq').oninput=buildSheets;
 $('sdisc').onclick=e=>{ const c=e.target.closest('[data-disc]'); if(!c) return; sdisc=c.dataset.disc; ls.set('sdisc',sdisc); buildSheets(); };
-$('slist').onclick=e=>{ if(e.target.closest('#sAdd')){ CTX.addSets(); return; } const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
+$('slist').onclick=e=>{ if(e.target.closest('#sAdd')){ CTX.addSets(); return; } if(e.target.closest('#sMgr')){ CTX.manage(SHEETS[cur]?SHEETS[cur].num:''); return; } const od=e.target.closest('[data-old]'); if(od){ showOld(+od.dataset.old); return; } const it=e.target.closest('.item'); if(!it) return; if(innerWidth<=900){ list.classList.remove('open'); HOST.classList.remove('list-open'); } showSheet(+it.dataset.s); buildSheets(); };
 $('rfil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; rfilter=c.dataset.f; buildRfil(); buildRooms(); };
 $('ifil').onclick=e=>{ const c=e.target.closest('.chip'); if(!c) return; for(const k of ['status','kind','src','floor']) if(c.dataset[k]) ifilter[k]=c.dataset[k]; if(c.dataset.photo) ifilter.photo=!ifilter.photo; ls.set('ifilter',ifilter); buildIfil(); buildItems(); };
 $('q').oninput=buildRooms; $('dq').oninput=buildDoors;
@@ -2731,7 +2731,7 @@ function render(){
  if(v!=='dashboard'&&v!=='admin'&&v!=='codes'&&!P()){m.innerHTML=`<div class="empty"><p>No project selected.</p>${CAN?'<button class="btn pri" data-a="newp">Create a project</button>':''}</div>`;return}
  if(P())loadFRD(S.pid);
  if(v==='drawings'){if(mountFR())return;m.innerHTML=vDrawingsOff();return}else unmountFR();
- setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}if(S.openAds&&!dlg.open){S.openAds=0;if(view()==='project')openAddSets()}},0);
+ setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}if(S.openAds&&!dlg.open){S.openAds=0;if(view()==='project')openAddSets()}if(S.openDwm&&!dlg.open){const n=S.openDwm.trim();S.openDwm='';if(view()==='project')openDwgMgr(n)}},0);
  m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({admin:vAdmin,search:vSearch,contract:vContract,codes:vCodes,dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,om:vOm,project:vProject,schedule:vSched})[v]();
 }
 function projSelect(){
@@ -2930,7 +2930,7 @@ function pinsOf(pid){
 const photosOf=id=>S.pph[id]||[];
 function pinWhere(pid,p){
  const f=S.frd[pid]||{},rn=p.room&&f.rooms&&f.rooms[p.room]?f.rooms[p.room].n:'',sh=p.s>=0&&f.sheets?f.sheets[p.s]:null;
- return [p.loc||'',p.door?'Door '+p.door:'',p.room?'Room '+p.room+(rn?' '+rn:''):'',sh?'Drawing '+sh.num:p.sheet?'Drawing '+p.sheet:''].filter(Boolean).join(' · ');
+ return [p.loc||'',p.door?'Door '+p.door:'',p.room?'Room '+p.room+(rn?' '+rn:''):'',p.sheet?'Drawing '+p.sheet:sh?'Drawing '+sh.num:''].filter(Boolean).join(' · ');
 }
 function fsrOfDay(pid,day){return itemsOf(pid).find(i=>i.type==='FSR'&&i.rday===day)}
 function defRows(pid){
@@ -2972,7 +2972,7 @@ function visitInfo(pid,day){const f=fsrOfDay(pid,day);return f?`These notes go i
 /* the drawings viewer, mounted full screen over the platform */
 let FRH=null,FRI=null,FRP=null;
 function mountFR(){
- const p=P();if(!p||!p.fr||!p.fr.key||!db||typeof FRV!=='function'||(p.fr.src==='blob'&&!p.fr.dataA))return false;
+ const p=P();if(!p||!p.fr||!p.fr.key||!db||typeof FRV!=='function'||(p.fr.src==='blob'&&!p.fr.dataA)||p.fr.sheets===0)return false;
  if(FRH&&FRP===S.pid&&FRH._nr===srevSig(S.pid)){if(S.frFocus&&FRI){FRI.focus(S.frFocus);S.frFocus=''}return true}
  unmountFR();
  FRH=document.createElement('div');FRH.id='frhost';document.body.appendChild(FRH);
@@ -2981,7 +2981,7 @@ function mountFR(){
  try{FRI=FRV(FRH,{pid:S.pid,key:p.fr.key,name:(p.no?p.no+' · ':'')+(p.name||''),base:'p/'+encodeURIComponent(p.fr.key)+'/',dataUrl:p.fr.dataA?'/_blob/'+p.fr.dataA:'',db,user,assets,downloads:dl,focus,today,
   nextDefNum:()=>nextDefNum(FRP),mergeRevs:d=>mergeRevs(d,FRP),onSaved:b=>pinSaved(FRP,b),
   visit:{get:d=>visitOf(FRP,d),save:(d,v)=>saveVisit(FRP,d,v),info:d=>visitInfo(FRP,d),openFsr:d=>openFsrDay(FRP,d)},
-  openSpec:(code,view)=>openSpecDetail(code,view),addSets:CAN&&assets?()=>{S.openAds=1;location.hash='#project'}:null,restore:restore,onBack:()=>{location.hash=S.lastHash&&S.lastHash!=='#drawings'?S.lastHash:'#deficiencies'}})}
+  openSpec:(code,view)=>openSpecDetail(code,view),addSets:CAN&&assets?()=>{S.openAds=1;location.hash='#project'}:null,manage:CAN&&assets?num=>{S.openDwm=num||' ';location.hash='#project'}:null,restore:restore,onBack:()=>{location.hash=S.lastHash&&S.lastHash!=='#drawings'?S.lastHash:'#deficiencies'}})}
  catch(e){console.error(e);unmountFR();return false}
  return true;
 }
@@ -2999,6 +2999,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x=frback]'
 function unmountFR(){if(FRI){try{FRI.destroy()}catch(e){}}FRI=null;if(FRH){FRH.remove();FRH=null}FRP=null;document.documentElement.classList.remove('fr-on')}
 function vDrawingsOff(){
  const p=P();
+ if(p&&p.fr&&p.fr.key&&p.fr.sheets===0&&p.fr.dataA)return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">The drawing set is empty</h3><p>All drawings were deleted from ${esc(p.name||'this project')}${p.fr.undo?' ('+esc(fd(String(p.fr.undo.at).slice(0,10)))+')':''}. Upload drawings again, or undo the delete.</p>${CAN&&assets?`<div class="filters"><button class="btn pri" data-x="adsopen">Add drawing sets</button>${p.fr.undo?'<button class="btn" data-x="dwmopen">Undo the delete…</button>':''}</div>`:''}</div></section>`;
  if(p&&p.fr&&p.fr.key&&!(p.fr.src==='blob'&&!p.fr.dataA))return `<div class="empty">The drawings need the shared register. Open this page signed in to claude.ai.</div>`;
  if(p&&p.fr&&p.fr.key)return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">No drawing set yet</h3><p>${esc(p.name||'This project')} is linked to ${esc(p.fr.path||p.fr.root||'its project folder')}, but no drawing set has been built.</p>${CAN?'<div class="filters"><button class="btn pri" data-x="lfopen">Choose the drawing set from the folder</button></div>':''}</div></section>`;
  return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">${esc(p?(p.no?p.no+' · ':'')+p.name:'This project')} is not linked to its project folder yet</h3>
@@ -3011,7 +3012,7 @@ function frCard(p){
  const fr=p.fr,f=S.frd[S.pid]||{};
  const waiting=itemsOf(S.pid).filter(i=>i.rdw&&rdwPending(i).length);
  if(!fr||!fr.key)return `<div class="card"><b>Drawings and specifications</b><p class="sub" style="margin:6px 0 10px">Not linked to a project folder yet.</p>${CAN?'<button class="btn sm pri" data-x="lfopen">Link the project folder</button>':''}</div>`;
- return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Disciplines',(f.sheets||[]).length?lfDiscSummary(f.sheets)+' · '+f.sheets.reduce((t,x)=>t+(x.nlk||0),0)+' callouts linked':'—'],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${assets?'<button class="btn sm" data-x="adsopen">Add or update drawing sets</button>':''}${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
+ return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Disciplines',(f.sheets||[]).length?lfDiscSummary(f.sheets)+' · '+f.sheets.reduce((t,x)=>t+(x.nlk||0),0)+' callouts linked':'—'],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${assets?'<button class="btn sm" data-x="adsopen">Add drawing sets</button><button class="btn sm" data-x="adsupd" title="A new issue or revision: sheets with the same number are replaced by the new revision, not duplicated">Update upload</button>':''}${fr.dataA||fr.src!=='blob'?'<button class="btn sm" data-x="dwmopen">Manage or delete drawings</button>':''}${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
  ${waiting.length?`<p class="warn" style="margin:10px 0 0">Revised drawings waiting for import: ${waiting.map(i=>esc(ref(i,p))+' ('+esc(rdwPending(i).join(', '))+')').join('; ')}</p>`:''}</div>`;
 }
 /* revised drawings listed on an SI, PC, CD or CO */
@@ -3557,7 +3558,7 @@ function specView(all,raw){
  if(Q){const R=Q.res;if(R.length&&(!sel||!R.some(r=>r.s===sel))){sel=(R.find(r=>r.c)||R[0]).s;S.spec.hit=0;S.spec.jump=1}}
  if(!sel)sel=all[0];S.spec.sel=sel.n;
  S.spec.res=Q?Q.res.map(r=>({n:r.n,c:r.c})):[];
- const row=x=>`<button data-a="specsel" data-v="${esc(x.n)}" aria-current="${x===sel}"><b>${esc(x.lab||x.n)}</b> ${esc(x.t||'')}</button>`;
+ const row=x=>`<button data-a="specsel" data-v="${esc(x.n)}" aria-current="${x===sel}"><b>${esc(x.lab||x.n)}</b> ${esc(x.t||'')}${x.upd&&x.rev?` <span class="cnt" title="Revised or added by an update upload">${esc(x.rev)}</span>`:''}</button>`;
  let left='';
  if(!Q){let d='';all.forEach(x=>{const ap=/^AP\d/.test(x.n),k=ap?x.n.split('.')[0]:x.n.slice(0,2);if(k!==d){d=k;left+=ap?`<div class="sdiv">Project manual details · ${esc(x.grp||k)}</div>`:`<div class="sdiv">Division ${esc(k)}${SPEC_DIV[k]?' · '+esc(SPEC_DIV[k]):''}</div>`}left+=row(x)})}
  else{
@@ -3573,7 +3574,7 @@ function specView(all,raw){
  const nav=Q&&D.n?`<span class="hitn" role="group" aria-label="Matches"><button class="btn sm" data-a="specnav" data-v="-1" title="Previous match (Shift+Enter)" aria-label="Previous match">‹</button><span id="shn">${Math.min(hit,D.n-1)+1} of ${D.n}</span><button class="btn sm" data-a="specnav" data-v="1" title="Next match (Enter)" aria-label="Next match">›</button></span>`:'';
  requestAnimationFrame(specAfter);
  return `<div class="split"><div class="slist" role="list">${left}</div>
- <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${esc(sel.n)} ${esc(sel.t||'')}</h2><span class="note">${esc([sel.file,pages?pages+(pages===1?' page':' pages'):''].filter(Boolean).join(' · '))}</span></div>
+ <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${esc(sel.n)} ${esc(sel.t||'')}</h2><span class="note">${esc([sel.rev?sel.rev+(sel.upd?' ('+fd(sel.upd)+')':''):'',sel.file,pages?pages+(pages===1?' page':' pages'):''].filter(Boolean).join(' · '))}${(sel.prev||[]).length?` · Earlier issues: ${sel.prev.slice().reverse().map(v=>(v.pdfs||[]).length?`<a href="/_blob/${esc(v.pdfs[0])}" target="_blank" rel="noopener" title="${esc(v.file||'')}">${esc(v.rev)}</a>`:esc(v.rev)).join(', ')}`:''}</span></div>
  <div class="sbr">${hasPdf?`<span class="seg" role="group" aria-label="View"><button data-a="specmode" data-v="pdf" aria-pressed="${mode==='pdf'}" title="The pages exactly as issued, with selectable text">Pages</button><button data-a="specmode" data-v="text" aria-pressed="${mode==='text'}" title="Text only, in the original fonts and positions">Text</button></span>`:''}${nav}${mode==='text'&&!tx&&arts.length?`<select data-a="specart" aria-label="Go to a part or article"><option value="">Go to…</option>${arts.map(o=>`<option value="sa${o.i}">${o.b.k==='art'?'\u2003'+esc(o.b.mk+' '+o.b.tx):esc(o.b.mk+(o.b.tx?' '+o.b.tx:''))}</option>`).join('')}</select>`:''}</div></div>
  <div class="sdoc${mode==='pdf'||tx?' sdpdf':''}${tx?' sdtx':''}" id="sdoc" tabindex="0" aria-label="Section ${esc(sel.n)}"${mode==='pdf'||tx?` data-pdf="${esc(sel.n)}" data-pm="${tx?'text':'pages'}"`:''}>${D.html}</div>${hasPdf?'':`<p class="sub" style="margin-top:8px">${csi?'Laid out from the section numbering.':'This section is not in Part / Article form, so its text can’t follow the page layout.'} ${CAN&&assets?'Use <b>Read the project manual</b> above to keep the original pages (title page, logos, contents, forms) and show them as issued.':'An editor can read the project manual again to show the original pages.'}</p>`}</div></div>`;
 }
@@ -3630,6 +3631,42 @@ async function specReread(list){
  }catch(e){console.error(e);S.spec.busy='';render();toast('The project manual could not be read: '+(e.message||e))}
 }
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-specpdf]')||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';specReread(l)},true);
+/* update upload for the specifications: sections in an addendum or reissue replace the sections with the same number as a new revision
+   (the previous issue's pages stay with the section, under prev[]), new numbers are added, every other section is kept as it is */
+function openSpecUpd(){D={kind:'spu',data:{rev:''},rows:{}};drawSpecUpd()}
+function drawSpecUpd(){const p=P();
+ openDlg(`<div class="dh"><h3>Update upload: revised specification sections</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">
+ <p>Choose the addendum, bulletin or reissued project manual PDFs. Each section is matched by its number: a section already in the specifications <b>is replaced by the new revision</b> instead of being added twice, and its previous issue stays with it (listed under the section, pages as issued). Section numbers that are not in the specifications yet are added. Every other section is kept.</p>
+ <div class="fg">${F('rev','Revision label',{ph:'e.g. Addendum 2, Rev 1 (read from the file name if left blank)'})}</div>
+ <label class="btn pri" style="margin-top:10px">Choose specification PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-specupd></label>
+ <p class="sub" style="margin-top:12px">To read the whole project manual again from scratch, use <b>Read the project manual…</b> instead.</p></div>
+ <div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button></div>`);
+}
+async function specUpdate(list,label){
+ const pid=S.pid,p=P();if(!p||!assets||!list.length)return;const fr0=p.fr||{};
+ const say=t=>{S.spec.busy=t;const e=document.getElementById('spbusy');if(e)e.textContent=t;else render()};
+ try{say('Reading '+list.map(f=>f.name).join(', ')+'…');
+  const r=await fetch(fr0.specsA?'/_blob/'+fr0.specsA:'p/'+encodeURIComponent(fr0.key)+'/specs.json',{cache:'no-cache'});const cur=r.ok?((await r.json()).sections||[]):[];
+  const map=new Map(cur.map(s=>[s.n,s])),revd=[],added=[];
+  for(const f of list.sort((a,b)=>a.lastModified-b.lastModified)){const rev=label||dwgRevLabel(f.name);
+   const got=specMerge(await lfSpecs({name:f.name,f},say));
+   for(const n of got){const o=map.get(n.n);Object.assign(n,{rev,upd:today(),pkg:f.name});
+    if(o){n.prev=[...(o.prev||[]),{rev:o.rev||'Original issue',date:o.upd||'',file:o.file||'',pdfs:o.pdfs||[],pages:(o.pgs||[]).length}];if(!n.t)n.t=o.t;if(o.lab&&!n.lab)n.lab=o.lab;if(o.grp&&!n.grp)n.grp=o.grp;if(!revd.includes(n.n))revd.push(n.n)}
+    else if(!added.includes(n.n))added.push(n.n);
+    map.set(n.n,n)}}
+  if(!revd.length&&!added.length)throw new Error('No specification sections could be read (the PDFs may have no searchable text).');
+  const all=[...map.values()].sort((a,b)=>a.n.localeCompare(b.n));
+  say('Saving '+all.length+' sections…');
+  const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));
+  const fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()};
+  await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;
+  const L=a=>a.length>8?a.slice(0,8).join(', ')+` and ${a.length-8} more`:a.join(', ');
+  S.spec.busy='';S.spec.mode={};if(revd.length)S.spec.sel=revd[0];else if(added.length)S.spec.sel=added[0];
+  toast(`Specifications updated: ${revd.length} ${revd.length===1?'section':'sections'} revised${revd.length?' ('+L(revd)+')':''}, ${added.length} added${added.length?' ('+L(added)+')':''}.${revd.some(n=>/^08 7|^09 06|^08 06/.test(n))?' Hardware or schedule sections changed: use Read the schedules from the specifications to update the drawings.':''}`);render();
+ }catch(e){console.error(e);S.spec.busy='';render();toast('The specifications could not be updated: '+(e.message||e))}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=spuopen]');if(!b)return;e.preventDefault();e.stopPropagation();openSpecUpd()},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-specupd]')||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(!l.length)return;readF();const lab=String(D&&D.data&&D.data.rev||'').trim();closeDlg();specUpdate(l,lab)},true);
 function specMark(d,scroll){
  const ms=d.querySelectorAll('mark.spm');if(!ms.length)return;
  const k=Math.max(0,Math.min(S.spec.hit|0,ms.length-1));S.spec.hit=k;
@@ -3790,7 +3827,7 @@ function vSpecs(){
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
  }
  const back=S.specFrom&&S.specFrom.pid===S.pid?`<button class="btn sm pri" data-x="frback" title="Back to the drawing">‹ Back to ${esc(S.specFrom.num||'the drawing')}</button>`:'';
- return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t!=='sections'?`<span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">${S.spec.busy?`<span class="sub" id="spbusy">${esc(S.spec.busy)}</span>`:`<button class="btn sm" data-x="schread" title="Claude reads the room finish schedule, door schedule and door hardware groups from the specifications">Read the schedules from the specifications</button><label class="btn sm" title="Use a separate schedule file (PDF, Excel or CSV) for a schedule that is not in the specifications">From a schedule file…<input type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden data-schfile></label>`}</span>`:''}${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
+ return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t!=='sections'?`<span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">${S.spec.busy?`<span class="sub" id="spbusy">${esc(S.spec.busy)}</span>`:`<button class="btn sm" data-x="schread" title="Claude reads the room finish schedule, door schedule and door hardware groups from the specifications">Read the schedules from the specifications</button><label class="btn sm" title="Use a separate schedule file (PDF, Excel or CSV) for a schedule that is not in the specifications">From a schedule file…<input type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden data-schfile></label>`}</span>`:''}${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label><button class="btn sm" data-x="spuopen" title="An addendum or reissue: sections with the same number are replaced by the new revision, not duplicated"${S.spec.busy?' disabled':''}>Update upload (revised sections)…</button>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
  <div class="filters"><div class="seg">${tabs.map(([k,l])=>`<button data-a="spectab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div><input class="q" type="search" placeholder="${t==='sections'?'Search all specification text, section numbers and titles':'Search this schedule'}" value="${esc(S.spec.q)}" data-a="sq" aria-label="Search specifications"></div>${body}</section>`;
 }
 
@@ -5558,13 +5595,16 @@ async function lfBuildSet(f,archOnly,prog){
   // short number labels on plans (door tags, room numbers): doors in the door schedule are placed on the plans by these
   const nl=[];if(isPlan&&!ceil)its.forEach(t=>{const r=(t.a||0)*Math.PI/180,x=Math.round(t.x+Math.cos(r)*t.w/2+Math.sin(r)*t.h/2),y=Math.round(t.y+Math.sin(r)*t.w/2-Math.cos(r)*t.h/2);if(x>W*0.86&&y>H*0.85)return;const k=t.s.toUpperCase().replace(/\s+/g,'');if(k.length>10||!/^[A-Z]{0,3}[-:.]?\d{1,4}[A-Z]{0,2}(?:[-.:]\d{1,3}[A-Z]?)?$/.test(k)||!/\d/.test(k))return;if(!nl.some(o=>o[0]===k&&Math.abs(o[1]-x)<20&&Math.abs(o[2]-y)<20))nl.push([k,x,y,Math.round(Math.max(t.w,t.h))])});
   // render and store the sheet
-  const cv=cv0||await renderPage(pg,W,H);let blob=await canvasBlob(cv,'image/webp',0.86);if(!blob||blob.type!=='image/webp')blob=await canvasBlob(cv,'image/jpeg',0.86);
+  const cv=cv0||await renderPage(pg,W,H);
+  /* an update upload looks at each page before it is stored: a sheet that has not changed is skipped */
+  let upd0=null;if(f.onSheet){let r=null;try{r=await f.onSheet({num,title,w:W,h:H},cv)}catch(e){console.warn('update check',num,e)}if(r==='skip'){cv.width=1;cv.height=1;continue}if(r&&typeof r==='object')upd0=r}
+  let blob=await canvasBlob(cv,'image/webp',0.86);if(!blob||blob.type!=='image/webp')blob=await canvasBlob(cv,'image/jpeg',0.86);
   const up=await assets.upload(blob);
   const th=document.createElement('canvas');th.width=280;th.height=Math.round(280*0.35*H/(0.35*W));try{th.getContext('2d').drawImage(cv,cv.width*0.65,cv.height*0.65,cv.width*0.35,cv.height*0.35,0,0,th.width,th.height)}catch(e){}
   let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
   // callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from the text
   let cx=ocr0?ocr0.cx:[];if(!ocr0)try{cx=dwgScanAll(frames,W,H,num)}catch(e){console.warn('callouts',num,e)}
-  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,...(ocr0?{ocr:1}:{})});
+  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,pkg:f.name,...(upd0?{_upd:upd0}:{}),...(ocr0?{ocr:1}:{})});
   cv.width=1;cv.height=1;
  }
  try{pdf.destroy()}catch(e){}
@@ -5596,55 +5636,209 @@ async function lfSave(btn){
   const rooms={},ord=[];ordered.forEach(s=>s.rooms.forEach(([k,,,n])=>{if(!rooms[k]){rooms[k]={n:n||'',h:'',p:0,c:[]};ord.push(k)}}));
   ord.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const p=P(),data={project:{name:p.name||'',key:(p.fr||{}).key||'',fsrShort:'FSR',seqName:'Sequence',seqSource:'',rfsLabel:'Room finish schedule',doorSchedLabel:'Door schedule'},
-   sheets:ordered.map(s=>({num:s.num,floor:s.floor,part:s.part,title:s.title,ser:s.ser,disc:s.disc||dwgDisc(s.num),ceil:s.ceil,w:s.w,h:s.h,img:s.img,rooms:s.rooms.map(r=>[r[0],r[1],r[2]]),rev:s.rev,revs:s.revs,cx:s.cx||[]})),
+   sheets:ordered.map(s=>({num:s.num,floor:s.floor,part:s.part,title:s.title,ser:s.ser,disc:s.disc||dwgDisc(s.num),ceil:s.ceil,w:s.w,h:s.h,img:s.img,rooms:s.rooms.map(r=>[r[0],r[1],r[2]]),rev:s.rev,revs:s.revs,cx:s.cx||[],...(s.pkg||s.file?{pkg:s.pkg||s.file,pkgAt:today()}:{})})),
    rooms,order:ord,legend:{abbr:{},rem:{},door:{abbr:{},rem:{}}},doors:[],groups:{},seeds:[],xf:lfLinks(ordered),order_sheets,src:{drawings:L.setFile?L.setFile.rel:'',sets:L.setFiles||[]}};
   data.sheets.forEach((d,i)=>{if(ordered[i].lb&&ordered[i].lb.length)d.lb=ordered[i].lb});
   const sch=L.sch||await fdsLoadPending(P().fr);if(sch)fdsApply(data,sch);
   const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  const fr={...(P().fr||{}),src:'blob',dataA:up.id,sheets:ordered.length,set:L.setFile?L.setFile.name.replace(/\.pdf$/i,''):'',updated:today(),ver:String((+((P().fr||{}).ver)||0)+1)};
+  const fr={...(P().fr||{}),undo:null,src:'blob',dataA:up.id,sheets:ordered.length,set:L.setFile?L.setFile.name.replace(/\.pdf$/i,''):'',updated:today(),ver:String((+((P().fr||{}).ver)||0)+1)};
   await db.doc('projects/'+S.pid).update({fr:JSON.parse(JSON.stringify(fr))});S.projects[S.pid].fr=fr;S.frd[S.pid]=null;
   closeDlg();toast(`Drawing set saved: ${ordered.length} sheets, ${data.order.length} rooms${data.doors.length?`, ${data.doors.length} doors`:''}${data.xf.length?`, ${data.xf.length} plan links`:''}.`);location.hash='#drawings';render();
  }catch(e){console.error(e);toast('The drawing set could not be saved: '+(e.message||e));btn.disabled=false}
 }
-/* add consultants' drawing sets (or a newer issue) to a project's drawing set: new sheet numbers are added with their callouts;
-   sheets already in the set keep their pictures, revisions, rooms and notes and get their callouts read again */
-function openAddSets(){D={kind:'ads',data:{},rows:{},ads:{step:'pick',log:[]}};drawAddSets()}
+/* add consultants' drawing sets (or a newer issue) to a project's drawing set.
+   Add: new sheet numbers are added with their callouts; sheets already in the set keep their pictures, revisions, rooms and notes and get their callouts read again.
+   Update upload: a sheet whose number is already in the set becomes a new revision of that sheet (sheetrevs, like revised drawings from a change),
+   lined up with the current one so notes carry forward; the previous issue stays in its revision history. New numbers are added. */
+function openAddSets(mode){D={kind:'ads',data:{mode:mode==='upd'?'upd':'add',rev:'',skip:true},rows:{},ads:{step:'pick',log:[]}};drawAddSets()}
+/* a revision label from a file name: "A-Set Rev 3.pdf" → Rev 3, "Addendum 2 drawings.pdf" → Addendum 2 */
+function dwgRevLabel(name){const s=String(name||'').replace(/\.pdf$/i,'').replace(/[_]+/g,' ');
+ const m=s.match(/\b(rev(?:ision)?\.?\s*[A-Z0-9]{1,3})\b/i)||s.match(/\b((?:addend(?:um|a)|bulletin|ASI|SI|CD|CO|PCN?)\s*[-#]?\s*\d{1,3})\b/i)||s.match(/\b(IFC|IFT|IFP|IFR|issued for (?:construction|tender|permit|review))\b/i);
+ return m?m[1].replace(/\s+/g,' ').replace(/^rev(?:ision)?\.?\s*/i,'Rev '):'Reissued '+fd(today())}
 function drawAddSets(){
- const A=D.ads,p=P();let body='';
- if(A.step==='pick')body=`<p>Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …) or a newer issue of the architectural set. Take them from <b>04-CA\\00-Contract Documents</b>; if the project has none there, from <b>04-CA</b>, then <b>3-WD\\Tender</b>.</p>
-  <label class="btn pri">Choose drawing set PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
-  <p class="sub" style="margin-top:12px">New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions, rooms and site notes; only their callout links are read again. Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
+ const A=D.ads,p=P(),upd=D.data.mode==='upd';let body='';
+ if(A.step==='pick')body=`<div class="fg">${F('mode','What are you uploading?',{t:'sel',w:1,opts:[['add','New drawing sets: add the sheets that are not in the set yet'],['upd','An update: a new issue or revision of sheets already in the set']]})}
+  ${upd?F('rev','Revision label',{ph:'e.g. Rev 2, Addendum 3, IFC (read from the file name if left blank)'})+F('skip','Skip sheets that have not changed',{t:'cb'}):''}</div>
+  ${upd?`<p style="margin-top:10px">Choose the reissued drawing PDFs. A sheet with a number already in the set <b>replaces it as a new revision</b> instead of being added twice: the new picture becomes current, the previous issue stays in the sheet’s revision history (‹ Previous revision in the viewer), and site notes, pins and room tags are lined up with the new sheet. Sheet numbers that are not in the set yet are added.</p>`
+  :`<p style="margin-top:10px">Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …). Take them from <b>04-CA\\00-Contract Documents</b>; if the project has none there, from <b>04-CA</b>, then <b>3-WD\\Tender</b>.</p>`}
+  <label class="btn pri">Choose drawing PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
+  <p class="sub" style="margin-top:12px">${upd?'Each PDF is recorded as an upload package, so a whole update can be taken out again under <b>Manage or delete drawings</b>. ':'New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions, rooms and site notes; only their callout links are read again (use <b>An update</b> above to replace them with a new revision). '}Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
  else body=`<ol class="lflog">${A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')}</ol>${A.step==='run'?'<p class="sub">Keep this page open until it finishes. A large set can take a few minutes.</p>':''}`;
  const ft=A.step==='run'?'<span class="sp"></span><span class="sub">Working…</span>':`<span class="sp"></span><button class="btn" data-a="close">${A.step==='done'?'Close':'Cancel'}</button>${A.step==='done'?'<button class="btn pri" data-x="adsview">Open the drawings</button>':''}`;
- openDlg(`<div class="dh"><h3>Add or update drawing sets</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df">${ft}</div>`);dlg.classList.add('wide');
+ openDlg(`<div class="dh"><h3>${upd?'Update upload: revised drawings':'Add or update drawing sets'}</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df">${ft}</div>`);dlg.classList.add('wide');
 }
 const adsLog=(t,c)=>{const A=D&&D.kind==='ads'?D.ads:null;if(!A)return;const last=A.log[A.log.length-1];if(c==='prog'&&last&&last.c==='prog')last.t=t;else A.log.push({t,c});const ol=dlg.querySelector('.lflog');if(ol)ol.innerHTML=A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('');else drawAddSets()};
+/* the drawing set as stored (before revisions are laid over it) */
+async function dwgLoadRaw(pid){const fr=pj(pid).fr||{};const r=await fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json',{cache:'no-cache'});if(!r.ok)throw new Error('the current drawing set could not be loaded');const d=await r.json();d.sheets=d.sheets||[];return d}
+async function dwgSaveRaw(pid,data,extra){
+ const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ const fr=S.projects[pid].fr||{},nfr={...fr,undo:null,...(extra||{}),src:fr.src||'blob',dataA:up.id,sheets:data.sheets.length,updated:today(),ver:String((+(fr.ver)||0)+1)};
+ await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;return nfr;
+}
+/* base → current picture of a sheet: the revisions' offsets composed in order ([k,tx,ty]: current = k·base + t) */
+function dwgXfOf(pid,num){let K=1,X=0,Y=0;srevsOf(pid).filter(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase()).forEach(r=>{const [k,tx,ty]=r.xf||[1,0,0];K*=k;X=k*X+tx;Y=k*Y+ty});return [K,X,Y]}
+/* share of the sheet's ink that differs between the current picture and the new page, once lined up (about 0 = the same drawing).
+   Both are drawn 1600 px wide; a dark pixel in one counts as changed only when the other has nothing dark within one pixel. */
+async function dwgInkDiff(oldSrc,cv,W,H,tx,ty){
+ const w=1600,h=Math.max(1,Math.round(w*H/W)),k=w/W,T=0.5;
+ const old=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=oldSrc});
+ const pix=(src,dx,dy)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(src,-dx*k,-dy*k,w,h);const d=x.getImageData(0,0,w,h).data,o=new Float32Array(w*h);for(let i=0;i<w*h;i++)o[i]=1-(d[i*4]+d[i*4+1]+d[i*4+2])/765;return o};
+ const near=v=>{const o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){const q=v[yy*w+xx];if(q>m)m=q}o[y*w+x]=m}return o};
+ const a=pix(old,0,0),b=pix(cv,tx,ty),na=near(a),nb=near(b);let ink=0,diff=0;
+ for(let i=0;i<w*h;i++){if(a[i]>T||b[i]>T)ink++;if(a[i]-nb[i]>T||b[i]-na[i]>T)diff++}
+ return ink?diff/ink:0;
+}
 async function adsRun(files){
- const A=D.ads,pid=S.pid,p=P(),fr=p.fr||{};A.step='run';A.log=[];drawAddSets();
+ const A=D.ads,pid=S.pid,p=P(),fr=p.fr||{};readF();const upd=D.data.mode==='upd',skip=upd&&D.data.skip!==false,lab0=String(D.data.rev||'').trim();
+ A.step='run';A.log=[];drawAddSets();
  try{
-  const r=await fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json',{cache:'no-cache'});if(!r.ok)throw new Error('the current drawing set could not be loaded');
-  const data=await r.json();data.sheets=data.sheets||[];
-  const got=[];for(const f of files.sort((a,b)=>a.lastModified-b.lastModified)){adsLog('Opening '+f.name+'…');const res=await lfBuildSet({f,name:f.name},false,t=>adsLog(t,'prog'));A.log[A.log.length-1].c='ok';got.push(...res.sheets)}
-  const idx=new Map(data.sheets.map((s,i)=>[String(s.num).toUpperCase(),i])),add=[],upd=[];
+  const data=await dwgLoadRaw(pid),cur=mergeRevs(data,pid),base='p/'+encodeURIComponent(fr.key)+'/';
+  const idx=new Map(data.sheets.map((s,i)=>[String(s.num).toUpperCase(),i])),got=[],revd=[],same=[],revDocs=[],revOf={};
+  for(const f of files.sort((a,b)=>a.lastModified-b.lastModified)){
+   const rev=lab0||dwgRevLabel(f.name);adsLog('Opening '+f.name+(upd?` (${rev})`:'')+'…');
+   const job={f,name:f.name};revOf[f.name]=rev;
+   if(upd)job.onSheet=async(n,cv)=>{const k=String(n.num).toUpperCase();if(!idx.has(k)||idx.get(k)<0)return null;
+    const o=cur.sheets[idx.get(k)],src=o.img.startsWith('/')||/^(data:|https?:)/.test(o.img)?o.img:base+o.img;
+    adsLog(`${n.num}: lining up with the current sheet…`,'prog');
+    const al=await alignTo(src,cv,o.w,o.h).catch(()=>({tx:0,ty:0,score:0})),ok=al.score>=0.04;
+    if(skip&&ok){const d=await dwgInkDiff(src,cv,o.w,o.h,al.tx,al.ty).catch(()=>1);if(d<0.003){same.push(n.num);return 'skip'}}
+    return {tx:ok?al.tx:0,ty:ok?al.ty:0,ok,score:al.score,rev,pkg:f.name}};
+   const res=await lfBuildSet(job,false,t=>adsLog(t,'prog'));A.log[A.log.length-1].c='ok';got.push(...res.sheets);
+  }
+  const add=[],reread=[];
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
-   if(idx.has(k)){const o=data.sheets[idx.get(k)],kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;upd.push(n.num)}
-   else{add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:n.rev,revs:n.revs,cx:n.cx||[],...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
-  const base=data.sheets.length;data.sheets.push(...add);
+   if(idx.has(k)&&idx.get(k)>=0){const o=data.sheets[idx.get(k)];
+    if(upd&&n._upd){revd.push({o,n})}
+    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;reread.push(n.num)}}
+   else if(!idx.has(k)){add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
+  /* revisions: one sheetrevs record per sheet, aligned against the sheet as it is now; callouts are stored in the set's own coordinates */
+  const now=new Date().toISOString();
+  for(const {o,n} of revd){const al=n._upd,u=n._upd;
+   /* the same package uploaded again replaces its own earlier record (chained onto its offset) instead of stacking a copy */
+   const prevId=(srevsOf(pid).find(r=>r.upd&&r.pkg===u.pkg&&String(r.sheet).toUpperCase()===String(o.num).toUpperCase())||{}).id;
+   let xf=[1,al.tx,al.ty];if(prevId){const [k0,a0,b0]=(S.srevs[prevId].xf||[1,0,0]);xf=[k0,a0+al.tx,b0+al.ty]}
+   /* set coordinates → new picture: (set → current picture) then the offset just measured */
+   const [K,X0,Y0]=dwgXfOf(pid,o.num),TX=X0+al.tx,TY=Y0+al.ty;
+   const kx=o.w/n.w,ky=o.h/n.h,B=(x,y)=>[Math.round((x*kx-TX)/K),Math.round((y*ky-TY)/K)];
+   o.cx=(n.cx||[]).map(c=>[...B(c[0],c[1]),...B(c[2],c[3]),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],...B(l[1],l[2]),l[3]]);if(n.title&&n.title.toUpperCase()!==String(o.title||'').toUpperCase())o.title=n.title;o.disc=o.disc||n.disc;
+   revDocs.push([prevId,{pid,sheet:o.num,rev:u.rev,img:String(n.img).replace('/_blob/',''),date:today(),by:u.rev+' · '+u.pkg,item:'',upd:1,pkg:u.pkg,xf,score:Math.round((al.score||0)*1000)/1000,px:kx,at:now,uid:ME||''},al.ok])}
+  const b0=data.sheets.length;data.sheets.push(...add);
   add.forEach(n=>n.rooms.forEach(([k,,,nm])=>{if(!(data.rooms||{})[k]){(data.rooms=data.rooms||{})[k]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(k)}}));
-  const ord=(data.order_sheets&&data.order_sheets.length===base?data.order_sheets:data.sheets.slice(0,base).map((_,i)=>i)).concat(add.map((_,i)=>base+i));
+  const ord=(data.order_sheets&&data.order_sheets.length===b0?data.order_sheets:data.sheets.slice(0,b0).map((_,i)=>i)).concat(add.map((_,i)=>b0+i));
   data.order_sheets=ord.map((i,pos)=>({i,pos})).sort((a,b)=>dwgDiscRank(data.sheets[a.i].disc||dwgDisc(data.sheets[a.i].num))-dwgDiscRank(data.sheets[b.i].disc||dwgDisc(data.sheets[b.i].num))||a.pos-b.pos).map(o=>o.i);
   data.src={...(data.src||{}),sets:[...((data.src||{}).sets||[]),...files.map(f=>f.name)]};
   adsLog('Saving the drawing set…');
-  const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  const nfr={...(S.projects[pid].fr||{}),dataA:up.id,sheets:data.sheets.length,updated:today(),ver:String((+(fr.ver)||0)+1)};
-  await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
-  const nl=[...add,...data.sheets.filter(s=>upd.includes(s.num))].reduce((t,s)=>t+(s.cx||[]).filter(c=>c[4]!=='t').length,0);
-  adsLog(`${add.length} sheets added${add.length?' ('+lfDiscSummary(add)+')':''}${upd.length?`, callouts read again on ${upd.length} sheets already in the set`:''}; ${nl} callouts linked.`,'ok');
+  await dwgSaveRaw(pid,data);
+  for(const [id,doc] of revDocs)await (id?db.collection('sheetrevs').doc(id):db.collection('sheetrevs').doc()).set(doc);
+  const nl=[...add,...data.sheets.filter(s=>reread.includes(s.num))].reduce((t,s)=>t+(s.cx||[]).filter(c=>c[4]!=='t').length,0);
+  const bad=revDocs.filter(r=>!r[2]).map(r=>r[1].sheet);
+  if(upd)adsLog(`${revd.length} ${revd.length===1?'sheet':'sheets'} revised${revd.length?' ('+revd.map(r=>r.o.num).join(', ')+')':''}${same.length?`, ${same.length} unchanged and skipped (${same.join(', ')})`:''}, ${add.length} new ${add.length===1?'sheet':'sheets'} added${add.length?' ('+lfDiscSummary(add)+')':''}.${bad.length?` Could not line up ${bad.join(', ')}: check the notes on ${bad.length===1?'it':'them'}.`:''}`,'ok');
+  else adsLog(`${add.length} sheets added${add.length?' ('+lfDiscSummary(add)+')':''}${reread.length?`, callouts read again on ${reread.length} sheets already in the set`:''}; ${nl} callouts linked.`,'ok');
   A.step='done';drawAddSets();unmountFR();
  }catch(e){console.error(e);adsLog('Stopped: '+(e.message||e),'warn');A.step='done';drawAddSets()}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsview]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else{closeDlg();location.hash='#drawings';render()}},true);
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsupd],[data-x=adsview]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else if(b.dataset.x==='adsupd')openAddSets('upd');else{closeDlg();location.hash='#drawings';render()}},true);
+document.addEventListener('change',e=>{const t=e.target;if(D&&D.kind==='ads'&&t.id==='f_mode'){readF();drawAddSets();return}if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
+/* ---- manage the drawing set: delete one sheet, a selection, an upload package, a discipline or every drawing ----
+   Each delete asks first and can be undone (fr.undo keeps the previous set file, the revision records and the pins' sheet positions)
+   until the drawing set is changed again. Pins point at sheets by position, so they are moved with their sheet; pins on a deleted
+   sheet keep its number and stay in the trackers. */
+const dwgPkgOf=(s,data)=>s.pkg||(((s.revs||[])[0]||{}).by&&/\.pdf$/i.test(s.revs[0].by)?s.revs[0].by:'')||((data.src||{}).drawings?String(data.src.drawings).split(/[\\/]/).pop():'')||'Original drawing set';
+async function openDwgMgr(focus){
+ const pid=S.pid;D={kind:'dwm',data:{},rows:{},dwm:{pid,loading:1,disc:'',pkg:'',q:focus||'',sel:new Set(focus?[String(focus).toUpperCase()]:[])}};drawDwgMgr();
+ try{const raw=await dwgLoadRaw(pid);if(!D||D.kind!=='dwm')return;D.dwm.raw=raw;D.dwm.loading=0;drawDwgMgr()}
+ catch(e){if(D&&D.kind==='dwm'){D.dwm.loading=0;D.dwm.err=e.message||String(e);drawDwgMgr()}}
+}
+function dwgMgrModel(){
+ const M=D.dwm,raw=M.raw,pid=M.pid,revs=srevsOf(pid);
+ const rows=raw.sheets.map(s=>{const k=String(s.num).toUpperCase(),rv=revs.filter(r=>String(r.sheet).toUpperCase()===k);return {s,k,num:s.num,title:s.title||'',disc:s.disc||dwgDisc(s.num),pkg:dwgPkgOf(s,raw),rev:rv.length?rv[rv.length-1].rev:(s.rev&&s.rev!=='Current'?s.rev:''),nrev:rv.length}});
+ const pk=new Map();rows.forEach(r=>{if(!pk.has(r.pkg))pk.set(r.pkg,{name:r.pkg,sheets:[],revs:[]});pk.get(r.pkg).sheets.push(r.k)});
+ revs.filter(r=>r.upd&&r.pkg).forEach(r=>{if(!pk.has(r.pkg))pk.set(r.pkg,{name:r.pkg,sheets:[],revs:[]});pk.get(r.pkg).revs.push(r)});
+ const dc={};rows.forEach(r=>dc[r.disc]=(dc[r.disc]||0)+1);
+ const q=M.q.trim().toUpperCase(),vis=rows.filter(r=>(!M.disc||r.disc===M.disc)&&(!M.pkg||r.pkg===M.pkg||(pk.get(M.pkg)||{revs:[]}).revs.some(v=>String(v.sheet).toUpperCase()===r.k))&&(!q||(r.num+' '+r.title).toUpperCase().includes(q)));
+ return {rows,vis,pk,dc};
+}
+function drawDwgMgr(){
+ const M=D.dwm,p=P(),fr=p.fr||{},u=fr.undo;let body='';
+ if(M.loading)body='<p class="sub">Loading the drawing set…</p>';
+ else if(M.err)body=`<p class="warn">The drawing set could not be loaded: ${esc(M.err)}</p>`;
+ else{const {rows,vis,pk,dc}=dwgMgrModel(),sel=[...M.sel].filter(k=>rows.some(r=>r.k===k)),pkI=M.pkg&&pk.get(M.pkg);
+  const pkLab=x=>`${x.name} · ${[x.sheets.length?x.sheets.length+(x.sheets.length===1?' sheet':' sheets'):'',x.revs.length?x.revs.length+(x.revs.length===1?' revision':' revisions'):''].filter(Boolean).join(', ')}`;
+  body=`${u?`<div class="card dwmundo"><span>Last delete: <b>${esc(u.what)}</b> (${esc(fd(String(u.at).slice(0,10)))}).</span><button class="btn sm" data-x="dwmundo">Undo</button></div>`:''}
+  <p class="sub" style="margin:0 0 10px">${rows.length} ${rows.length===1?'sheet':'sheets'} in the set${rows.length?' ('+esc(lfDiscSummary(rows.map(r=>r.s)))+')':''}, from ${pk.size} upload ${pk.size===1?'package':'packages'}. Deleting takes the sheets and their revisions out of the drawings; notes and deficiencies logged on them stay in the trackers.</p>
+  <div class="filters dwmf"><input type="search" class="f" data-dwm="q" placeholder="Find a sheet number or title" value="${esc(M.q)}" aria-label="Find a sheet">
+   <select class="f" data-dwm="disc" aria-label="Discipline"><option value="">All disciplines</option>${Object.keys(dc).sort((a,b)=>dwgDiscRank(a)-dwgDiscRank(b)).map(d=>`<option value="${esc(d)}"${M.disc===d?' selected':''}>${esc(d)} (${dc[d]})</option>`).join('')}</select>
+   <select class="f" data-dwm="pkg" aria-label="Upload package"><option value="">All upload packages</option>${[...pk.values()].map(x=>`<option value="${esc(x.name)}"${M.pkg===x.name?' selected':''}>${esc(pkLab(x))}</option>`).join('')}</select></div>
+  <div class="dwmbar"><span class="sub">${sel.length?`<b>${sel.length}</b> selected`:'Tick sheets to delete several at once.'}</span><span class="sp"></span>
+   ${sel.length?`<button class="btn sm danger" data-x="dwmsel">Delete ${sel.length} selected</button>`:''}
+   ${pkI?`<button class="btn sm danger" data-x="dwmpkg">Delete this upload package</button>`:''}
+   ${M.disc&&!M.pkg?`<button class="btn sm danger" data-x="dwmdisc">Delete all ${esc(M.disc.toLowerCase())} drawings (${dc[M.disc]||0})</button>`:''}
+   ${rows.length?'<button class="btn sm danger" data-x="dwmall">Delete all drawings</button>':''}</div>
+  <div class="dwmt"><table><thead><tr><th style="width:34px"><input type="checkbox" data-dwmall aria-label="Select all shown"${vis.length&&vis.every(r=>M.sel.has(r.k))?' checked':''}></th><th>Sheet</th><th>Title</th><th>Discipline</th><th>Upload package</th><th>Revision</th><th style="width:40px"></th></tr></thead><tbody>
+  ${vis.map(r=>`<tr${M.sel.has(r.k)?' class="on"':''}><td><input type="checkbox" data-dwmk="${esc(r.k)}"${M.sel.has(r.k)?' checked':''} aria-label="Select ${esc(r.num)}"></td><td><b>${esc(r.num)}</b></td><td>${esc(r.title)}</td><td class="sub">${esc(r.disc)}</td><td class="sub"><span class="dwmpk" title="${esc(r.pkg)}">${esc(r.pkg)}</span></td><td class="sub">${esc(r.rev||'—')}${r.nrev>1?` <span class="cnt">${r.nrev} revisions</span>`:''}</td><td><button class="x" data-x="dwmone" data-k="${esc(r.k)}" title="Delete ${esc(r.num)}" aria-label="Delete ${esc(r.num)}">🗑</button></td></tr>`).join('')||`<tr><td colspan="7" class="sub" style="padding:14px">${rows.length?'No sheets match.':'The drawing set is empty. Use Add or update drawing sets to upload drawings.'}</td></tr>`}
+  </tbody></table></div>
+  ${pkI&&pkI.revs.length?`<p class="sub" style="margin-top:8px">This package also revised ${pkI.revs.length} ${pkI.revs.length===1?'sheet':'sheets'} already in the set (${esc([...new Set(pkI.revs.map(r=>r.sheet))].join(', '))}). Deleting the package takes those revisions out and the sheets go back to their previous issue.</p>`:''}`}
+ openDlg(`<div class="dh"><h3>Manage or delete drawings</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df"><button class="btn sm" data-x="adsopen">Add drawing sets</button><button class="btn sm" data-x="adsupd">Update upload (revised drawings)</button><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`);dlg.classList.add('wide');
+}
+async function dwgDelete(pid,nums,revIds,what){
+ const raw=await dwgLoadRaw(pid),old=raw.sheets,keep=[],map=new Map();
+ old.forEach((s,i)=>{if(!nums.has(String(s.num).toUpperCase())){map.set(i,keep.length);keep.push(s)}});
+ const data={...raw,sheets:keep};
+ data.order_sheets=(raw.order_sheets||[]).filter(i=>map.has(i)).map(i=>map.get(i));if(data.order_sheets.length!==keep.length)data.order_sheets=keep.map((_,i)=>i);
+ data.xf=(raw.xf||[]).filter(L=>map.has(L[0])&&map.has(L[1])).map(L=>[map.get(L[0]),map.get(L[1]),...L.slice(2)]);
+ data.doors=(raw.doors||[]).map(d=>({...d,locs:(d.locs||[]).filter(l=>map.has(l.s)).map(l=>({...l,s:map.get(l.s)}))}));
+ data.seeds=(raw.seeds||[]).map(n=>n.s>=0?{...n,s:map.has(n.s)?map.get(n.s):-1}:n);
+ const srevs=srevsOf(pid).filter(r=>revIds.has(r.id)||nums.has(String(r.sheet).toUpperCase()));
+ const pins=Object.entries(S.pins||{}).filter(([,n])=>n.pid===pid&&n.s>=0&&old[n.s]&&(!map.has(n.s)||map.get(n.s)!==n.s));
+ const fr=pj(pid).fr||{},undo={what,at:new Date().toISOString(),by:ME||'',dataA:fr.dataA||'',sheets:fr.sheets||old.length,srevs:srevs.map(({id,...r})=>({id,r})),pins:pins.map(([id,n])=>({id,s:n.s,sheet:n.sheet||''}))};
+ await dwgSaveRaw(pid,data,{undo});
+ for(const r of srevs){await db.doc('sheetrevs/'+r.id).delete();if(S.srevs)delete S.srevs[r.id]}
+ for(const [id,n] of pins){const ns=map.has(n.s)?map.get(n.s):-1,b={s:ns,sheet:n.sheet||old[n.s].num};await db.doc('pins/'+id).update(b);Object.assign(S.pins[id],b)}
+ unmountFR();return {sheets:old.length-keep.length,revs:srevs.filter(r=>!nums.has(String(r.sheet).toUpperCase())).length};
+}
+async function dwgUndo(pid){
+ const fr=pj(pid).fr||{},u=fr.undo;if(!u)return;
+ const nfr={...fr,dataA:u.dataA,sheets:u.sheets,updated:today(),ver:String((+(fr.ver)||0)+1),undo:null};
+ await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
+ for(const {id,r} of u.srevs||[]){await db.doc('sheetrevs/'+id).set(r);(S.srevs=S.srevs||{})[id]=r}
+ for(const {id,s,sheet} of u.pins||[]){if(!S.pins[id])continue;const b={s,sheet};await db.doc('pins/'+id).update(b);Object.assign(S.pins[id],b)}
+ unmountFR();
+}
+async function dwmRun(nums,revIds,what,msg,yes){
+ if(!await ask(msg,yes||'Delete'))return;
+ const M=D.dwm,pid=M.pid;dlg.querySelectorAll('.df button,.dwmbar button').forEach(b=>b.disabled=true);toast('Deleting '+what+'…');
+ try{const r=await dwgDelete(pid,nums,revIds,what);M.sel.clear();M.raw=await dwgLoadRaw(pid);M.pkg='';if(M.disc&&!M.raw.sheets.some(s=>(s.disc||dwgDisc(s.num))===M.disc))M.disc='';
+  toast(`Deleted ${r.sheets} ${r.sheets===1?'sheet':'sheets'}${r.revs?` and ${r.revs} ${r.revs===1?'revision':'revisions'}`:''}. Undo is at the top of the list.`);if(D&&D.kind==='dwm')drawDwgMgr();render()}
+ catch(e){console.error(e);toast('The drawings could not be deleted: '+(e.message||e));if(D&&D.kind==='dwm')drawDwgMgr()}
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-x^=dwm]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
+ if(x==='dwmopen'){openDwgMgr();return}
+ if(!D||D.kind!=='dwm'||!D.dwm.raw&&x!=='dwmundo')return;const M=D.dwm;
+ if(x==='dwmundo'){const u=(pj(M.pid).fr||{}).undo;if(!u||!await ask(`Undo “${u.what}”? The drawing set goes back to how it was before that delete${(u.srevs||[]).length?`, with ${u.srevs.length} ${u.srevs.length===1?'revision':'revisions'}`:''}.`,'Undo'))return;
+  try{await dwgUndo(M.pid);M.raw=await dwgLoadRaw(M.pid);toast('Delete undone.');drawDwgMgr();render()}catch(err){console.error(err);toast('Could not undo: '+(err.message||err))}return}
+ const {rows,pk,dc}=dwgMgrModel(),nm=ks=>{const l=rows.filter(r=>ks.has(r.k)).map(r=>r.num);return l.length>6?l.slice(0,6).join(', ')+` and ${l.length-6} more`:l.join(', ')};
+ const tail=' Notes and deficiencies logged on them stay in the trackers. You can undo this until the drawing set is changed again.';
+ if(x==='dwmone'){const r=rows.find(r=>r.k===b.dataset.k);if(r)dwmRun(new Set([r.k]),new Set(),'sheet '+r.num,`Delete sheet ${r.num}${r.title?' '+r.title:''}${r.nrev?` and its ${r.nrev} ${r.nrev===1?'revision':'revisions'}`:''} from the drawings?`+tail)}
+ else if(x==='dwmsel'){const ks=new Set([...M.sel].filter(k=>rows.some(r=>r.k===k)));if(ks.size)dwmRun(ks,new Set(),ks.size+' selected sheets',`Delete ${ks.size} ${ks.size===1?'sheet':'sheets'} (${nm(ks)}) from the drawings?`+tail)}
+ else if(x==='dwmdisc'){const ks=new Set(rows.filter(r=>r.disc===M.disc).map(r=>r.k));dwmRun(ks,new Set(),'all '+M.disc.toLowerCase()+' drawings',`Delete all ${ks.size} ${M.disc.toLowerCase()} ${ks.size===1?'sheet':'sheets'} (${nm(ks)})?`+tail,`Delete ${ks.size} sheets`)}
+ else if(x==='dwmpkg'){const P_=pk.get(M.pkg);if(!P_)return;const ks=new Set(P_.sheets),rv=new Set(P_.revs.map(r=>r.id));
+  dwmRun(ks,rv,'upload package '+P_.name,`Delete the upload package “${P_.name}”? ${[ks.size?`${ks.size} ${ks.size===1?'sheet':'sheets'} it added (${nm(ks)}) will be deleted`:'',rv.size?`${rv.size} ${rv.size===1?'revision':'revisions'} it made (${[...new Set(P_.revs.map(r=>r.sheet))].join(', ')}) will be taken out, and those sheets go back to their previous issue`:''].filter(Boolean).join('; ')}.`+tail,'Delete package')}
+ else if(x==='dwmall'){const ks=new Set(rows.map(r=>r.k));dwmRun(ks,new Set(srevsOf(M.pid).map(r=>r.id)),'all drawings',`Delete ALL ${ks.size} sheets in the drawing set (${Object.entries(dc).map(([d,n])=>n+' '+d.toLowerCase()).join(', ')}), with every revision? The drawings page will be empty until drawings are uploaded again. Room, door and hardware schedules are kept.`+tail,`Delete all ${ks.size} sheets`)}
+},true);
+document.addEventListener('change',e=>{const t=e.target;if(!D||D.kind!=='dwm'||!dlg.contains(t))return;const M=D.dwm;
+ if(t.dataset.dwmk!=null){t.checked?M.sel.add(t.dataset.dwmk):M.sel.delete(t.dataset.dwmk);drawDwgMgr()}
+ else if('dwmall' in t.dataset){const {vis}=dwgMgrModel();vis.forEach(r=>t.checked?M.sel.add(r.k):M.sel.delete(r.k));drawDwgMgr()}
+ else if(t.dataset.dwm==='disc'||t.dataset.dwm==='pkg'){M[t.dataset.dwm]=t.value;if(t.dataset.dwm==='pkg'&&t.value)M.disc='';if(t.dataset.dwm==='disc'&&t.value)M.pkg='';drawDwgMgr()}},true);
+document.addEventListener('input',e=>{const t=e.target;if(!D||D.kind!=='dwm'||t.dataset.dwm!=='q')return;D.dwm.q=t.value;const pos=t.selectionStart;drawDwgMgr();const n=dlg.querySelector('[data-dwm=q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},true);
+document.head.insertAdjacentHTML('beforeend',`<style id="dwmcss">
+.dwmf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dwmf input[type=search]{flex:1 1 240px}.dwmf select{flex:0 1 280px;min-width:0}
+.dwmpk{display:block;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dwmt td{vertical-align:middle}
+.dwmbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.dwmt{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.dwmt table{width:100%}.dwmt thead th{position:sticky;top:0;background:var(--card,#fff);z-index:1}
+.dwmt tr.on td{background:color-mix(in srgb,var(--acc) 8%,transparent)}.dwmt .x{font-size:14px}
+.dwmundo{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px;padding:8px 12px}
+.btn.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.btn.danger:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+</style>`);
 async function lfLoadFst(pid){S.fst=S.fst||{};const a=(pj(pid).fr||{}).fstA;if(!a||S.fst[pid])return;try{const r=await fetch('/_blob/'+a);if(r.ok)S.fst[pid]=await r.json()}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&'lfpick' in t.dataset&&t.files){e.stopPropagation();const list=[...t.files];t.value='';lfPicked(list)}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x=lfopen],[data-x=lfcheck],[data-x=lfgo],[data-x=lfsave]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
