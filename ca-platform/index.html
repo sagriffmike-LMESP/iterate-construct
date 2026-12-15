@@ -4775,7 +4775,7 @@ function navCounts(){
  set('acts',actRows(S.pid).filter(r=>r.status!=='Done').length);
  set('om',(omOf(S.pid)?.cm||[]).filter(c=>c.st!=='Closed').length);
 }
-/* ---------- team from a communication matrix (Excel, CSV or PDF) ---------- */
+/* ---------- team from a communication matrix (Word, PDF, Excel or CSV) ---------- */
 let xlsxP=null;
 function loadXlsx(){
  if(window.XLSX)return Promise.resolve(window.XLSX);
@@ -4783,6 +4783,7 @@ function loadXlsx(){
  return xlsxP;
 }
 const TM_COLS={
+ grp:/^(party|parties|group|category|stakeholder|team|section|organi[sz]ation type)$/i,
  name:/^(name|contact|contact name|person|representative|rep|full name|attention|attn)\b|\bname\b/i,
  co:/company|firm|organi[sz]ation|agency|employer|consultant firm|^consultant$|business/i,
  disc:/role|title|position|discipline|responsib|trade|function|scope|service/i,
@@ -4792,10 +4793,10 @@ const TM_COLS={
 const EMAIL_RE=/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const PHONE_RE=/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?:\s*(?:x|ext\.?)\s*\d+)?/i;
 const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
-/* find the header row and which column holds what */
+/* find the header row and which column holds what. The whole file is searched: an LM-ESP matrix has its project directory after the title block, flow chart and distribution table. */
 function tmMap(rows){
  let best=null;
- rows.slice(0,40).forEach((r,ri)=>{const m={};let n=0;r.forEach((c,ci)=>{const t=clean(c);if(!t||t.length>40)return;
+ rows.forEach((r,ri)=>{if(r.some(c=>EMAIL_RE.test(c)))return;const m={};let n=0;r.forEach((c,ci)=>{const t=clean(c);if(!t||t.length>40)return;
   for(const [k,re] of Object.entries(TM_COLS)){if(re.test(t)&&m[k]==null&&!(k==='phone'&&EMAIL_RE.test(t))){if(k==='phone'&&/fax/i.test(t))continue;m[k]=ci;n++;if(k==='phone'){m.phones=[ci]}break}else if(k==='phone'&&re.test(t)&&m[k]!=null&&!/fax/i.test(t)){(m.phones=m.phones||[m.phone]).push(ci)}}});
   if(n>=2&&(m.email!=null||m.name!=null||m.first!=null)&&(!best||n>best.n))best={ri,m,n,hdr:r.map(clean)}});
  return best;
@@ -4804,63 +4805,95 @@ const TM_DISC=[[/struct/i,'Structural'],[/mech/i,'Mechanical'],[/elec/i,'Electri
 function tmGuess(r,p){
  const co=(r.co||'').toLowerCase(),em=(r.email||'').toLowerCase(),txt=[r.disc,r.grp,r.co].join(' ');
  const near=(a,b)=>a&&b&&(a.includes(b.toLowerCase().split(/[\s,]/)[0])||b.toLowerCase().includes(a.split(/[\s,]/)[0]));
- let role='Other',disc=r.disc||'';
+ let role='Other',disc=r.disc||'';const g=r.grp||'',gd=TM_DISC.find(([re])=>re.test(g));
  if(/lm-?esp|lmesp|lm architectural/i.test(co+' '+em))role='LM-ESP';
+ /* the matrix's own party / group label wins over guessing from the company name */
+ else if(/tenant|occupant/i.test(g)){role='Owner';disc='Tenant'}
+ else if(/\bowner|client/i.test(g))role='Owner';
+ else if(/sub-?contractor|supplier|trade/i.test(g))role='Other';
+ else if(/contractor|construction manager|\bgc\b/i.test(g))role='Contractor';
+ else if(/consult|architect|engineer|design team/i.test(g)||gd)role='Consultant';
+ else if(/authorit|ahj|municipal permit|landlord/i.test(g))role='Other';
  else if(p.owner&&(near(co,p.owner)||/\bowner\b|client/i.test(r.grp||'')))role='Owner';
  else if(p.contractor&&(near(co,p.contractor)||/contractor|construction manager|\bgc\b/i.test(r.grp||'')&&!/sub-?contractor/i.test(r.grp||'')))role='Contractor';
  else if(/engineer|consult|architect|landscape|design|associates|group inc|planning|acoustic|cost/i.test(txt)||/consultant/i.test(r.grp||''))role='Consultant';
- if(role==='Consultant'){const d=TM_DISC.find(([re])=>re.test(txt));if(d)disc=d[1]}
+ if(role==='Consultant'){const d=gd||TM_DISC.find(([re])=>re.test(txt));if(d)disc=d[1]}
  if(role==='Contractor'&&!disc)disc='General contractor';if(role==='Owner'&&!disc)disc='Owner';
  return {role,disc};
 }
+const TM_PARTY=/^(owner|tenant|client|contractor|general contractor|consultants?|architect|prime consultant|landlord|ahj|structural|mechanical|electrical|civil|landscape|interior|envelope|commissioning|code consultant|geotechnical|acoustics?)( consultant| engineer)?$/i;
 function tmRecords(rows,p){
  rows=rows.map(r=>r.map(clean));
- const hm=tmMap(rows),out=[];let grp='',coCtx='';
+ const hm=tmMap(rows),out=[];let grp='',coCtx='',rowGrp='',lastCo='';
  const start=hm?hm.ri+1:0,m=hm?hm.m:{};
  for(let i=start;i<rows.length;i++){
-  const r=rows[i],filled=r.filter(Boolean);if(!filled.length)continue;
+  const r=hm&&rows[i].length<hm.hdr.length?[...rows[i],...Array(hm.hdr.length-rows[i].length).fill('')]:rows[i],filled=r.filter(Boolean);if(!filled.length)continue;
   const joined=filled.join(' '),em=(joined.match(EMAIL_RE)||[''])[0];
-  if(hm&&filled.length===1&&!em&&!PHONE_RE.test(joined)){grp=filled[0];if(!/^(owner|client|contractor|consultants?|architect|sub-?consultants?|general contractor|design team|project team)s?$/i.test(grp))coCtx=grp;else coCtx='';continue}
+  if(hm&&filled.length===1&&!em&&!PHONE_RE.test(joined)){if(filled[0].length>40||/\d|\.$/.test(filled[0]))continue; /* page footers, notes */
+   grp=filled[0];rowGrp='';if(!/^(owner|client|contractor|consultants?|architect|sub-?consultants?|general contractor|design team|project team)s?$/i.test(grp))coCtx=grp;else coCtx='';continue}
   if(hm&&tmMap([r])&&tmMap([r]).n>=2)continue; // repeated header
+  /* a party column (Owner, Tenant, Structural…) is kept; blank cells under a merged party or company carry down from the row above */
+  const blockCont=m.grp!=null?!r[m.grp]:!r[0];
+  if(m.grp!=null&&r[m.grp])rowGrp=r[m.grp];else if(m.grp==null)rowGrp='';
   let name=m.name!=null?r[m.name]:'',co=m.co!=null?r[m.co]:'',disc=m.disc!=null?r[m.disc]:'',email=m.email!=null?(r[m.email].match(EMAIL_RE)||[''])[0]:em;
   if(m.first!=null||m.last!=null)name=[r[m.first]||'',r[m.last]||''].join(' ').trim()||name;
   let phone=(m.phones||[]).map(ci=>{const v=r[ci];if(!v)return '';const h=hm.hdr[ci]||'';return (m.phones.length>1&&/cell|mobile/i.test(h)?'C: ':m.phones.length>1&&/office|direct|tel|phone/i.test(h)?'O: ':'')+v}).filter(Boolean).join(', ');
-  if(!hm){const ph=joined.match(PHONE_RE);phone=ph?ph[0]:'';const rest=filled.filter(c=>!EMAIL_RE.test(c)&&!PHONE_RE.test(c));name=rest[0]||'';co=rest[1]||'';disc=rest[2]||''}
+  if(!hm){const ph=joined.match(PHONE_RE);phone=ph?ph[0]:'';let rest=filled.filter(c=>!EMAIL_RE.test(c)&&!PHONE_RE.test(c));const pg=rest.find(c=>TM_PARTY.test(c));if(pg){rowGrp=pg;rest=rest.filter(c=>c!==pg)}else rowGrp='';name=rest[0]||'';co=rest[1]||'';disc=rest[2]||''}
   if(!email&&!PHONE_RE.test(phone)&&!/[a-z]{2,}\s+[a-z]{2,}/i.test(name))continue;
   if(!email){const e2=joined.match(EMAIL_RE);if(e2)email=e2[0]}
   if(!phone){const p2=joined.match(PHONE_RE);if(p2)phone=p2[0]}
-  if(!co)co=coCtx;
-  const rec={name:clean(name),co:clean(co),disc:clean(disc),email:clean(email),phone:clean(phone),grp};
+  if(!co)co=coCtx||(blockCont?lastCo:'');
+  if(co)lastCo=co;
+  const rec={name:clean(name),co:clean(co),disc:clean(disc),email:clean(email),phone:clean(phone),grp:clean(rowGrp||grp)};
   if(!rec.name&&!rec.email)continue;
   const g=tmGuess(rec,p);out.push({...rec,role:g.role,disc:g.disc,on:true});
  }
  return out;
 }
 /* PDF text into rows and columns */
+/* an email address never holds a space: a cell that wraps mid-address ("cwong@smseng.co" / "m") is joined back without one */
+const tmJoin=(a,b)=>!a?b:/\S*@\S*$/.test(a)&&/^[A-Za-z0-9.-]+(\s|$)/.test(b)&&!/@/.test(b.split(/\s/)[0])||/[-.@]$/.test(a)&&/@/.test(a)?a+b:a+' '+b;
 async function pdfGrid(bytes){
  const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,rows=[];
+ let xs=null,nameCol=null; /* columns found on one page carry over to the pages after it */
  for(let pn=1;pn<=pdf.numPages;pn++){
   const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
   its.sort((a,b)=>b.y-a.y||a.x-b.x);
   const lines=[];its.forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2.5,t.h*0.35));if(l)l.it.push(t);else lines.push({y:t.y,it:[t]})});
   lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(6,t.h*0.9)){c.s+=(t.x-(c.x+c.w)>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
-  /* columns from the header line, else from cell starts */
-  let hdr=null;for(const l of lines){const t=l.cells.map(c=>c.s);const mm=tmMap([t]);if(mm&&mm.n>=2){hdr=l;break}}
-  if(hdr){const xs=hdr.cells.map(c=>c.x);
+  /* columns from the header line, else from the page before, else from cell starts */
+  let hdr=null;for(const l of lines){const t=l.cells.map(c=>c.s);const mm=tmMap([t]);if(mm&&mm.n>=2){hdr=l;xs=l.cells.map(c=>c.x);nameCol=mm.m.name??mm.m.first??null;break}}
+  if(xs){
    const col=x=>{let k=0;for(let i=0;i<xs.length;i++)if(x>=xs[i]-12)k=i;return k};
    let prev=null;
-   lines.forEach(l=>{if(l.y>hdr.y+1){return}const r=Array(xs.length).fill('');l.cells.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});
-    /* a wrapped line continues the row above: close below it, first column empty, no email of its own */
-    if(prev&&l!==hdr&&prev.y-l.y<prev.h*1.9&&!r[0]&&r.some(Boolean)&&!EMAIL_RE.test(r.join(' '))){r.forEach((v,i)=>{if(v)prev.r[i]=prev.r[i]?prev.r[i]+' '+v:v});prev.y=l.y;return}
+   lines.forEach(l=>{if(hdr&&l.y>hdr.y+1)return;const r=Array(xs.length).fill('');l.cells.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});
+    /* a wrapped line continues the row above: close below it, with nothing in the first or the name column */
+    if(prev&&l!==hdr&&prev.y-l.y<prev.h*1.9&&!r[0]&&(nameCol==null||!r[nameCol])&&r.some(Boolean)){r.forEach((v,i)=>{if(v)prev.r[i]=tmJoin(prev.r[i],v)});prev.y=l.y;return}
     rows.push(r);prev={r,y:l.y,h:l.it[0].h}})}
   else lines.forEach(l=>rows.push(l.cells.map(c=>c.s)));
  }
  try{pdf.destroy()}catch(e){}
  return rows;
 }
+/* Word (.docx): every table row becomes a row, every paragraph outside a table a one-cell row; lines inside a cell are joined */
+async function docxGrid(bytes){
+ const Z=await txZip(),z=await Z.loadAsync(bytes),x=await z.file('word/document.xml')?.async('string');
+ if(!x)throw new Error('This Word file has no text.');
+ const doc=new DOMParser().parseFromString(x,'application/xml'),rows=[];
+ const txt=n=>{let s='';const walk=e=>{for(const c of Array.from(e.childNodes||[])){const nm=c.nodeName;if(nm==='w:t')s+=c.textContent;else if(nm==='w:tab'||nm==='w:br'||nm==='w:cr')s+=' ';else if(nm==='w:p'){if(s&&!/\s$/.test(s))s+=' ';walk(c)}else if(nm!=='w:tbl')walk(c)}};walk(n);return s.replace(/\s+/g,' ').trim()};
+ const kids=(e,nm)=>Array.from(e.childNodes||[]).filter(c=>c.nodeName===nm);
+ const body=doc.getElementsByTagName('w:body')[0];if(!body)return rows;
+ const visit=e=>{for(const c of Array.from(e.childNodes||[])){
+  if(c.nodeName==='w:p'){const t=txt(c);if(t)rows.push([t])}
+  else if(c.nodeName==='w:tbl'){kids(c,'w:tr').forEach(tr=>{const r=[];kids(tr,'w:tc').forEach(tc=>{const pr=kids(tc,'w:tcPr')[0],sp=pr&&kids(pr,'w:gridSpan')[0],n=sp?+(sp.getAttribute('w:val')||1):1;r.push(txt(tc));for(let i=1;i<n;i++)r.push('')});rows.push(r)})}
+  else if(c.nodeName==='w:sdt'||c.nodeName==='w:sdtContent')visit(c)}};
+ visit(body);
+ return rows;
+}
 async function tmRead(file){
  const b=new Uint8Array(await file.arrayBuffer());
  if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return pdfGrid(b);
+ if(/\.docx$/i.test(file.name))return docxGrid(b);
  const X=await loadXlsx(),wb=X.read(b,{type:'array'}),rows=[];
  wb.SheetNames.forEach(n=>{X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).forEach(r=>rows.push(r))});
  return rows;
@@ -4869,8 +4902,8 @@ function openTeamImport(){D={kind:'tm',data:{},rows:{},tm:null};drawTeamImport()
 function drawTeamImport(){
  const p=P(),t=D.tm,team=p.team||[];
  const dup=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
- let body=`<p>Upload the project’s communication matrix (Excel, CSV or PDF). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
- <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".xlsx,.xls,.csv,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
+ let body=`<p>Upload the project’s communication matrix (Word, PDF, Excel or CSV). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
+ <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".docx,.xlsx,.xls,.csv,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
  if(t&&t.err)body+=`<p class="warn">${esc(t.err)}</p>`;
  if(t&&t.rows){
   t.rows.forEach(r=>{if(r.dup==null){r.dup=dup(r);if(r.dup)r.on=false}});
@@ -5224,7 +5257,7 @@ function lfScan(list){
   for(const [,ok] of LF_TIERS){const r=c.filter(x=>ok(x.dir)).sort((a,b)=>b.m-a.m);if(r.length){schf[k]=r;break}}if(!schf[k]&&c.length)schf[k]=c.sort((a,b)=>b.m-a.m)});
  // project manual (AP) details kept as separate PDFs: used only when the specifications don't contain them
  const apf=pool.filter(x=>/^AP\s?\d{1,2}[._-]\d{1,3}\b|\bAP[\s_-]*details?\b|project[\s_-]*manual[\s_-]*details?/i.test(x.name));
- const matrix=files.filter(x=>['xlsx','xls','csv','pdf'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
+ const matrix=files.filter(x=>['xlsx','xls','csv','pdf','docx'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
  return {root,files,docs,draw,spec,matrix,cd:!!cdDir,drawFrom,specFrom,schf,apf};
 }
 function lfState(){return D&&D.kind==='lf'?D.lf:null}
@@ -5529,6 +5562,16 @@ function fdsBuild(sch){
    list.push({id:k,room:g(d,'room'),sched:['width','height','thickness','door_type','door_finish','door_style','door_protection','frame_type','frame_finish','frame_style','frame_protection','fire_rating'].map(f=>g(d,f)),shw:g(d,'hardware_group'),rm:g(d,'remarks'),adoSched:!!(d.auto_operator)||/\bADO\b/.test(g(d,'remarks'))})});
   out.doors={list,abbr:leg(dsch.abbreviations),rem:leg(dsch.remarks),title:dsch.title||''}}
  out.from=sch.from||{};return out}
+/* with a room finish schedule read, room tags on the drawings that are not rooms in it (dimensions such as 1220 with a word above) are dropped,
+   as long as most tags on the plans are in the schedule (same numbering) */
+function fdsPrune(data){
+ const R=data.rooms||{},sk=new Set(Object.keys(R).filter(k=>(R[k].c||[]).some(Boolean)));if(sk.size<15)return;
+ // ceiling plans tag rooms with the number alone (no doors there): a schedule room number on a ceiling plan is its tag
+ (data.sheets||[]).forEach(s=>{if(!s.ceil||!(s.lb||[]).length)return;s.rooms=s.rooms||[];s.lb.forEach(([t,x,y])=>{if(sk.has(t)&&!s.rooms.some(r=>r[0]===t&&Math.hypot(r[1]-x,r[2]-y)<80))s.rooms.push([t,x,y])})});
+ let all=0,hit=0;(data.sheets||[]).forEach(s=>(s.rooms||[]).forEach(r=>{all++;if(sk.has(r[0]))hit++}));if(!all||hit/all<0.6)return;
+ (data.sheets||[]).forEach(s=>{if(s.rooms)s.rooms=s.rooms.filter(r=>sk.has(r[0]))});
+ const used=new Set();(data.sheets||[]).forEach(s=>(s.rooms||[]).forEach(r=>used.add(r[0])));
+ Object.keys(R).forEach(k=>{if(!sk.has(k)&&!used.has(k))delete R[k]});data.order=(data.order||Object.keys(R)).filter(k=>R[k])}
 /* door number → its room: 1:03A / 1:03.1 open into 1:03 */
 function fdsDoorRoom(id,rooms){let k=String(id).replace(/\.\d+$/,'');if(rooms[k])return k;k=k.replace(/[A-Z]$/,'');return rooms[k]?k:''}
 /* put the schedules into a drawing set's data (rooms keep their tags on the plans; doors are found by their tags on the floor plans) */
@@ -5540,10 +5583,11 @@ function fdsApply(data,b){
   data.rooms=nr;data.order=[...b.rfs.order,...old.filter(k=>!b.rfs.rooms[k])];
   data.legend.abbr=b.rfs.abbr;data.legend.rem=b.rfs.rem;if(b.rfs.title)data.project.rfsLabel=b.rfs.title;data.src.rfs=[b.rfs.title,fdsFromTxt(b.from.rfs)].filter(Boolean).join(' · ')}
  if(b.hw){data.groups=b.hw.groups;data.src.hw=[b.hw.title,fdsFromTxt(b.from.hw)].filter(Boolean).join(' · ')}
+ fdsPrune(data);
  const groups=data.groups||{},listing={};Object.entries(groups).forEach(([k,G])=>(G.d||[]).forEach(d=>(listing[d]=listing[d]||[]).push(k)));
  let list=null;
  if(b.doors){list=b.doors.list.map(d=>({...d}));data.legend.door={abbr:b.doors.abbr,rem:b.doors.rem};if(b.doors.title)data.project.doorSchedLabel=b.doors.title;data.src.doors=[b.doors.title,fdsFromTxt(b.from.doors)].filter(Boolean).join(' · ')}
- else if(b.hw&&(data.doors||[]).length)list=data.doors.map(d=>({id:d.id,room:d.room,sched:d.sched,shw:d.shw,rm:d.rm,adoSched:/door schedule/.test(d.ado||''),soo:d.soo||'',_keep:d}));
+ else if((b.hw||b.relocate)&&(data.doors||[]).length)list=data.doors.map(d=>({id:d.id,room:d.room,sched:d.sched||Array(12).fill(''),onlyHw:!d.sched,shw:d.shw,rm:d.rm,adoSched:/door schedule/.test(d.ado||''),soo:d.soo||'',_keep:b.relocate&&d.fb==='room'?null:d}));
  if(!list)return data;
  const seen=new Set(list.map(d=>d.id));Object.keys(listing).forEach(k=>{if(!seen.has(k)){seen.add(k);list.push({id:k,room:'',sched:Array(12).fill(''),shw:'',rm:'',adoSched:false,onlyHw:1})}});
  // door tags on the floor plans (sheet.lb, read when the set was built), else the door's room tag
@@ -5717,7 +5761,10 @@ const dwgDiscRank=d=>{const i=DWG_DISCO.indexOf(d);return i<0?99:i};
 /* ---- drawing set: sheet numbers and titles from the title block, rooms from tags, plan links from shared rooms ---- */
 const LF_NUM=/^[A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?$/;
 const LF_SER=n=>{const m=n.match(/^([A-Z]+)-?(\d)/);if(!m)return 'Other';const k=m[1]+m[2];return ({A0:'General',A1:'Site & key plans',A2:'Floor & roof plans',A3:'Reflected ceiling plans',A4:'Elevations & sections',A5:'Wall sections & details',A6:'Stairs',A7:'Enlarged plans',A8:'Interior elevations',A9:'Millwork, finishes & furniture'})[k]||(m[1]==='A'?'Architectural':m[1]+' drawings')};
-const LF_ROOM=/^(?:[A-Z]{0,2}\d{0,2}[:.]\d{2,3}[A-Z]?|[A-Z]?\d{3,4}[A-Z]?)$/;
+const LF_ROOM=/^(?:[A-Z]{0,2}\d{0,2}[A-Z]{0,2}[:.]\d{2,3}[A-Z]?|[A-Z]?\d{3,4}[A-Z]?)$/;
+const LF_TAG=/^(?:VAV|HRV|ERV|RTU|AHU|MAU|MUA|FCU|CUH|UHH|UH|EF|SF|RF|CU|HP|HX|ACU|DOAS|PRV|BFP|DWH|EWH|BLR|FAN|EXH|VFD|MCC|XFMR|ATS|MDP|CRAC)-?\d/;
+const LF_PLAN=/PLAN|\bRCP\b|CEILING|DEMOLITION|NEW CONSTRUCTION|NEW WORK|RENOVATION|LAYOUT/;
+const LF_NOTPLAN=/ELEVATION|SECTION|DETAIL|SCHEDULE|LEGEND|NOTES|DIAGRAM|RISER|COVER|TITLE/;
 const LF_STOP=new Set(['PLP','NFS','ELP','TYP','DN','UP','REF','SIM','CR','EQ','CL','OPEN','ABOVE','BELOW','ADO','HB','FD','NIC','AFF','UNO','MIN','MAX','TO','OF']);
 async function lfBuildSet(f,archOnly,prog){
  const pname=String((P()||{}).name||'').toUpperCase().trim();
@@ -5732,26 +5779,39 @@ async function lfBuildSet(f,archOnly,prog){
   if(its.length>20)anyText=true;
   const frames=dwgFrames(its);
   // sheet number: largest matching text in the title block area
-  let num='',nh=0;its.forEach(t=>{const s=t.s.replace(/\s+/g,'');if(LF_NUM.test(s)){const sc=t.h+(t.x>W*0.7&&t.y>H*0.6?1000:0);if(sc>nh){nh=sc;num=s}}});
+  // (in the title block: lower right, or the strip along the right edge; equipment tags such as VAV-6.05 or RTU-6 elsewhere on the sheet do not count)
+  // on a sheet with a drawing list (many sheet numbers in small text) the title block number is the one clearly larger than the list
+  const nums=its.filter(t=>LF_NUM.test(t.s.replace(/\s+/g,''))),nmed=nums.length>=8?nums.map(t=>t.h).sort((a,b)=>a-b)[nums.length>>1]:0;
+  let num='',nh=0;its.forEach(t=>{const s=t.s.replace(/\s+/g,'');if(LF_NUM.test(s)&&!LF_TAG.test(s)&&t.h>=nmed*1.4){const tb=(t.x>W*0.7&&t.y>H*0.6)||(t.x>W*0.86&&t.y>H*0.3);const sc=t.h+(tb?1000:0);if(sc>nh){nh=sc;num=s}}});
   const ot=otl[i-1]||'',lb=labels&&labels[i-1]||'';
-  if(!num){const m=(ot+' '+lb).match(/\b([A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3})?[A-Z]?)\b/);if(m)num=m[1].replace(/\s+/g,'')}
+  // a bookmark or page label that starts with a sheet number names the sheet
+  const bm=(ot.match(/^\s*([A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?)(?=\s*(?:[-–—:]|$))/)||lb.match(/^\s*([A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?)\s*$/)||[])[1];
+  const numAny=nmed&&nh<1000?'':num;if(bm)num=bm.replace(/\s+/g,'');
+  else if(nh<1000){num='';const m=(ot+' '+lb).match(/\b([A-Z]{1,3}[-\s]?\d{1,3}(?:\.\d{1,3})?[A-Z]?)\b/);if(m)num=m[1].replace(/\s+/g,'')}
   // a sheet with no text (outlined or scanned): Claude reads its number, title and detail titles from pictures of it
-  let cv0=null,ocr0=null;if(its.length<3&&SMP&&!f.noOcr&&(f.ocrN=(f.ocrN||0)+1)<=40){try{prog(`Drawing set: Claude is reading scanned sheet ${i} of ${N}…`);cv0=await renderPage(pg,W,H);const r=await lfSheetOcr(cv0,W,H);if(r&&r.num){num=r.num;ocr0=r}}catch(e){console.warn('sheet OCR',e)}}
-  if(!num)num='Sheet '+i;
+  let cv0=null,ocr0=null;if((its.length<3||!num)&&SMP&&!f.noOcr&&(f.ocrN=(f.ocrN||0)+1)<=40){try{prog(`Drawing set: Claude is reading scanned sheet ${i} of ${N}…`);cv0=await renderPage(pg,W,H);const r=await lfSheetOcr(cv0,W,H);if(r&&r.num){num=r.num;ocr0=r}}catch(e){console.warn('sheet OCR',e)}}
+  if(!num)num=numAny||'Sheet '+i;
   if(archOnly&&/^[A-Z]/.test(num)&&!/^A/i.test(num)&&!/^Sheet /.test(num))continue;
   // title: from the bookmark, else the largest heading-like text in the title block
   let title=ocr0&&ocr0.title?ocr0.title:ot.replace(new RegExp('^\\s*'+num.replace(/[.]/g,'\\.')+'\\s*[-–—:]?\\s*','i'),'').trim();
-  if(!title){const numH=nh>=1000?nh-1000:nh;const cand=its.filter(t=>t.x>W*0.68&&t.y>H*0.55&&t.hor&&t.h<numH*0.95&&t.h>numH*0.25&&/[A-Z]{3,}/.test(t.s)&&!LF_NUM.test(t.s.replace(/\s+/g,''))&&!/project|client|drawn|checked|date|scale|seal|revision|issued|no\.|sheet\s*(no|number|#)/i.test(t.s)&&(!pname||t.s.toUpperCase()!==pname));
-   cand.sort((a,b)=>b.h-a.h);const top=cand[0];if(top){const same=cand.filter(c=>Math.abs(c.h-top.h)<top.h*0.12&&Math.abs(c.x-top.x)<W*0.12&&Math.abs(c.y-top.y)<top.h*3).sort((a,b)=>a.y-b.y);title=same.map(c=>c.s).join(' ')}}
+  let tAlt=[];
+  if(!title){const numH=nh>=1000?nh-1000:(nh||40);const cand=its.filter(t=>t.x>W*0.68&&t.y>H*0.55&&t.hor&&t.h<numH*0.95&&t.h>numH*0.25&&/[A-Z]{3,}/.test(t.s)&&!LF_NUM.test(t.s.replace(/\s+/g,''))&&!/project|client|drawn|checked|date|scale|seal|revision|issued|no\.|sheet\s*(no|number|#)|[A-Z]:\\|\\\\|\.(dwg|rvt|pdf|pln)\b/i.test(t.s)&&(!pname||t.s.toUpperCase()!==pname));
+   cand.sort((a,b)=>b.h-a.h);const used_=new Set();
+   for(const top of cand){if(used_.has(top))continue;const same=cand.filter(c=>Math.abs(c.h-top.h)<top.h*0.12&&Math.abs(c.x-top.x)<W*0.12&&Math.abs(c.y-top.y)<top.h*3).sort((a,b)=>a.y-b.y);same.forEach(c=>used_.add(c));const t_=same.map(c=>c.s).join(' ').replace(/\s+/g,' ').trim();if(t_&&!tAlt.includes(t_))tAlt.push(t_);if(tAlt.length>=4)break}
+   title=tAlt[0]||''}
   title=title.replace(/\s+/g,' ').trim();const T=title.toUpperCase();
-  const disc=dwgDisc(num),isPlan=/PLAN/.test(T),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T),primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
+  const disc=dwgDisc(num),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T);let isPlan=LF_PLAN.test(T)&&!/\bELEVATIONS?\b|\bSECTIONS?\b/.test(T.replace(/PLAN.*$/,''));
+  let primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
   // room tags: a room number with a name printed just above it
   // (also in wings drawn at an angle: each text angle is read in its own turned frame)
-  const rooms=[];if(isPlan)frames.forEach(fr=>{const hor=fr.items;hor.forEach(t=>{const [ox,oy]=fr.back(t.x+t.w/2,t.y-t.h/2);if(!LF_ROOM.test(t.s)||(ox>W*0.8&&oy>H*0.7))return;const cx=t.x+t.w/2;
-    const above=hor.filter(a=>a!==t&&Math.abs(a.x+a.w/2-cx)<70&&t.y-a.y>0&&t.y-a.y<38&&/[A-Za-z]{2,}/.test(a.s)&&!/\d/.test(a.s.replace(/\s/g,'').slice(0,1))&&!LF_STOP.has(a.s.toUpperCase()));
+  const rooms=[];if(!LF_NOTPLAN.test(T)||isPlan)frames.forEach(fr=>{const hor=fr.items;hor.forEach(t=>{const [ox,oy]=fr.back(t.x+t.w/2,t.y-t.h/2);if(!LF_ROOM.test(t.s)||(ox>W*0.8&&oy>H*0.7)||(fr.a&&!t.nat))return;const cx=t.x+t.w/2;
+    const above=hor.filter(a=>a!==t&&(!fr.a||a.nat)&&Math.abs(a.x+a.w/2-cx)<70&&t.y-a.y>0&&t.y-a.y<38&&/[A-Za-z]{2,}/.test(a.s)&&!/\d/.test(a.s.replace(/\s/g,'').slice(0,1))&&!LF_STOP.has(a.s.toUpperCase()));
     if(above.length&&!rooms.some(r=>r[0]===t.s&&Math.hypot(r[1]-ox,r[2]-oy)<60)){const nm=above.sort((a,b)=>b.y-a.y)[0];rooms.push([t.s,Math.round(ox),Math.round(oy),nm.s])}})});
+  if(!isPlan&&rooms.length>=6)isPlan=true;if(!isPlan)rooms.length=0;
+  // a renovation set names its plans by phase ("New Construction - Phase 2"): the architectural plan with room tags that is not demolition or ceiling is the floor plan
+  if(!primary&&isPlan&&!ceil&&disc==='Architectural'&&rooms.length>=5&&/NEW CONSTRUCTION|NEW WORK|RENOVATION|PHASE|FLOOR/.test(T)&&!/DEMOLITION|ENLARGED|FINISH|FURNITURE|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL|CEILING|\bRCP\b/.test(T))primary=true;
   // short number labels on plans (door tags, room numbers): doors in the door schedule are placed on the plans by these
-  const nl=[];if(isPlan&&!ceil)its.forEach(t=>{const r=(t.a||0)*Math.PI/180,x=Math.round(t.x+Math.cos(r)*t.w/2+Math.sin(r)*t.h/2),y=Math.round(t.y+Math.sin(r)*t.w/2-Math.cos(r)*t.h/2);if(x>W*0.86&&y>H*0.85)return;const k=t.s.toUpperCase().replace(/\s+/g,'');if(k.length>10||!/^[A-Z]{0,3}[-:.]?\d{1,4}[A-Z]{0,2}(?:[-.:]\d{1,3}[A-Z]?)?$/.test(k)||!/\d/.test(k))return;if(!nl.some(o=>o[0]===k&&Math.abs(o[1]-x)<20&&Math.abs(o[2]-y)<20))nl.push([k,x,y,Math.round(Math.max(t.w,t.h))])});
+  const nl=[];if(isPlan)its.forEach(t=>{const r=(t.a||0)*Math.PI/180,x=Math.round(t.x+Math.cos(r)*t.w/2+Math.sin(r)*t.h/2),y=Math.round(t.y+Math.sin(r)*t.w/2-Math.cos(r)*t.h/2);if(x>W*0.86&&y>H*0.85)return;const k=t.s.toUpperCase().replace(/\s+/g,'');if(k.length>10||!/^[A-Z]{0,3}[-:.]?\d{1,4}[A-Z]{0,2}(?:[-.:]\d{1,3}[A-Z]?){0,2}$/.test(k)||!/\d/.test(k))return;if(!nl.some(o=>o[0]===k&&Math.abs(o[1]-x)<20&&Math.abs(o[2]-y)<20))nl.push([k,x,y,Math.round(Math.max(t.w,t.h))])});
   // render and store the sheet
   const cv=cv0||await renderPage(pg,W,H);
   /* an update upload looks at each page before it is stored: a sheet that has not changed is skipped */
@@ -5759,13 +5819,16 @@ async function lfBuildSet(f,archOnly,prog){
   let blob=await canvasBlob(cv,'image/webp',0.86);if(!blob||blob.type!=='image/webp')blob=await canvasBlob(cv,'image/jpeg',0.86);
   const up=await assets.upload(blob);
   const th=document.createElement('canvas');th.width=280;th.height=Math.round(280*0.35*H/(0.35*W));try{th.getContext('2d').drawImage(cv,cv.width*0.65,cv.height*0.65,cv.width*0.35,cv.height*0.35,0,0,th.width,th.height)}catch(e){}
-  let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
+  let floor='',part='';if(primary){floor=title.replace(/\s*[-–—]?\s*PART\s+([A-Z])\b.*/i,'').replace(/\bFLOOR PLAN\b|\bPLAN\b/ig,'').replace(/\s*[-–—:]\s*$/,'').trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())+(/FLOOR PLAN/i.test(title)?' Floor':'');floor=floor.replace(/Floor Floor/,'Floor').trim()||'Floor plan';if(!/FLOOR|LEVEL|MAIN|GROUND|BASEMENT|MEZZANINE/.test(T))floor=title.replace(/\s+/g,' ').trim();const pm=title.match(/PART\s+([A-Z])\b/i)||num.match(/\d([A-Z])$/);part=pm?pm[1].toUpperCase():''}
   // callouts: detail bubbles, section and elevation markers, title tags and sheet references, read from the text
   let cx=ocr0?ocr0.cx:[];if(!ocr0)try{cx=dwgScanAll(frames,W,H,num)}catch(e){console.warn('callouts',num,e)}
-  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,pkg:f.name,...(upd0?{_upd:upd0}:{}),...(ocr0?{ocr:1}:{})});
+  sheets.push({num,title,floor,part,ser:disc==='Architectural'?LF_SER(num):disc,disc,ceil,w:W,h:H,img:'/_blob/'+up.id,rooms,rev:'Current',revs:[{rev:'Current',img:'/_blob/'+up.id,date:'',by:f.name}],thumb:th.toDataURL('image/jpeg',0.7),page:i,primary,cx,lb:nl,file:f.name,pkg:f.name,...(upd0?{_upd:upd0}:{}),...(ocr0?{ocr:1}:{}),...(!ocr0&&!ot&&tAlt.length>1?{_ta:tAlt}:{})});
   cv.width=1;cv.height=1;
  }
  try{pdf.destroy()}catch(e){}
+ // a "title" printed on most sheets (the project name, a file path) is not the sheet title: take the next heading in the title block
+ const tf={};sheets.forEach(s=>{const k=s.title.toUpperCase();if(k)tf[k]=(tf[k]||0)+1});
+ sheets.forEach(s=>{if(s._ta&&tf[s.title.toUpperCase()]>=3){const a=s._ta.find(t=>(tf[t.toUpperCase()]||0)<3);if(a)s.title=a}delete s._ta});
  return {sheets,noText:!anyText,file:f.name};
 }
 /* one sheet per number: a later file (newer issue) replaces an earlier one */
@@ -5820,7 +5883,7 @@ function drawAddSets(){
   ${upd?`<p style="margin-top:10px">Choose the reissued drawing PDFs. A sheet with a number already in the set <b>replaces it as a new revision</b> instead of being added twice: the new picture becomes current, the previous issue stays in the sheet’s revision history (‹ Previous revision in the viewer), and site notes, pins and room tags are lined up with the new sheet. Sheet numbers that are not in the set yet are added.</p>`
   :`<p style="margin-top:10px">Choose the drawing set PDFs to add: each consultant’s set (structural, mechanical, electrical, civil, landscape …). Take them from <b>04-CA\\00-Contract Documents</b>; if the project has none there, from <b>04-CA</b>, then <b>3-WD\\Tender</b>.</p>`}
   <label class="btn pri">Choose drawing PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden data-adspick></label>
-  <p class="sub" style="margin-top:12px">${upd?'Each PDF is recorded as an upload package, so a whole update can be taken out again under <b>Manage or delete drawings</b>. ':'New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions, rooms and site notes; only their callout links are read again (use <b>An update</b> above to replace them with a new revision). '}Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
+  <p class="sub" style="margin-top:12px">${upd?'Each PDF is recorded as an upload package, so a whole update can be taken out again under <b>Manage or delete drawings</b>. ':'New sheet numbers are added and sorted by discipline. Sheets already in the set keep their pictures, revisions and site notes; their callout links, room tags and door tags are read again, and doors from the door schedule are placed on the floor plans by their tags (use <b>An update</b> above to replace them with a new revision). '}Every detail bubble, section and elevation marker and sheet reference with searchable text becomes a link. Scanned sheets without text are added without links.</p>`;
  else body=`<ol class="lflog">${A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')}</ol>${A.step==='run'?'<p class="sub">Keep this page open until it finishes. A large set can take a few minutes.</p>':''}`;
  const ft=A.step==='run'?'<span class="sp"></span><span class="sub">Working…</span>':`<span class="sp"></span><button class="btn" data-a="close">${A.step==='done'?'Close':'Cancel'}</button>${A.step==='done'?'<button class="btn pri" data-x="adsview">Open the drawings</button>':''}`;
  openDlg(`<div class="dh"><h3>${upd?'Update upload: revised drawings':'Add or update drawing sets'}</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df">${ft}</div>`);dlg.classList.add('wide');
@@ -5867,7 +5930,9 @@ async function adsRun(files){
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
    if(idx.has(k)&&idx.get(k)>=0){const o=data.sheets[idx.get(k)];
     if(upd&&n._upd){revd.push({o,n})}
-    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title)o.title=n.title;reread.push(n.num)}}
+    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title||/^[A-Z]:\\/i.test(o.title))o.title=n.title;
+     if((n.rooms||[]).length>(o.rooms||[]).length){o.rooms=n.rooms.map(r=>[r[0],Math.round(r[1]*kx),Math.round(r[2]*ky)]);n.rooms.forEach(([rk,,,nm])=>{if(!(data.rooms||{})[rk]){(data.rooms=data.rooms||{})[rk]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(rk)}})}
+     if(!o.floor&&n.floor){o.floor=n.floor;o.part=n.part}reread.push(n.num)}}
    else if(!idx.has(k)){add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
   /* revisions: one sheetrevs record per sheet, aligned against the sheet as it is now; callouts are stored in the set's own coordinates */
   const now=new Date().toISOString();
@@ -5885,6 +5950,11 @@ async function adsRun(files){
   const ord=(data.order_sheets&&data.order_sheets.length===b0?data.order_sheets:data.sheets.slice(0,b0).map((_,i)=>i)).concat(add.map((_,i)=>b0+i));
   data.order_sheets=ord.map((i,pos)=>({i,pos})).sort((a,b)=>dwgDiscRank(data.sheets[a.i].disc||dwgDisc(data.sheets[a.i].num))-dwgDiscRank(data.sheets[b.i].disc||dwgDisc(data.sheets[b.i].num))||a.pos-b.pos).map(o=>o.i);
   data.src={...(data.src||{}),sets:[...((data.src||{}).sets||[]),...files.map(f=>f.name)]};
+  // rooms and door tags read again: plan links, and doors placed by their tags on the plans
+  fdsPrune(data);try{data.xf=lfLinks(data.sheets)}catch(e){}
+  const nd0=(data.doors||[]).filter(d=>(d.locs||[]).length&&d.fb!=='room').length;if((data.doors||[]).length)fdsApply(data,{from:{},relocate:1});
+  const nd=(data.doors||[]).filter(d=>(d.locs||[]).length&&d.fb!=='room').length,nr=new Set();data.sheets.forEach(s=>(s.rooms||[]).forEach(r=>nr.add(r[0])));
+  adsLog(`${nr.size} rooms tagged on the plans${(data.doors||[]).length?`; ${nd} of ${data.doors.length} doors found by their tags on the floor plans${nd>nd0?` (was ${nd0})`:''}`:''}.`);
   adsLog('Saving the drawing set…');
   await dwgSaveRaw(pid,data);
   for(const [id,doc] of revDocs)await (id?db.collection('sheetrevs').doc(id):db.collection('sheetrevs').doc()).set(doc);
