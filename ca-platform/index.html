@@ -4774,7 +4774,7 @@ function navCounts(){
  set('acts',actRows(S.pid).filter(r=>r.status!=='Done').length);
  set('om',(omOf(S.pid)?.cm||[]).filter(c=>c.st!=='Closed').length);
 }
-/* ---------- team from a communication matrix (Excel, CSV or PDF) ---------- */
+/* ---------- team from a communication matrix (Word, PDF, Excel or CSV) ---------- */
 let xlsxP=null;
 function loadXlsx(){
  if(window.XLSX)return Promise.resolve(window.XLSX);
@@ -4782,6 +4782,7 @@ function loadXlsx(){
  return xlsxP;
 }
 const TM_COLS={
+ grp:/^(party|parties|group|category|stakeholder|team|section|organi[sz]ation type)$/i,
  name:/^(name|contact|contact name|person|representative|rep|full name|attention|attn)\b|\bname\b/i,
  co:/company|firm|organi[sz]ation|agency|employer|consultant firm|^consultant$|business/i,
  disc:/role|title|position|discipline|responsib|trade|function|scope|service/i,
@@ -4791,10 +4792,10 @@ const TM_COLS={
 const EMAIL_RE=/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const PHONE_RE=/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?:\s*(?:x|ext\.?)\s*\d+)?/i;
 const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
-/* find the header row and which column holds what */
+/* find the header row and which column holds what. The whole file is searched: an LM-ESP matrix has its project directory after the title block, flow chart and distribution table. */
 function tmMap(rows){
  let best=null;
- rows.slice(0,40).forEach((r,ri)=>{const m={};let n=0;r.forEach((c,ci)=>{const t=clean(c);if(!t||t.length>40)return;
+ rows.forEach((r,ri)=>{if(r.some(c=>EMAIL_RE.test(c)))return;const m={};let n=0;r.forEach((c,ci)=>{const t=clean(c);if(!t||t.length>40)return;
   for(const [k,re] of Object.entries(TM_COLS)){if(re.test(t)&&m[k]==null&&!(k==='phone'&&EMAIL_RE.test(t))){if(k==='phone'&&/fax/i.test(t))continue;m[k]=ci;n++;if(k==='phone'){m.phones=[ci]}break}else if(k==='phone'&&re.test(t)&&m[k]!=null&&!/fax/i.test(t)){(m.phones=m.phones||[m.phone]).push(ci)}}});
   if(n>=2&&(m.email!=null||m.name!=null||m.first!=null)&&(!best||n>best.n))best={ri,m,n,hdr:r.map(clean)}});
  return best;
@@ -4803,63 +4804,95 @@ const TM_DISC=[[/struct/i,'Structural'],[/mech/i,'Mechanical'],[/elec/i,'Electri
 function tmGuess(r,p){
  const co=(r.co||'').toLowerCase(),em=(r.email||'').toLowerCase(),txt=[r.disc,r.grp,r.co].join(' ');
  const near=(a,b)=>a&&b&&(a.includes(b.toLowerCase().split(/[\s,]/)[0])||b.toLowerCase().includes(a.split(/[\s,]/)[0]));
- let role='Other',disc=r.disc||'';
+ let role='Other',disc=r.disc||'';const g=r.grp||'',gd=TM_DISC.find(([re])=>re.test(g));
  if(/lm-?esp|lmesp|lm architectural/i.test(co+' '+em))role='LM-ESP';
+ /* the matrix's own party / group label wins over guessing from the company name */
+ else if(/tenant|occupant/i.test(g)){role='Owner';disc='Tenant'}
+ else if(/\bowner|client/i.test(g))role='Owner';
+ else if(/sub-?contractor|supplier|trade/i.test(g))role='Other';
+ else if(/contractor|construction manager|\bgc\b/i.test(g))role='Contractor';
+ else if(/consult|architect|engineer|design team/i.test(g)||gd)role='Consultant';
+ else if(/authorit|ahj|municipal permit|landlord/i.test(g))role='Other';
  else if(p.owner&&(near(co,p.owner)||/\bowner\b|client/i.test(r.grp||'')))role='Owner';
  else if(p.contractor&&(near(co,p.contractor)||/contractor|construction manager|\bgc\b/i.test(r.grp||'')&&!/sub-?contractor/i.test(r.grp||'')))role='Contractor';
  else if(/engineer|consult|architect|landscape|design|associates|group inc|planning|acoustic|cost/i.test(txt)||/consultant/i.test(r.grp||''))role='Consultant';
- if(role==='Consultant'){const d=TM_DISC.find(([re])=>re.test(txt));if(d)disc=d[1]}
+ if(role==='Consultant'){const d=gd||TM_DISC.find(([re])=>re.test(txt));if(d)disc=d[1]}
  if(role==='Contractor'&&!disc)disc='General contractor';if(role==='Owner'&&!disc)disc='Owner';
  return {role,disc};
 }
+const TM_PARTY=/^(owner|tenant|client|contractor|general contractor|consultants?|architect|prime consultant|landlord|ahj|structural|mechanical|electrical|civil|landscape|interior|envelope|commissioning|code consultant|geotechnical|acoustics?)( consultant| engineer)?$/i;
 function tmRecords(rows,p){
  rows=rows.map(r=>r.map(clean));
- const hm=tmMap(rows),out=[];let grp='',coCtx='';
+ const hm=tmMap(rows),out=[];let grp='',coCtx='',rowGrp='',lastCo='';
  const start=hm?hm.ri+1:0,m=hm?hm.m:{};
  for(let i=start;i<rows.length;i++){
-  const r=rows[i],filled=r.filter(Boolean);if(!filled.length)continue;
+  const r=hm&&rows[i].length<hm.hdr.length?[...rows[i],...Array(hm.hdr.length-rows[i].length).fill('')]:rows[i],filled=r.filter(Boolean);if(!filled.length)continue;
   const joined=filled.join(' '),em=(joined.match(EMAIL_RE)||[''])[0];
-  if(hm&&filled.length===1&&!em&&!PHONE_RE.test(joined)){grp=filled[0];if(!/^(owner|client|contractor|consultants?|architect|sub-?consultants?|general contractor|design team|project team)s?$/i.test(grp))coCtx=grp;else coCtx='';continue}
+  if(hm&&filled.length===1&&!em&&!PHONE_RE.test(joined)){if(filled[0].length>40||/\d|\.$/.test(filled[0]))continue; /* page footers, notes */
+   grp=filled[0];rowGrp='';if(!/^(owner|client|contractor|consultants?|architect|sub-?consultants?|general contractor|design team|project team)s?$/i.test(grp))coCtx=grp;else coCtx='';continue}
   if(hm&&tmMap([r])&&tmMap([r]).n>=2)continue; // repeated header
+  /* a party column (Owner, Tenant, Structural…) is kept; blank cells under a merged party or company carry down from the row above */
+  const blockCont=m.grp!=null?!r[m.grp]:!r[0];
+  if(m.grp!=null&&r[m.grp])rowGrp=r[m.grp];else if(m.grp==null)rowGrp='';
   let name=m.name!=null?r[m.name]:'',co=m.co!=null?r[m.co]:'',disc=m.disc!=null?r[m.disc]:'',email=m.email!=null?(r[m.email].match(EMAIL_RE)||[''])[0]:em;
   if(m.first!=null||m.last!=null)name=[r[m.first]||'',r[m.last]||''].join(' ').trim()||name;
   let phone=(m.phones||[]).map(ci=>{const v=r[ci];if(!v)return '';const h=hm.hdr[ci]||'';return (m.phones.length>1&&/cell|mobile/i.test(h)?'C: ':m.phones.length>1&&/office|direct|tel|phone/i.test(h)?'O: ':'')+v}).filter(Boolean).join(', ');
-  if(!hm){const ph=joined.match(PHONE_RE);phone=ph?ph[0]:'';const rest=filled.filter(c=>!EMAIL_RE.test(c)&&!PHONE_RE.test(c));name=rest[0]||'';co=rest[1]||'';disc=rest[2]||''}
+  if(!hm){const ph=joined.match(PHONE_RE);phone=ph?ph[0]:'';let rest=filled.filter(c=>!EMAIL_RE.test(c)&&!PHONE_RE.test(c));const pg=rest.find(c=>TM_PARTY.test(c));if(pg){rowGrp=pg;rest=rest.filter(c=>c!==pg)}else rowGrp='';name=rest[0]||'';co=rest[1]||'';disc=rest[2]||''}
   if(!email&&!PHONE_RE.test(phone)&&!/[a-z]{2,}\s+[a-z]{2,}/i.test(name))continue;
   if(!email){const e2=joined.match(EMAIL_RE);if(e2)email=e2[0]}
   if(!phone){const p2=joined.match(PHONE_RE);if(p2)phone=p2[0]}
-  if(!co)co=coCtx;
-  const rec={name:clean(name),co:clean(co),disc:clean(disc),email:clean(email),phone:clean(phone),grp};
+  if(!co)co=coCtx||(blockCont?lastCo:'');
+  if(co)lastCo=co;
+  const rec={name:clean(name),co:clean(co),disc:clean(disc),email:clean(email),phone:clean(phone),grp:clean(rowGrp||grp)};
   if(!rec.name&&!rec.email)continue;
   const g=tmGuess(rec,p);out.push({...rec,role:g.role,disc:g.disc,on:true});
  }
  return out;
 }
 /* PDF text into rows and columns */
+/* an email address never holds a space: a cell that wraps mid-address ("cwong@smseng.co" / "m") is joined back without one */
+const tmJoin=(a,b)=>!a?b:/\S*@\S*$/.test(a)&&/^[A-Za-z0-9.-]+(\s|$)/.test(b)&&!/@/.test(b.split(/\s/)[0])||/[-.@]$/.test(a)&&/@/.test(a)?a+b:a+' '+b;
 async function pdfGrid(bytes){
  const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,rows=[];
+ let xs=null,nameCol=null; /* columns found on one page carry over to the pages after it */
  for(let pn=1;pn<=pdf.numPages;pn++){
   const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
   its.sort((a,b)=>b.y-a.y||a.x-b.x);
   const lines=[];its.forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2.5,t.h*0.35));if(l)l.it.push(t);else lines.push({y:t.y,it:[t]})});
   lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(6,t.h*0.9)){c.s+=(t.x-(c.x+c.w)>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
-  /* columns from the header line, else from cell starts */
-  let hdr=null;for(const l of lines){const t=l.cells.map(c=>c.s);const mm=tmMap([t]);if(mm&&mm.n>=2){hdr=l;break}}
-  if(hdr){const xs=hdr.cells.map(c=>c.x);
+  /* columns from the header line, else from the page before, else from cell starts */
+  let hdr=null;for(const l of lines){const t=l.cells.map(c=>c.s);const mm=tmMap([t]);if(mm&&mm.n>=2){hdr=l;xs=l.cells.map(c=>c.x);nameCol=mm.m.name??mm.m.first??null;break}}
+  if(xs){
    const col=x=>{let k=0;for(let i=0;i<xs.length;i++)if(x>=xs[i]-12)k=i;return k};
    let prev=null;
-   lines.forEach(l=>{if(l.y>hdr.y+1){return}const r=Array(xs.length).fill('');l.cells.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});
-    /* a wrapped line continues the row above: close below it, first column empty, no email of its own */
-    if(prev&&l!==hdr&&prev.y-l.y<prev.h*1.9&&!r[0]&&r.some(Boolean)&&!EMAIL_RE.test(r.join(' '))){r.forEach((v,i)=>{if(v)prev.r[i]=prev.r[i]?prev.r[i]+' '+v:v});prev.y=l.y;return}
+   lines.forEach(l=>{if(hdr&&l.y>hdr.y+1)return;const r=Array(xs.length).fill('');l.cells.forEach(c=>{const k=col(c.x);r[k]=r[k]?r[k]+' '+c.s:c.s});
+    /* a wrapped line continues the row above: close below it, with nothing in the first or the name column */
+    if(prev&&l!==hdr&&prev.y-l.y<prev.h*1.9&&!r[0]&&(nameCol==null||!r[nameCol])&&r.some(Boolean)){r.forEach((v,i)=>{if(v)prev.r[i]=tmJoin(prev.r[i],v)});prev.y=l.y;return}
     rows.push(r);prev={r,y:l.y,h:l.it[0].h}})}
   else lines.forEach(l=>rows.push(l.cells.map(c=>c.s)));
  }
  try{pdf.destroy()}catch(e){}
  return rows;
 }
+/* Word (.docx): every table row becomes a row, every paragraph outside a table a one-cell row; lines inside a cell are joined */
+async function docxGrid(bytes){
+ const Z=await txZip(),z=await Z.loadAsync(bytes),x=await z.file('word/document.xml')?.async('string');
+ if(!x)throw new Error('This Word file has no text.');
+ const doc=new DOMParser().parseFromString(x,'application/xml'),rows=[];
+ const txt=n=>{let s='';const walk=e=>{for(const c of Array.from(e.childNodes||[])){const nm=c.nodeName;if(nm==='w:t')s+=c.textContent;else if(nm==='w:tab'||nm==='w:br'||nm==='w:cr')s+=' ';else if(nm==='w:p'){if(s&&!/\s$/.test(s))s+=' ';walk(c)}else if(nm!=='w:tbl')walk(c)}};walk(n);return s.replace(/\s+/g,' ').trim()};
+ const kids=(e,nm)=>Array.from(e.childNodes||[]).filter(c=>c.nodeName===nm);
+ const body=doc.getElementsByTagName('w:body')[0];if(!body)return rows;
+ const visit=e=>{for(const c of Array.from(e.childNodes||[])){
+  if(c.nodeName==='w:p'){const t=txt(c);if(t)rows.push([t])}
+  else if(c.nodeName==='w:tbl'){kids(c,'w:tr').forEach(tr=>{const r=[];kids(tr,'w:tc').forEach(tc=>{const pr=kids(tc,'w:tcPr')[0],sp=pr&&kids(pr,'w:gridSpan')[0],n=sp?+(sp.getAttribute('w:val')||1):1;r.push(txt(tc));for(let i=1;i<n;i++)r.push('')});rows.push(r)})}
+  else if(c.nodeName==='w:sdt'||c.nodeName==='w:sdtContent')visit(c)}};
+ visit(body);
+ return rows;
+}
 async function tmRead(file){
  const b=new Uint8Array(await file.arrayBuffer());
  if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return pdfGrid(b);
+ if(/\.docx$/i.test(file.name))return docxGrid(b);
  const X=await loadXlsx(),wb=X.read(b,{type:'array'}),rows=[];
  wb.SheetNames.forEach(n=>{X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).forEach(r=>rows.push(r))});
  return rows;
@@ -4868,8 +4901,8 @@ function openTeamImport(){D={kind:'tm',data:{},rows:{},tm:null};drawTeamImport()
 function drawTeamImport(){
  const p=P(),t=D.tm,team=p.team||[];
  const dup=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
- let body=`<p>Upload the project’s communication matrix (Excel, CSV or PDF). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
- <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".xlsx,.xls,.csv,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
+ let body=`<p>Upload the project’s communication matrix (Word, PDF, Excel or CSV). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
+ <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".docx,.xlsx,.xls,.csv,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
  if(t&&t.err)body+=`<p class="warn">${esc(t.err)}</p>`;
  if(t&&t.rows){
   t.rows.forEach(r=>{if(r.dup==null){r.dup=dup(r);if(r.dup)r.on=false}});
@@ -5066,7 +5099,7 @@ function lfScan(list){
   for(const [,ok] of LF_TIERS){const r=c.filter(x=>ok(x.dir)).sort((a,b)=>b.m-a.m);if(r.length){schf[k]=r;break}}if(!schf[k]&&c.length)schf[k]=c.sort((a,b)=>b.m-a.m)});
  // project manual (AP) details kept as separate PDFs: used only when the specifications don't contain them
  const apf=pool.filter(x=>/^AP\s?\d{1,2}[._-]\d{1,3}\b|\bAP[\s_-]*details?\b|project[\s_-]*manual[\s_-]*details?/i.test(x.name));
- const matrix=files.filter(x=>['xlsx','xls','csv','pdf'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
+ const matrix=files.filter(x=>['xlsx','xls','csv','pdf','docx'].includes(x.ext)&&/matrix|contact[s]?\b|directory|distribution|team list|consultant list/i.test(x.name)&&!x.old).sort((a,b)=>b.m-a.m);
  return {root,files,docs,draw,spec,matrix,cd:!!cdDir,drawFrom,specFrom,schf,apf};
 }
 function lfState(){return D&&D.kind==='lf'?D.lf:null}
