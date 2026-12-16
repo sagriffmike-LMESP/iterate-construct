@@ -5832,6 +5832,7 @@ async function adsRun(files){
     return {tx:ok?al.tx:0,ty:ok?al.ty:0,ok,score:al.score,rev,pkg:f.name}};
    const res=await lfBuildSet(job,false,t=>adsLog(t,'prog'));A.log[A.log.length-1].c='ok';got.push(...res.sheets);
   }
+  // a new sheet that is a floor plan gets its floor tab (and doors are placed on it), unless a sheet in the set already has that floor
   const add=[],reread=[];
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
    if(idx.has(k)&&idx.get(k)>=0){const o=data.sheets[idx.get(k)];
@@ -5839,7 +5840,7 @@ async function adsRun(files){
     else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);if(!o.disc||o.disc==='Other'){o.disc=n.disc;o.ser=n.ser}if(n.title&&(!o.title||/^[A-Z]:\\/i.test(o.title)||/_/.test(o.title)))o.title=n.title;
      if((n.rooms||[]).length>(o.rooms||[]).length){o.rooms=n.rooms.map(r=>[r[0],Math.round(r[1]*kx),Math.round(r[2]*ky)]);n.rooms.forEach(([rk,,,nm])=>{if(!(data.rooms||{})[rk]){(data.rooms=data.rooms||{})[rk]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(rk)}})}
      if(!o.floor&&n.floor){o.floor=n.floor;o.part=n.part}reread.push(n.num)}}
-   else if(!idx.has(k)){add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
+   else if(!idx.has(k)){const fl=n.floor&&!data.sheets.some(s=>s.floor===n.floor)&&!add.some(s=>s.floor===n.floor);add.push({num:n.num,floor:fl?n.floor:'',part:fl?n.part||'':'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
   /* revisions: one sheetrevs record per sheet, aligned against the sheet as it is now; callouts are stored in the set's own coordinates */
   const now=new Date().toISOString();
   for(const {o,n} of revd){const al=n._upd,u=n._upd;
