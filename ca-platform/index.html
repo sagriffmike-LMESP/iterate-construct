@@ -5601,29 +5601,34 @@ Reply with only this JSON: {"sheet":"","title":"","details":[{"id":"1","title":"
 async function lfPlanOcr(cv,W,H,own,title,plan,prog){
  let lim=null;try{lim=await SMP.limits()}catch(e){}if(!lim||!lim.images||(lim.images.maxCount||0)<1)return null;
  // the drawing area (the title block strip along the right edge is left out) in overlapping parts, small enough that room numbers can be read
- const C=plan?4:2,R=plan?3:2,X1=W*0.87,ov=0.07,tw=X1/C,th=H/R,parts=[];
+ const C=plan?5:3,R=plan?4:3,X1=W*0.87,ov=0.07,tw=X1/C,th=H/R,parts=[];
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=Math.max(0,c*tw-tw*ov),y=Math.max(0,r*th-th*ov),w=Math.min(X1,(c+1)*tw+tw*ov)-x,h=Math.min(H,(r+1)*th+th*ov)-y;parts.push({r,c,x,y,w,h})}
- const crop=p=>{const k=Math.min(1,1568/Math.max(p.w,p.h)),c=document.createElement('canvas');c.width=Math.round(p.w*k);c.height=Math.round(p.h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,p.x,p.y,p.w,p.h,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.85).finally(()=>{c.width=1;c.height=1})};
+ // small enough (about 1.1 megapixels) that the picture Claude sees is the one sent, so the pixel places it gives match this size
+ const crop=p=>{const k=Math.min(1,1568/Math.max(p.w,p.h),Math.sqrt(1100000/(p.w*p.h))),c=document.createElement('canvas');c.width=Math.round(p.w*k);c.height=Math.round(p.h*k);p.cw=c.width;p.ch=c.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,p.x,p.y,p.w,p.h,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.85).finally(()=>{c.width=1;c.height=1})};
  const ask=(p,img)=>SMP.json(`This picture is one part (row ${p.r+1} of ${R}, column ${p.c+1} of ${C}) of the construction drawing sheet ${own}${title?' "'+title+'"':''}, enlarged so its small text can be read. Neighbouring parts overlap it a little. List what is on it, each with its place:
 1. rooms: every room tag, a room name with its room number (often in a small box under the name, such as "OFFICE" over "1G:08", "X-CORRIDOR" over "1G:52", or "CLASSROOM" over "105"). A room number printed alone in a room (as on ceiling plans) counts too, with name "". Number and name exactly as printed; the place is the middle of the number.
 2. doors: every door tag, a door number printed at a door or door swing, often turned 90° (such as "1G:63", "105A" or "1:01.1"), that is not part of a room tag. Number exactly as printed; the place is its middle.
 3. callouts, symbols that point to another drawing: detail and section bubbles (a circle split by a line with the detail number above and the sheet number below, such as "3" over "A5.1", sometimes with a pointer or section line), elevation markers (a square, circle or diamond with a sheet number such as "1.5" or "A8.1" in the middle and elevation numbers around it), and detail title tags (a bubble with a detail number, a drawing title beside it, sometimes with the sheet number in the bubble). For each: kind ("detail", "section", "elevation" or "title"), id (the detail number; for an elevation marker the elevation numbers, comma separated), sheet (the sheet number exactly as printed, "" if there is none), title (for a title tag), its place (the middle of the symbol) and size (its width as a fraction of this picture's width).
 Leave out wall type tags (hexagons such as 9S2), keynote and note symbols, column grid bubbles (such as x1 or C), equipment and furniture labels, dimensions, and anything cut off at the edge of the picture.
-Places are whole numbers from 0 to 1000 across (x) and down (y) this picture. Keep the reply short: no spaces, one entry per thing.
-Reply with only this JSON (r: rooms as [number, name, x, y]; d: doors as [number, x, y]; c: callouts as [kind, id, sheet, title, x, y, size], kind d detail, s section, e elevation, t title tag, size in thousandths of the picture width):
-{"r":[["1G:08","OFFICE",412,220]],"d":[["1G:63",530,310]],"c":[["e","21,22,23,24","1.5","",400,500,30]]}`,{modelTier:'default',images:[img]});
+This picture is ${p.cw} pixels wide and ${p.ch} pixels high. Places are pixel positions in it: x from 0 at the left edge to ${p.cw} at the right edge, y from 0 at the top edge to ${p.ch} at the bottom edge. Be exact: the place must be on the printed number or symbol itself. Keep the reply short: no spaces, one entry per thing.
+Reply with only this JSON (r: rooms as [number, name, x, y]; d: doors as [number, x, y]; c: callouts as [kind, id, sheet, title, x, y, size], kind d detail, s section, e elevation, t title tag, size its width in pixels):
+{"r":[["1G:08","OFFICE",${Math.round(p.cw*0.41)},${Math.round(p.ch*0.22)}]],"d":[["1G:63",${Math.round(p.cw*0.53)},${Math.round(p.ch*0.31)}]],"c":[["e","21,22,23,24","1.5","",${Math.round(p.cw*0.4)},${Math.round(p.ch*0.5)},${Math.round(p.cw*0.03)}]]}`,{modelTier:'default',images:[img]});
  const rooms=[],lb=[],cx=[],near=W*0.012,TAG=/^[A-Z0-9]{1,6}(?:[-:.][A-Z0-9]{1,4}){0,2}$/;
  const at=(p,o)=>[Math.round(p.x+Math.min(1,Math.max(0,o.x))*p.w),Math.round(p.y+Math.min(1,Math.max(0,o.y))*p.h)];
- const P_=v=>{const n=+v;return isFinite(n)&&n>=-20&&n<=1020?Math.min(1,Math.max(0,n/1000)):null};
+ const P_=(v,m)=>{const n=+v;return isFinite(n)&&m>0&&n>=-m*0.02&&n<=m*1.02?Math.min(1,Math.max(0,n/m)):null};
+ // how far a place lies inside its part (0 at the edge, 0.5 in the middle): of two readings of one tag in overlapping parts the one further inside is kept
+ const ctr=(p,x,y)=>Math.min((x-p.x)/p.w,(p.x+p.w-x)/p.w,(y-p.y)/p.h,(p.y+p.h-y)/p.h);
+ const put=(k,x,y,c_)=>{const q=lb.find(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*6);if(!q)lb.push([k,x,y,Math.round(W*0.008),c_]);else if(c_>q[4]){q[1]=x;q[2]=y;q[4]=c_}};
  const take=(p,r)=>{if(!r||typeof r!=='object')return;const A=k=>Array.isArray(r[k])?r[k]:[];
-  A('r').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[2]),fy=P_(o[3]);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});if(x>W*0.86&&y>H*0.7)return;
-   if(!rooms.some(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*3))rooms.push([k,x,y,String(o[1]||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,60)]);
-   if(!lb.some(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*3))lb.push([k,x,y,Math.round(W*0.008)])});
-  A('d').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[1]),fy=P_(o[2]);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});
+  A('r').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[2],p.cw),fy=P_(o[3],p.ch);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});if(x>W*0.86&&y>H*0.7)return;
+   const c_=ctr(p,x,y),nm=String(o[1]||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,60),q=rooms.find(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*6);
+   if(!q)rooms.push([k,x,y,nm,c_]);else if(c_>q[4]){q[1]=x;q[2]=y;q[3]=nm||q[3];q[4]=c_}
+   put(k,x,y,c_)});
+  A('d').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[1],p.cw),fy=P_(o[2],p.ch);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});
    // the same door read twice where two parts overlap
-   if(!lb.some(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near))lb.push([k,x,y,Math.round(W*0.008)])});
-  A('c').forEach(o=>{if(!Array.isArray(o))return;const fx=P_(o[4]),fy=P_(o[5]);if(fx==null||fy==null)return;const kind=String(o[0]||'').toLowerCase(),ref=String(o[2]||'').toUpperCase().replace(/\s+/g,''),ids=String(o[1]||'').toUpperCase().replace(/\s+/g,'');
-   const [x,y]=at(p,{x:fx,y:fy}),d=Math.round(Math.max(W*0.005,Math.min(W*0.02,((+o[6]||30)/1000)*p.w/2)));
+   put(k,x,y,ctr(p,x,y))});
+  A('c').forEach(o=>{if(!Array.isArray(o))return;const fx=P_(o[4],p.cw),fy=P_(o[5],p.ch);if(fx==null||fy==null)return;const kind=String(o[0]||'').toLowerCase(),ref=String(o[2]||'').toUpperCase().replace(/\s+/g,''),ids=String(o[1]||'').toUpperCase().replace(/\s+/g,'');
+   const [x,y]=at(p,{x:fx,y:fy}),d=Math.round(Math.max(W*0.005,Math.min(W*0.02,((+o[6]||p.cw*0.03)/p.cw)*p.w/2)));
    const k=kind[0]==='t'?'t':kind[0]==='e'?'e':'b',r_=k==='t'&&!ref?String(own).toUpperCase():ref;if(!r_||(k!=='t'&&r_===String(own).toUpperCase()&&!ids))return;if(!/^[A-Z]{0,3}-?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?$/.test(r_))return;
    const id=k==='e'?'':ids.split(',')[0].slice(0,6);
    if(cx.some(c=>c[4]===k&&c[6]===r_&&c[5]===id&&Math.hypot((c[0]+c[2])/2-x,(c[1]+c[3])/2-y)<Math.max(near,d)))return;
@@ -5633,7 +5638,7 @@ Reply with only this JSON (r: rooms as [number, name, x, y]; d: doors as [number
   take(p,r);done++;prog(done,parts.length)}};
  await Promise.all([run(),run(),run()]);
  if(fails===parts.length)return null;
- return {rooms,lb,cx}}
+ return {rooms:rooms.map(q=>q.slice(0,4)),lb:lb.map(q=>q.slice(0,4)),cx}}
 /* where a callout points: {sp:'AP1.03'} for a project manual detail, {s:sheet index, id} for a sheet, or null */
 function dwgTarget(c,own,idx){
  const id=String(c[5]||''),r=String(c[6]||'').toUpperCase().replace(/[\s-]/g,'');if(!r)return null;
