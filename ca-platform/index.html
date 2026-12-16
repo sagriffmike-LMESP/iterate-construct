@@ -4893,6 +4893,82 @@ async function docxGrid(bytes){
  visit(body);
  return rows;
 }
+/* ---- Claude reads the matrix ----
+   Communication matrices come in many layouts: a contact table, a Newforma list grouped by company, a routing matrix with
+   one column per person and the names, titles and companies in header rows, contact blocks with the name and email in
+   side-by-side cells, or "Name email" in one cell. Rules can't cover them all, so the whole sheet (every cell with its
+   row and column, merged cells filled in) goes to Claude, which returns the people. The rule-based reader below is the
+   fallback when Claude isn't available (the page opened outside claude.ai) or the call fails. */
+const TM_AI_MAX=120000;
+const tmCol=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-1-m)/26}return s};
+/* routing rows of a distribution grid (RFI: TO, CC, FROM…) say nothing about who people are: two are kept as an example, the rest are left out */
+const TM_CODE=/^(to|cc|bcc|from|to\s*\/\s*from|[oraisc]|x|\u2713|\u2714|yes|no|-)$/i;
+const tmRowsText=rows=>{let codes=0;return rows.map((r,i)=>{const c=(r||[]).map((v,j)=>[j,clean(v)]).filter(([,v])=>v);if(!c.length)return '';
+ const k=c.filter(([,v])=>TM_CODE.test(v)||/^(to|cc)\b/i.test(v)).length;if(k>=4&&k>=c.length-3&&++codes>2)return '';
+ return `R${i+1}: `+c.map(([j,v])=>tmCol(j)+'='+v).join(' | ')}).filter(Boolean).join('\n')};
+async function tmText(file){
+ const b=new Uint8Array(await file.arrayBuffer());
+ if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return tmRowsText(await pdfGrid(b)); /* columns lined up under the header where there is one */
+ if(/\.docx$/i.test(file.name))return tmRowsText(await docxGrid(b));
+ const X=await loadXlsx(),wb=X.read(b,{type:'array'});
+ return wb.SheetNames.map(n=>{const ws=wb.Sheets[n];
+  /* a merged cell's value is repeated across its range, so a company heading over several people's columns reaches each of them */
+  (ws['!merges']||[]).forEach(m=>{const tl=ws[X.utils.encode_cell(m.s)];if(!tl)return;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=X.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:'s',v:tl.v,w:tl.w}}});
+  const rows=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});return rows.some(r=>r.some(Boolean))?`=== Sheet "${n}" ===\n`+tmRowsText(rows):''}).filter(Boolean).join('\n\n');
+}
+async function tmAI(text,p,fname){
+ if(!SMP)throw Object.assign(new Error('Claude is not available here'),{code:'nosmp'});
+ const prompt=`You read a construction project's communication matrix / contact list and list the people in it, for the project team of a contract administration tool used by LM-ESP (the architect; also appears as LM Architectural Group, LM Architects or Environmental Space Planning / ESP).
+Project: ${[p.no,p.name].filter(Boolean).join(' ')||'unknown'}. Owner on file: ${p.owner||'unknown'}. Contractor on file: ${p.contractor||'unknown'}.
+File: ${fname}
+
+The file's cells are below, one line per row ("R12: C=…" is row 12, column C; " | " separates cells; empty cells are left out). For a PDF the rows are its text lines, with columns lined up under the header row where one was found. Layouts vary:
+- a table with a header row (name, company, title, email, phone…), sometimes grouped under headings such as "Consultant - Mechanical" or "Client";
+- a routing / distribution matrix with one COLUMN per person: the company (with the party in brackets, e.g. "SMS (Mechanical)", "Bockstael Construction (Construction Manager)") and the job title and name in header rows above the TO/CC/FROM grid; the emails are often in a separate contact block further down;
+- contact blocks where a name and its email sit in neighbouring cells, or "Name email" in one cell;
+- a project directory after a title block, flow chart and notes.
+Put together everything known about each person from all parts of the file (company and party from the column or group heading, title from the header rows, email and phone from the contact block). Match an email to a person by the name it sits beside, not by position alone; if the address plainly belongs to someone else, still give the email that sits beside the name.
+
+Rules:
+- One entry per real person. Skip placeholders ("[Insert Name]", "Name", "email address", "TBC", blank), routing codes (TO, CC, FROM) and document types.
+- A shared or role mailbox with no person (admin@, shopdrawings@, "Admin", "project manager@…") is an entry with shared true, name set to what it is for (e.g. "Admin", "Shop drawings"), and its company.
+- role is one of Owner, Contractor, Consultant, LM-ESP, Other. Owner includes the owner's representatives and project managers, and tenants or users. Contractor includes the general contractor and construction manager and their staff. Consultant is any design or engineering consultant, including envelope, code, commissioning, food service, hardware, security. Subcontractors, suppliers and authorities are Other.
+- discipline: for a consultant, the trade (Structural, Mechanical, Electrical, Civil, Landscape, Interior, Envelope, Sustainability, Fire protection, Geotechnical, Acoustics, Cost consultant, Commissioning, Food service, Survey, Security, or what the file says); for anyone else, "Tenant" for a tenant, otherwise empty.
+- title: the person's job title as written (Project Manager, Contract Administrator, Site Superintendent…).
+- Copy names, emails and phone numbers exactly; never invent one. Several phone numbers: "O: …, C: …". Use an empty string for anything not given.
+
+CELLS:
+<<<
+${text.slice(0,TM_AI_MAX)}
+>>>${text.length>TM_AI_MAX?'\n(The file continues; only the part above was sent.)':''}
+
+Reply with only this JSON:
+{"people":[{"name":"","company":"","party":"the group / column heading it sits under","role":"Owner|Contractor|Consultant|LM-ESP|Other","discipline":"","title":"","email":"","phone":"","shared":false}]}`;
+ let r;
+ for(let a=0;;a++){
+  try{r=await SMP.json(prompt,{modelTier:'complex'});break}
+  catch(e){if(e&&e.code==='rate_limited'&&e.reason!=='usage_limit'&&a<3){await new Promise(z=>setTimeout(z,15000*(a+1)));continue}
+   if(e&&(e.code==='invalid_json'||e.code==='empty_completion')&&a<1)continue;throw e}}
+ const ROLES=['Owner','Contractor','Consultant','LM-ESP','Other'],seen=new Set(),out=[];
+ (Array.isArray(r&&r.people)?r.people:[]).forEach(x=>{if(!x||typeof x!=='object')return;
+  const em=(clean(x.email).match(EMAIL_RE)||[''])[0],rec={name:clean(x.name),co:clean(x.company),disc:'',email:em,phone:clean(x.phone),grp:clean(x.party)};
+  if(/^\[|insert name|^name$|^email( address)?$|^tb[cd]$/i.test(rec.name))rec.name='';
+  if(!rec.name&&!rec.email)return;
+  const k=(rec.email||rec.name+'|'+rec.co).toLowerCase();if(seen.has(k))return;seen.add(k);
+  const g=tmGuess({...rec,disc:clean(x.discipline)||clean(x.title)},p);
+  let role=ROLES.includes(x.role)?x.role:clean(x.discipline)&&!/tenant/i.test(x.discipline)?'Consultant':g.role;if(g.role==='LM-ESP')role='LM-ESP';
+  const disc=role==='Consultant'?(clean(x.discipline)||g.disc):role==='Owner'&&/tenant/i.test(x.discipline||'')?'Tenant':(clean(x.title)||clean(x.discipline)||(role==='Contractor'?'General contractor':role==='Owner'?'Owner':''));
+  out.push({...rec,role,disc,on:!x.shared,shared:!!x.shared})});
+ return out;
+}
+/* read a matrix: Claude first, the rules if Claude can't */
+async function tmExtract(file,p,onStep){
+ let why='';
+ if(SMP){try{onStep&&onStep('Claude is reading the matrix…');const recs=await tmAI(await tmText(file),p,file.name);if(recs.length)return {recs,how:'ai'};why='Claude found no people in it'}
+  catch(e){console.error(e);why=e&&e.code==='nosmp'?'':'Claude could not read it ('+(e.message||e.code||e)+')'}}
+ const recs=tmRecords(await tmRead(file),p);
+ return {recs,how:'rules',why};
+}
 async function tmRead(file){
  const b=new Uint8Array(await file.arrayBuffer());
  if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return pdfGrid(b);
@@ -4907,14 +4983,16 @@ function drawTeamImport(){
  const dup=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
  let body=`<p>Upload the project’s communication matrix (Word, PDF, Excel or CSV). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
  <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".docx,.xlsx,.xls,.csv,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
+ if(t&&t.busy)body+=`<p class="sub" id="tm_busy" style="margin-top:12px">${esc(t.busy)}</p>`;
  if(t&&t.err)body+=`<p class="warn">${esc(t.err)}</p>`;
+ if(t&&t.rows&&t.how==='rules')body+=`<p class="sub" style="margin-top:10px">Read without Claude${t.why?' – '+esc(t.why):''}. Layouts other than a plain contact table may not come through; open the platform in claude.ai to have Claude read it.</p>`;
  if(t&&t.rows){
   t.rows.forEach(r=>{if(r.dup==null){r.dup=dup(r);if(r.dup)r.on=false}});
   const n=t.rows.filter(r=>r.on).length;
-  body+=`<p class="sub" style="margin-top:14px">${esc(t.file)}: ${t.rows.length} ${t.rows.length===1?'person':'people'} found${t.rows.some(r=>r.dup)?', some already on the team (unticked)':''}. Check the role and discipline – consultants’ disciplines become the review choices.</p>
+  body+=`<p class="sub" style="margin-top:14px">${esc(t.file)}: ${t.rows.length} ${t.rows.length===1?'person':'people'} found${t.how==='ai'?' by Claude':''}${t.rows.some(r=>r.dup)?', some already on the team (unticked)':''}${t.rows.some(r=>r.shared)?', shared mailboxes unticked':''}. Check the role and discipline – consultants’ disciplines become the review choices.</p>
   <div class="rows scroll tmrows"><table><thead><tr><th style="width:3em">Add</th><th>Role</th><th>Discipline / title</th><th>Company</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>${t.rows.map((r,i)=>`<tr${r.dup?' class="dupr"':''}><td style="width:3em"><input type="checkbox" data-tm="${i}" data-k="on"${r.on?' checked':''} aria-label="Add ${esc(r.name||r.email)}"></td>
    <td style="width:9em"><select data-tm="${i}" data-k="role" aria-label="Role">${['Owner','Contractor','Consultant','LM-ESP','Other'].map(o=>`<option${r.role===o?' selected':''}>${o}</option>`).join('')}</select></td>
-   ${['disc','co','name','email','phone'].map(k=>`<td><textarea class="one" rows="1" data-tm="${i}" data-k="${k}" aria-label="${k}">${esc(r[k])}</textarea>${k==='name'&&r.dup?'<div class="sub">Already on the team</div>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   ${['disc','co','name','email','phone'].map(k=>`<td><textarea class="one" rows="1" data-tm="${i}" data-k="${k}" aria-label="${k}">${esc(r[k])}</textarea>${k==='name'&&r.dup?'<div class="sub">Already on the team</div>':''}${k==='name'&&r.shared?'<div class="sub">Shared mailbox</div>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="fg" style="margin-top:12px"><label class="cb"><input type="checkbox" id="tm_replace"> Replace the current team (${team.length} ${team.length===1?'person':'people'}) instead of adding</label></div>`;
   D.n=n;
  }
@@ -4923,8 +5001,10 @@ function drawTeamImport(){
 }
 function tmSync(){if(!D||D.kind!=='tm'||!D.tm||!D.tm.rows)return;dlg.querySelectorAll('[data-tm]').forEach(e=>{const r=D.tm.rows[+e.dataset.tm];if(r)r[e.dataset.k]=e.type==='checkbox'?e.checked:e.value})}
 async function tmFile(f){
- D.tm={file:f.name,busy:1};toast('Reading '+f.name+'…');
- try{const rows=await tmRead(f);const recs=tmRecords(rows,P());D.tm={file:f.name,rows:recs,err:recs.length?'':'No names or contact details were found. Check that the file has a table with names and emails.'}}
+ D.tm={file:f.name,busy:'Reading '+f.name+'…'};drawTeamImport();
+ try{const {recs,how,why}=await tmExtract(f,P(),m=>{if(D&&D.kind==='tm'&&D.tm&&D.tm.busy){D.tm.busy=m;const b=dlg.querySelector('#tm_busy');if(b)b.textContent=m}});
+  if(!D||D.kind!=='tm')return;
+  D.tm={file:f.name,rows:recs,how,why,err:recs.length?'':'No names or contact details were found. Check that the file has the project contacts in it.'}}
  catch(e){console.error(e);D.tm={file:f.name,err:'The file could not be read ('+(e.message||e)+').'}}
  drawTeamImport();
 }
@@ -5171,7 +5251,7 @@ async function lfGo(){
   }
   // 2. team
   if(L.matI>=0&&sc.matrix[L.matI]){const mf=sc.matrix[L.matI];lfLog('Reading the communication matrix '+mf.name+'…');
-   try{const recs=tmRecords(await tmRead(mf.f),P()),team=P().team||[],has=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
+   try{const recs=(await tmExtract(mf.f,P(),m=>lfLog(m))).recs.filter(r=>r.on),team=P().team||[],has=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
     const add=recs.filter(r=>!has(r)).map(r=>({role:r.role,disc:r.disc,co:r.co,name:r.name,email:r.email,phone:r.phone}));
     if(add.length){const nt=[...team,...add];await db.doc('projects/'+pid).update({team:JSON.parse(JSON.stringify(nt))});S.projects[pid].team=nt}
     lfLog(`Team: ${add.length} added from ${mf.name}${recs.length-add.length?`, ${recs.length-add.length} already on the team`:''}. Check roles on Project & team.`,'ok')}catch(e){lfLog('The communication matrix could not be read: '+(e.message||e),'warn')}}
