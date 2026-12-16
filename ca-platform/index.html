@@ -5601,7 +5601,7 @@ Reply with only this JSON: {"sheet":"","title":"","details":[{"id":"1","title":"
 async function lfPlanOcr(cv,W,H,own,title,plan,prog){
  let lim=null;try{lim=await SMP.limits()}catch(e){}if(!lim||!lim.images||(lim.images.maxCount||0)<1)return null;
  // the drawing area (the title block strip along the right edge is left out) in overlapping parts, small enough that room numbers can be read
- const C=plan?4:3,R=plan?3:2,X1=W*0.87,ov=0.07,tw=X1/C,th=H/R,parts=[];
+ const C=plan?4:2,R=plan?3:2,X1=W*0.87,ov=0.07,tw=X1/C,th=H/R,parts=[];
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=Math.max(0,c*tw-tw*ov),y=Math.max(0,r*th-th*ov),w=Math.min(X1,(c+1)*tw+tw*ov)-x,h=Math.min(H,(r+1)*th+th*ov)-y;parts.push({r,c,x,y,w,h})}
  const crop=p=>{const k=Math.min(1,1568/Math.max(p.w,p.h)),c=document.createElement('canvas');c.width=Math.round(p.w*k);c.height=Math.round(p.h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,p.x,p.y,p.w,p.h,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.85).finally(()=>{c.width=1;c.height=1})};
  const ask=(p,img)=>SMP.json(`This picture is one part (row ${p.r+1} of ${R}, column ${p.c+1} of ${C}) of the construction drawing sheet ${own}${title?' "'+title+'"':''}, enlarged so its small text can be read. Neighbouring parts overlap it a little. List what is on it, each with its place:
@@ -5646,7 +5646,7 @@ function dwgTarget(c,own,idx){
 }
 /* discipline from the sheet number prefix: A architectural, S structural, M mechanical, E electrical, C civil, L landscape … */
 function dwgDisc(num){const p=(String(num||'').toUpperCase().match(/^[A-Z]+/)||[''])[0];
- return ({A:'Architectural',AP:'Architectural',AD:'Architectural',AS:'Architectural',G:'General',T:'General',CS:'General',ID:'Interior design',I:'Interior design',S:'Structural',SD:'Structural',M:'Mechanical',H:'Mechanical',HVAC:'Mechanical',MP:'Mechanical',P:'Plumbing',PL:'Plumbing',FP:'Fire protection',FS:'Fire protection',SP:'Fire protection',E:'Electrical',EL:'Electrical',FA:'Electrical',TC:'Telecommunications',C:'Civil',CV:'Civil',V:'Civil',L:'Landscape',LS:'Landscape',K:'Food service',Q:'Food service'})[p]||(p?'Other':'Architectural')}
+ return ({A:'Architectural',AP:'Architectural',AD:'Architectural',AS:'Architectural',G:'General',T:'General',CS:'General',ID:'Interior design',I:'Interior design',S:'Structural',SD:'Structural',M:'Mechanical',H:'Mechanical',HVAC:'Mechanical',MP:'Mechanical',P:'Plumbing',PL:'Plumbing',FP:'Fire protection',FS:'Fire protection',SP:'Fire protection',E:'Electrical',EL:'Electrical',FA:'Electrical',TC:'Telecommunications',C:'Civil',CV:'Civil',V:'Civil',L:'Landscape',LS:'Landscape',K:'Food service',Q:'Food service'})[p]||({A:'Architectural',S:'Structural',M:'Mechanical',E:'Electrical',P:'Plumbing',C:'Civil',L:'Landscape'})[p[0]]||(p?'Other':'Architectural')}
 const DWG_DISCO=['General','Architectural','Interior design','Structural','Mechanical','Plumbing','Fire protection','Electrical','Telecommunications','Civil','Landscape','Food service','Other'];
 const dwgDiscRank=d=>{const i=DWG_DISCO.indexOf(d);return i<0?99:i};
 /* ---- drawing set: sheet numbers and titles from the title block, rooms from tags, plan links from shared rooms ---- */
@@ -5685,15 +5685,18 @@ async function lfBuildSet(f,archOnly,prog){
   if(archOnly&&/^[A-Z]/.test(num)&&!/^A/i.test(num)&&!/^Sheet /.test(num))continue;
   // title: from the bookmark, else the largest heading-like text in the title block
   let title=ocr0&&ocr0.title?ocr0.title:ot.replace(new RegExp('^\\s*'+num.replace(/[.]/g,'\\.')+'\\s*[-–—:]?\\s*','i'),'').trim();
+  if(title&&(/_/.test(title)||/\.(pdf|dwg)$/i.test(title)||title.toUpperCase().endsWith(num)))title='';
   let tAlt=[];
   if(!title){const numH=nh>=1000?nh-1000:(nh||40);const cand=its.filter(t=>t.x>W*0.68&&t.y>H*0.55&&t.hor&&t.h<numH*0.95&&t.h>numH*0.25&&/[A-Z]{3,}/.test(t.s)&&!LF_NUM.test(t.s.replace(/\s+/g,''))&&!/project|client|drawn|checked|date|scale|seal|revision|issued|no\.|sheet\s*(no|number|#)|[A-Z]:\\|\\\\|\.(dwg|rvt|pdf|pln)\b/i.test(t.s)&&(!pname||t.s.toUpperCase()!==pname));
    cand.sort((a,b)=>b.h-a.h);const used_=new Set();
    for(const top of cand){if(used_.has(top))continue;const same=cand.filter(c=>Math.abs(c.h-top.h)<top.h*0.12&&Math.abs(c.x-top.x)<W*0.12&&Math.abs(c.y-top.y)<top.h*3).sort((a,b)=>a.y-b.y);same.forEach(c=>used_.add(c));const t_=same.map(c=>c.s).join(' ').replace(/\s+/g,' ').trim();if(t_&&!tAlt.includes(t_))tAlt.push(t_);if(tAlt.length>=4)break}
    title=tAlt[0]||''}
+  if(!title&&!ocr0&&SMP&&!f.noOcr&&(f.ocrN=(f.ocrN||0)+1)<=60){try{prog(`Drawing set: Claude is reading the title block of sheet ${i} of ${N}…`);if(!cv0)cv0=await renderPage(pg,W,H);const r=await lfSheetOcr(cv0,W,H);if(r&&r.title)title=r.title}catch(e){console.warn('title OCR',e)}}
   title=title.replace(/\s+/g,' ').trim();const T=title.toUpperCase();
   const disc=dwgDisc(num),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T);let isPlan=LF_PLAN.test(T)&&!/\bELEVATIONS?\b|\bSECTIONS?\b/.test(T.replace(/PLAN.*$/,''));
   // a drawing with no searchable text in it (outlined, as in a sealed PDF, or scanned): Claude reads room tags, door tags and callouts from enlarged parts of the sheet
-  let tl=null;if(SMP&&!f.noOcr&&its.filter(t=>t.x<W*0.86).length<15&&(f.tileN=(f.tileN||0)+1)<=40){try{if(!cv0)cv0=await renderPage(pg,W,H);tl=await lfPlanOcr(cv0,W,H,num,title,isPlan,(d,n)=>prog(`Drawing set: Claude is reading room tags, door tags and callouts on ${num} (part ${d} of ${n}, sheet ${i} of ${N})…`))}catch(e){console.warn('drawing OCR',num,e)}}
+  const noRead=!isPlan&&/SCHEDULE|DIAGRAM|RISER|LEGEND|GENERAL NOTES|FRONT PAGE|COVER|TITLE SHEET|DRAWING LIST|SPECIFICATION/.test(T);
+  let tl=null;if(SMP&&!f.noOcr&&!noRead&&its.filter(t=>t.x<W*0.86).length<15&&(f.tileN=(f.tileN||0)+1)<=60){try{if(!cv0)cv0=await renderPage(pg,W,H);tl=await lfPlanOcr(cv0,W,H,num,title,isPlan,(d,n)=>prog(`Drawing set: Claude is reading room tags, door tags and callouts on ${num} (part ${d} of ${n}, sheet ${i} of ${N})…`))}catch(e){console.warn('drawing OCR',num,e)}}
   let primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
   // room tags: a room number with a name printed just above it
   // (also in wings drawn at an angle: each text angle is read in its own turned frame)
@@ -5826,7 +5829,7 @@ async function adsRun(files){
   for(const n of lfDedupe(got)){const k=String(n.num).toUpperCase();
    if(idx.has(k)&&idx.get(k)>=0){const o=data.sheets[idx.get(k)];
     if(upd&&n._upd){revd.push({o,n})}
-    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);o.disc=o.disc||n.disc;if(!o.title||/^[A-Z]:\\/i.test(o.title))o.title=n.title;
+    else{const kx=o.w/n.w,ky=o.h/n.h;o.cx=(n.cx||[]).map(c=>[Math.round(c[0]*kx),Math.round(c[1]*ky),Math.round(c[2]*kx),Math.round(c[3]*ky),...c.slice(4)]);if((n.lb||[]).length)o.lb=n.lb.map(l=>[l[0],Math.round(l[1]*kx),Math.round(l[2]*ky),l[3]]);if(!o.disc||o.disc==='Other'){o.disc=n.disc;o.ser=n.ser}if(n.title&&(!o.title||/^[A-Z]:\\/i.test(o.title)||/_/.test(o.title)))o.title=n.title;
      if((n.rooms||[]).length>(o.rooms||[]).length){o.rooms=n.rooms.map(r=>[r[0],Math.round(r[1]*kx),Math.round(r[2]*ky)]);n.rooms.forEach(([rk,,,nm])=>{if(!(data.rooms||{})[rk]){(data.rooms=data.rooms||{})[rk]={n:nm||'',h:'',p:0,c:[]};(data.order=data.order||[]).push(rk)}})}
      if(!o.floor&&n.floor){o.floor=n.floor;o.part=n.part}reread.push(n.num)}}
    else if(!idx.has(k)){add.push({num:n.num,floor:'',part:'',title:n.title,ser:n.ser,disc:n.disc,ceil:n.ceil,w:n.w,h:n.h,img:n.img,rooms:n.rooms.map(r=>[r[0],r[1],r[2]]),rev:upd?revOf[n.pkg]||n.rev:n.rev,revs:upd?(n.revs||[]).map(v=>({...v,rev:revOf[n.pkg]||v.rev})):n.revs,cx:n.cx||[],pkg:n.pkg||n.file,pkgAt:today(),...((n.lb||[]).length?{lb:n.lb}:{})});idx.set(k,-1)}}
