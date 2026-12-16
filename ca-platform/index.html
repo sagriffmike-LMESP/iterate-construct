@@ -4805,7 +4805,7 @@ function tmGuess(r,p){
  const co=(r.co||'').toLowerCase(),em=(r.email||'').toLowerCase(),txt=[r.disc,r.grp,r.co].join(' ');
  const near=(a,b)=>a&&b&&(a.includes(b.toLowerCase().split(/[\s,]/)[0])||b.toLowerCase().includes(a.split(/[\s,]/)[0]));
  let role='Other',disc=r.disc||'';const g=r.grp||'',gd=TM_DISC.find(([re])=>re.test(g));
- if(/lm-?esp|lmesp|lm architectural/i.test(co+' '+em))role='LM-ESP';
+ if(/lm-?esp|lmesp|lm architectural|lm-architects|environmental space planning|esp-intdesigners/i.test(co+' '+em))role='LM-ESP';
  /* the matrix's own party / group label wins over guessing from the company name */
  else if(/tenant|occupant/i.test(g)){role='Owner';disc='Tenant'}
  else if(/\bowner|client/i.test(g))role='Owner';
@@ -4816,20 +4816,22 @@ function tmGuess(r,p){
  else if(p.owner&&(near(co,p.owner)||/\bowner\b|client/i.test(r.grp||'')))role='Owner';
  else if(p.contractor&&(near(co,p.contractor)||/contractor|construction manager|\bgc\b/i.test(r.grp||'')&&!/sub-?contractor/i.test(r.grp||'')))role='Contractor';
  else if(/engineer|consult|architect|landscape|design|associates|group inc|planning|acoustic|cost/i.test(txt)||/consultant/i.test(r.grp||''))role='Consultant';
- if(role==='Consultant'){const d=gd||TM_DISC.find(([re])=>re.test(txt));if(d)disc=d[1]}
+ if(role==='Consultant'){const f=v=>v&&TM_DISC.find(([re])=>re.test(v)),d=f(r.disc)||f(r.co)||gd||f(txt);if(d)disc=d[1]}
+ disc=disc.replace(/[\s;,]+$/,'');
  if(role==='Contractor'&&!disc)disc='General contractor';if(role==='Owner'&&!disc)disc='Owner';
  return {role,disc};
 }
 const TM_PARTY=/^(owner|tenant|client|contractor|general contractor|consultants?|architect|prime consultant|landlord|ahj|structural|mechanical|electrical|civil|landscape|interior|envelope|commissioning|code consultant|geotechnical|acoustics?)( consultant| engineer)?$/i;
 function tmRecords(rows,p){
  rows=rows.map(r=>r.map(clean));
- const hm=tmMap(rows),out=[];let grp='',coCtx='',rowGrp='',lastCo='';
+ const hm=tmMap(rows),out=[];let grp='',coCtx='',rowGrp='',lastCo='',lastHead=-9;
  const start=hm?hm.ri+1:0,m=hm?hm.m:{};
  for(let i=start;i<rows.length;i++){
   const r=hm&&rows[i].length<hm.hdr.length?[...rows[i],...Array(hm.hdr.length-rows[i].length).fill('')]:rows[i],filled=r.filter(Boolean);if(!filled.length)continue;
   const joined=filled.join(' '),em=(joined.match(EMAIL_RE)||[''])[0];
   if(hm&&filled.length===1&&!em&&!PHONE_RE.test(joined)){if(filled[0].length>40||/\d|\.$/.test(filled[0]))continue; /* page footers, notes */
-   grp=filled[0];rowGrp='';if(!/^(owner|client|contractor|consultants?|architect|sub-?consultants?|general contractor|design team|project team)s?$/i.test(grp))coCtx=grp;else coCtx='';continue}
+   /* a heading that wraps ("Consultant - Sustainability" / "& Commissioning") is one heading */
+   grp=lastHead===i-1&&grp?grp+' '+filled[0]:filled[0];lastHead=i;rowGrp='';if(!/\b(owner|client|tenant|contractor|consultants?|architect|sub-?consultants?|design team|project team)s?\b/i.test(grp))coCtx=grp;else coCtx='';continue}
   if(hm&&tmMap([r])&&tmMap([r]).n>=2)continue; // repeated header
   /* a party column (Owner, Tenant, Structural…) is kept; blank cells under a merged party or company carry down from the row above */
   const blockCont=m.grp!=null?!r[m.grp]:!r[0];
@@ -4856,7 +4858,9 @@ async function pdfGrid(bytes){
  const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false}).promise,rows=[];
  let xs=null,nameCol=null; /* columns found on one page carry over to the pages after it */
  for(let pn=1;pn<=pdf.numPages;pn++){
-  const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.abs(t.transform[3])||8}));
+  /* positions as the page is shown: Bluebeam/Newforma lists are often rotated pages (/Rotate 90), where raw text x/y run down the sheet */
+  const pg=await pdf.getPage(pn),tc=await pg.getTextContent(),vp=pg.getViewport({scale:1}),U=L.Util;
+  const its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=U.transform(vp.transform,t.transform),h=Math.hypot(t.transform[2],t.transform[3])||8;return {s:t.str,x:m[4],y:-m[5],w:t.width,h,up:Math.abs(m[1])>Math.abs(m[0])}}).filter(t=>!t.up);
   its.sort((a,b)=>b.y-a.y||a.x-b.x);
   const lines=[];its.forEach(t=>{const l=lines.find(l=>Math.abs(l.y-t.y)<=Math.max(2.5,t.h*0.35));if(l)l.it.push(t);else lines.push({y:t.y,it:[t]})});
   lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];l.it.forEach(t=>{const c=cells[cells.length-1];if(c&&t.x-(c.x+c.w)<Math.max(6,t.h*0.9)){c.s+=(t.x-(c.x+c.w)>1?' ':'')+t.s;c.w=t.x+t.w-c.x}else cells.push({...t})});l.cells=cells});
