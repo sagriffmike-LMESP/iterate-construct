@@ -2787,7 +2787,7 @@ function vDocs(t){
  let its=itemsOf(S.pid).filter(i=>i.type===t);const total=its.length;
  if(f.state==='open')its=its.filter(liveOf);
  if(f.state==='late')its=its.filter(i=>isOpen(i)&&i.due&&dd(today(),i.due)<0);
- if(f.q){const q=f.q.toLowerCase();its=its.filter(i=>[ref(i,p),i.num,i.title,i.spec,i.disc,rtText(i.desc),rtText(i.resp),i.from].join(' ').toLowerCase().includes(q))}
+ if(f.q){const q=f.q.toLowerCase();its=its.filter(i=>[ref(i,p),i.num,i.cref,i.title,i.spec,i.disc,rtText(i.desc),rtText(i.resp),i.from].join(' ').toLowerCase().includes(q))}
  its.sort((a,b)=>(b.num||0)-(a.num||0)||(b.rev||0)-(a.rev||0));
  const R=i=>`<span class="ref">${esc(ref(i,p))}</span>`,TI=i=>esc(i.title)+(i.spec||(t==='SUB'&&i.disc)?`<div class="sub">${esc([i.spec,t==='SUB'?i.disc:'',t==='SUB'?((i.reqs||[]).length?(i.reqs.length===1?'1 spec requirement':i.reqs.length+' spec requirements'):'not linked to a spec requirement'):''].filter(Boolean).join(' · '))}</div>`:''),
   DT=k=>i=>esc(fd(i[k])),ST=i=>esc(stLabel(i))+(i.result?`<div class="sub">${esc(i.result)}</div>`:''),BA=i=>isOpen(i)?ballChip(ballOf(i),p):'',DU=i=>dueChip(i.due,!isOpen(i)),AM=i=>money$(i.amount),
@@ -2803,7 +2803,7 @@ function vDocs(t){
   FSR:[['Ref',R],['Title',TI],['Review date',DT('issued')],['Status',ST]],
   MIN:[['Ref',R],['Title',TI],['Meeting date',DT('issued')],['Open actions',i=>{const n=(i.actions||[]).filter(a=>a.t&&!a.done).length;return n?String(n):''},'n'],['Status',ST]]}[t];
  const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="url" placeholder="https://…sharepoint.com/…"></label><button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
- const newBtn=t!=='RFI'&&CAN?`<button class="btn pri sm" data-a="new" data-v="${t}">New ${esc(code(p,t))}</button>`:'';
+ const newBtn=(t!=='RFI'&&CAN?`<button class="btn pri sm" data-a="new" data-v="${t}">New ${esc(code(p,t))}</button>`:'')+afNewBtn(t);
  return `${t==='SUB'?srTabs():t==='RFI'?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button><span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
  <div class="filters"><select class="f" data-a="fstate" aria-label="Status filter"><option value="open"${f.state==='open'?' selected':''}>${t==='RFI'||t==='SUB'?'Open':'Open and drafts'}</option><option value="late"${f.state==='late'?' selected':''}>Overdue</option><option value="all"${f.state==='all'?' selected':''}>Everything</option></select>
  <input class="q" type="search" placeholder="Search number or ${t==='RFI'?'subject':'title, spec section'}" value="${esc(f.q)}" data-a="q" aria-label="Search"></div>
@@ -4293,6 +4293,7 @@ async function upFiles(key,list){
  if(n&&D.id){try{await db.doc('items/'+D.id).update({[key]:JSON.parse(JSON.stringify(arr))});if(S.items[D.id])S.items[D.id][key]=JSON.parse(JSON.stringify(arr))}catch(e){toast('Uploaded, but not saved yet. Press Save.')}}
  if(n)toast(n+' file'+(n===1?'':'s')+' attached.');
  drawItem();
+ if(n)afAfterUpload(key);
  if(n&&key==='rdwf'&&D.id){const id=D.id,cp=JSON.parse(JSON.stringify(D.data));setTimeout(()=>importRdw(id,cp),100)}
 }
 async function delFile(key,i){
@@ -4310,10 +4311,10 @@ const RFI_NOTE='This response clarifies the Contract Documents. It does not auth
 const rfiFile=it=>{const p=P();return `${p.no?p.no+' ':''}RFI ${String(it.num||0).padStart(3,'0')} response${it.title?' - '+it.title:''}.pdf`};
 function drawRfiR(){
  const p=P(),it=D.data,cs=consultants(p);if(it.rappend==null)it.rappend=true;
- let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('title','Subject',{w:1})}${F('from','From (contractor / trade)')}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('dref','Drawing / detail',{ph:'e.g. 5/A5.3'})}${F('links','Link to the RFI document (https, one per line)',{t:'ta',rows:2})}</div>`;
+ let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('rqby','Response requested by (contractor)',{t:'date'})}${F('title','Subject',{w:1})}${F('from','From (contractor / trade)')}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('dref','Drawing / detail',{ph:'e.g. 5/A5.3'})}${F('links','Link to the RFI document (https, one per line)',{t:'ta',rows:2})}</div>`;
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
  if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
- body+=filesBox('rfiDoc','Contractor’s RFI document',{markup:1,empty:'Attach the RFI as received (PDF), so it can go back with the response.'});
+ body+=filesBox('rfiDoc','Contractor’s RFI document',{markup:1,empty:'Attach the RFI as received (PDF), so it can go back with the response. Its number, subject, dates, spec section, drawings and question are filled in from it.'})+afBoxHtml(it);
  body+=`<div class="fg" style="margin-top:12px">${RT('desc','Question (as asked by the contractor)',{h:120,ph:'Optional: paste the question here so it prints on the response.'})}</div>`;
  body+=`<h4>Response</h4><div class="fg">${RT('resp','LM-ESP response',{h:300,ph:'Write the response to the contractor.'})}
  ${F('rby','Response by')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`;
@@ -6938,14 +6939,14 @@ function drawItem(){
  if(t==='FSR'&&it.rday)return drawFsr();
  const pcs=itemsOf(S.pid).filter(i=>(['PC','CD'].includes(i.type)&&['Approved','Recommended to owner','Quote received'].includes(i.status))||(it.linked||[]).includes(i.id)).sort((a,b)=>a.type.localeCompare(b.type)||a.num-b.num);
  let body=`<div class="fg">${F('title','Title',{w:1})}${F('status','Status',{t:'sel',opts:stOpts(it)})}${T.open.length?F('ball','Ball in court',{t:'sel',opts:[['','Automatic from status'],...parties(p)]}):''}
- ${F('issued',t==='FSR'?'Review date':t==='MIN'?'Meeting date':t==='SUB'?'Received':'Issued',{t:'date'})}${T.open.length?F('due','Response due',{t:'date'}):''}${T.rev?F('rev','Revision',{t:'number'}):''}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('from',t==='SUB'||t==='RFI'?'From (contractor / trade)':'Prepared by')}</div>`;
+ ${F('issued',t==='FSR'?'Review date':t==='MIN'?'Meeting date':t==='SUB'?'Received':'Issued',{t:'date'})}${T.open.length?F('due','Response due',{t:'date'}):''}${T.rev?F('rev','Revision',{t:'number'}):''}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('from',t==='SUB'||t==='RFI'?'From (contractor / trade)':'Prepared by')}${t==='SUB'?F('cref','Contractor’s submittal no.')+F('rqby','Return requested by (contractor)',{t:'date'}):''}</div>`;
  body+=`<div class="fg" style="margin-top:12px"><label class="pick">Assigned at LM-ESP<input id="asg" type="search" autocomplete="off" placeholder="Search people" ${CAN?'':'disabled'}><ul id="asgl" hidden></ul></label></div>`;
  if(t==='SUB')body+=srBox(it);
  const tx={RFI:[['desc','Question'],['resp','Response']],SUB:[['desc','Description'],['resp','Review comments']],SI:[['desc','Instruction']],PC:[['desc','Description of proposed change']],CO:[['desc','Description of change']],CD:[['desc','Description of change'],['resp','Basis for valuation']],FSR:[['desc','Observations'],['resp','Instructions and actions required']],MIN:[['desc','Minutes']]}[t]||[];
  body+=`<div class="fg" style="margin-top:12px">${t==='SUB'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
  if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
- if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here.'})+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
+ if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here. The form is filled in from it.'})+afBoxHtml(it)+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
  if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);
  if(['RFI','SUB','PC','CD'].includes(t)){const cs=consultants(p);body+=`<h4>Consultant reviews</h4>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Result / note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route reviews.</p>'}`}
@@ -9498,6 +9499,236 @@ document.addEventListener('click',async e=>{
   case 'discard':if(!await ask('Discard Claude\'s draft review? Comments already added to the review comments stay.','Discard'))return;it.ai=null;saiPaint();if(D.id){try{await db.doc('items/'+D.id).update({ai:null});if(S.items[D.id])S.items[D.id].ai=null}catch(err){toast(saveErr(err))}}break;
  }
 },true);
+/* ---------- auto-fill RFIs and submittals from the contractor's PDF (Dec 17) ----------
+   Attaching the contractor's RFI or submittal (or starting one from "Log from the contractor's PDF" on the register)
+   has Claude read it: the text layer of the first pages and pictures of the first pages (all pages it sends when the
+   PDF is a scan). It returns the fields it finds with the page each came from. Fields that are empty, or still at the
+   new-form default, are filled straight away and highlighted; fields that already hold something different are listed
+   with "Use the PDF's" so nothing typed is overwritten. "Undo the fill" puts the form back. Nothing is saved until Save.
+   Without Claude, a rule-based reader picks up the labelled fields from the text layer (RFI no., date, subject, spec
+   section, drawing, question). */
+const AF_KEY={RFI:'rfiDoc',SUB:'files'};
+const AF_LAB={num:'RFI no.',title:'Subject',issued:'Received',due:'Response due',rqby:'Response requested by',from:'From',disc:'Discipline',spec:'Spec section',dref:'Drawing / detail',desc:'Question',cref:'Contractor’s submittal no.',rev:'Revision',reqs:'Spec requirements',of:'Resubmission of'};
+const afLab=(t,k)=>t==='SUB'?({title:'Title',issued:'Received',desc:'Description',due:'Response due',rqby:'Return requested by',num:'Submittal no.'}[k]||AF_LAB[k]):AF_LAB[k];
+const AF_FIELDS={RFI:['num','title','issued','rqby','from','disc','spec','dref','desc'],SUB:['of','cref','rev','title','issued','rqby','from','disc','spec','desc','reqs']};
+let AFX=null; // {data, file, busy, ctl, err, res:{found:[{k,v,page}], how, filled:[k], before:{}, conflicts:[k], notes}}
+const afFiles=it=>(it[AF_KEY[it.type]]||[]).filter(f=>f&&f.a&&(isPdfF(f)||isImgF(f)));
+const afMine=()=>AFX&&D&&D.kind==='item'&&AFX.data===D.data;
+const afIso=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;const d=afDate(v);return d||''};
+const AF_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+function afDate(s){
+ s=String(s||'');let m;const ok=(y,mo,d)=>y>1990&&y<2100&&mo>=1&&mo<=12&&d>=1&&d<=31?`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`:'';
+ if((m=s.match(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/)))return ok(+m[1],+m[2],+m[3]);
+ if((m=s.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/))&&AF_MON[m[1].slice(0,3).toLowerCase()])return ok(+m[3],AF_MON[m[1].slice(0,3).toLowerCase()],+m[2]);
+ if((m=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b/))&&AF_MON[m[2].slice(0,3).toLowerCase()])return ok(+m[3],AF_MON[m[2].slice(0,3).toLowerCase()],+m[1]);
+ if((m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/))){const a=+m[1],b=+m[2];return a>12?ok(+m[3],b,a):ok(+m[3],a,b)}
+ return '';
+}
+/* spec section in the project's form (08 71 00), matched to the project's specifications when it can be */
+function afSpec(v){
+ const s=String(v||'').trim();if(!s)return '';const m=s.match(/\b(\d{2})\s*[-.]?\s*(\d{2})\s*[-.]?\s*(\d{2})(?:\s*\.\s*(\d{1,2}))?\b/);
+ if(!m){const ap=s.match(/\bAP\s?-?\d{1,2}\.\d{1,3}[A-Z]?\b/i);return ap?ap[0].toUpperCase().replace(/\s|-/g,''):s.slice(0,40)}
+ const n=`${m[1]} ${m[2]} ${m[3]}${m[4]?'.'+m[4]:''}`,all=(loadSpecs(S.pid)||{}).sections||[];
+ const hit=all.find(x=>x.n===n)||all.find(x=>x.n.replace(/\s/g,'')===n.replace(/\s/g,''))||all.find(x=>x.n.replace(/\s/g,'').startsWith(n.replace(/\s/g,'').slice(0,6)));
+ return hit?hit.n:n;
+}
+const afHtml=t=>String(t||'').trim().split(/\n\s*\n/).map(par=>`<p>${esc(par.trim()).replace(/\n/g,'<br>')}</p>`).join('');
+/* the PDF as text, page by page (first pages), with what is needed to picture a page */
+async function afRead(files,signal,maxPages){
+ const pages=[];
+ for(const f of files){
+  if(signal&&signal.aborted)break;
+  if(isImgF(f)){pages.push({f,name:f.name||'Picture',p:1,img:true,text:'',big:false});continue}
+  try{const L=await loadPdfJs(),doc=await L.getDocument({url:'/_blob/'+f.a,isEvalSupported:false}).promise;
+   for(let i=1;i<=Math.min(doc.numPages,maxPages);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1});let text='';
+    try{const tc=await pg.getTextContent();let y=null,x1=null;tc.items.forEach(t=>{const ty=t.transform?Math.round(t.transform[5]):0,tx=t.transform?t.transform[4]:0;if(y!==null&&Math.abs(ty-y)>3)text+='\n';else if(text&&!/\s$/.test(text))text+=x1!=null&&tx-x1>14?'   ':' ';text+=t.str;y=ty;x1=tx+(t.width||0)})}catch(e){}
+    text=text.replace(/[ \t]{4,}/g,'   ').replace(/\n\s*\n+/g,'\n').trim();
+    pages.push({f,name:f.name||'Document.pdf',p:i,doc,pg,w:vp.width,h:vp.height,text,big:Math.max(vp.width,vp.height)>1000,of:doc.numPages})}
+  }catch(e){console.warn('auto-fill pdf',e)}
+  if(pages.length>=maxPages)break;
+ }
+ return pages.slice(0,maxPages).map((p,i)=>({...p,n:i+1}));
+}
+/* rules: labelled fields in the text layer, for when Claude is not available */
+function afRules(t,pages){
+ const all=pages.map(x=>x.text).join('\n'),first=(pages[0]||{}).text||all,out=[];const put=(k,v,page)=>{v=String(v||'').trim();if(v)out.push({k,v,page:page||1})};
+ const lab=(re,txt)=>{const m=(txt||all).match(re);return m?m[1].replace(/\s{2,}.*$/,'').trim():''};
+ if(t==='RFI'){const m=all.match(/\bRFI\s*(?:No\.?|Number|#)?\s*[:#-]?\s*(?:[A-Z]{1,4}[-\s])?0*(\d{1,4})\b/i);if(m)put('num',m[1])}
+ if(t==='SUB'){const c=lab(/\b(?:Submittal|Transmittal|Shop\s*Drawing)\s*(?:No\.?|Number|#)\s*[:#-]?\s*([A-Z0-9][\w.\-\/ ]{0,24})/i);if(c)put('cref',c);const r=all.match(/\b(?:Rev(?:ision)?|Resubmi(?:ssion|ttal))\s*(?:No\.?|#)?\s*[:#-]?\s*(\d{1,2})\b/i);if(r)put('rev',r[1])}
+ const sub=lab(/\b(?:Subject|Title|Re|Regarding|Description of (?:submittal|item))\s*[:\-]\s*([^\n]{3,160})/i,first);if(sub)put('title',sub);
+ const dl=lab(/\b(?:Date(?:\s+(?:Submitted|Sent|Issued|of\s+RFI))?|Submitted(?:\s+on)?|Issued)\s*[:\-]?\s*([^\n]{6,40})/i,first),d=afDate(dl)||afDate(first);if(d)put('issued',d);
+ const rq=lab(/\b(?:Response|Reply|Answer|Return)\s+(?:Required|Requested|Needed|Due)(?:\s+(?:By|On))?\s*[:\-]?\s*([^\n]{6,40})/i);if(afDate(rq))put('rqby',afDate(rq));
+ const fr=lab(/\b(?:From|Submitted\s+by|Contractor|Company)\s*[:\-]\s*([^\n]{3,80})/i,first);if(fr)put('from',fr);
+ const sp=all.match(/\b(?:Spec(?:ification)?\.?\s*(?:Section|Sec\.?)?|Section)\s*(?:No\.?)?\s*[:#-]?\s*(\d{2}\s?\d{2}\s?\d{2}(?:\.\d{1,2})?)/i);if(sp)put('spec',afSpec(sp[1]));
+ if(t==='SUB'){const d2=all.match(/\bDescription\s*[:\-]\s*([\s\S]{10,2000}?)(?=\n\s*[A-Z][A-Za-z ]{2,30}:|\n\s*[A-Z][A-Z0-9 \-–]{8,}\n|$)/);if(d2)put('desc',d2[1].replace(/\s*\n\s*/g,' '));
+  if(!out.some(x=>x.k==='title')){const sp2=out.find(x=>x.k==='spec'),sec=sp2&&(((loadSpecs(S.pid)||{}).sections||[]).find(x=>x.n===sp2.v)),ty=lab(/\b(?:Type|Submittal\s+Type)\s*[:\-]\s*([^\n]{3,60})/i,first);if(sec||ty)put('title',[sec&&sec.t,ty].filter(Boolean).join(' – '))}}
+ if(t==='RFI'){const dr=lab(/\b(?:Drawing|Dwg|Sheet|Detail)s?\.?\s*(?:No\.?|Ref(?:erence)?)?\s*[:#-]\s*([^\n]{2,60})/i);if(dr)put('dref',dr);
+  const q=all.match(/\b(?:Question|Request|Information\s+Requested|Description|Clarification\s+Requested)\s*[:\-]\s*([\s\S]{10,3000}?)(?=\n\s*(?:Suggest|Proposed|Contractor'?s?\s+(?:Suggest|Recommend|Proposed)|Recommendation|Response|Answer|Reply|Cost|Schedule|Impact|Signature|Attachments?)\b|$)/i);if(q)put('desc',q[1].trim().replace(/([^\n])\n(?!\n)/g,'$1 '))}
+ return out;
+}
+const afErr=e=>typeof saiErr==='function'?saiErr(e).replace('finish the review','read the PDF').replace('review this submittal','read this PDF').replace('run the review again','try again'):'Claude could not read the PDF. Try again.';
+async function afRun(auto){
+ if(!D||D.kind!=='item'||!AF_KEY[D.data.type])return;
+ syncRows();readF();keepLinks();
+ const it=D.data,t=it.type,files=afFiles(it),p=P()||{};if(!files.length){toast(t==='RFI'?'Attach the contractor’s RFI first.':'Attach the submittal first.');return}
+ if(AFX&&AFX.busy&&AFX.ctl)AFX.ctl.abort();
+ const f=files[files.length-1],ctl=new AbortController();AFX={data:it,file:f.name||'the PDF',busy:'Reading the PDF…',ctl,err:'',res:null,auto};afPaint();
+ const live=()=>AFX&&AFX.ctl===ctl&&afMine();
+ try{
+  const pages=await afRead([f],ctl.signal,SMP?40:12);if(!live())return;
+  if(!pages.length)throw new Error('The PDF could not be read.');
+  let found=[],how='rules',notes='';
+  if(SMP){
+   AFX.busy='Claude is reading '+(f.name||'the PDF')+'…';afPaint();
+   let lim=null;try{lim=await SMP.limits()}catch(e){}
+   const maxImg=lim&&lim.images?Math.max(0,lim.images.maxCount||0):0,maxBytes=(lim&&lim.maxPromptBytes)||262144;
+   const thin=pages.filter(x=>x.img||x.text.length<150),want=[...new Set([pages[0],pages[1],...thin.slice(0,6)].filter(Boolean))].slice(0,Math.min(maxImg,6));
+   const imgs=[];for(const x of want){try{imgs.push({n:x.n,b:await saiPageBlob(x)})}catch(e){}}
+   if(!live())return;
+   const secs=((loadSpecs(S.pid)||{}).sections||[]).filter(s=>!/^00/.test(s.n));
+   const allText=pages.map(x=>x.text).join('\n'),seen=new Set();
+   (allText.match(/\b\d{2}\s?\d{2}\s?\d{2}\b/g)||[]).forEach(m=>{const n=afSpec(m);if(secs.some(s=>s.n===n))seen.add(n)});if(it.spec)seen.add(afSpec(it.spec));
+   let reqs=[];if(t==='SUB'&&seen.size){try{reqs=srList(S.pid).list.filter(r=>seen.has(r.n)).slice(0,150)}catch(e){reqs=[]}}
+   const others=itemsOf(S.pid).filter(i=>i.type===t&&i.id!==D.id).sort((a,b)=>(b.num||0)-(a.num||0)||(b.rev||0)-(a.rev||0)).filter((i,k,a)=>t!=='SUB'||a.findIndex(j=>j.num===i.num)===k).slice(0,t==='SUB'?60:25);
+   const build=(per)=>`You are helping an architect's contract administrator log a ${t==='RFI'?'Request for Information (RFI)':'shop drawing / submittal'} received from the contractor. Read the contractor's document below and pull out the information that fills the ${t==='RFI'?'RFI':'submittal'} form. Reply with only JSON.
+
+PROJECT: ${p.name||''}${p.no?' (Comm. '+p.no+')':''} · Owner: ${p.owner||''} · Contractor: ${p.contractor||''}
+TODAY: ${today()}
+DISCIPLINES (pick one): ${DISC.join(', ')}
+${secs.length?'SPECIFICATION SECTIONS IN THIS PROJECT (use one of these numbers when the document refers to a section, by number or by name):\n'+saiCut2(secs.map(s=>s.n+' '+(s.t||'')).join('\n'),24000)+'\n':''}${reqs.length?'\nSUBMITTAL REQUIREMENTS IN THOSE SECTIONS (id | section | kind | requirement). List the ids this submittal answers:\n'+reqs.map(r=>`${r.id} | ${r.n} | ${SR_KIND[r.kind]||r.kind||''} | ${srLead(r)}`).join('\n')+'\n':''}${others.length?`\n${t==='RFI'?'RFIs':'Submittals'} ALREADY LOGGED (number · title), for context:\n`+others.map(i=>`${ref(i,p)} · ${i.title||''}${i.cref?' · contractor no. '+i.cref:''}`).join('\n')+'\n':''}
+THE CONTRACTOR'S DOCUMENT: ${f.name||''}, ${pages[0].of||pages.length} page(s)${(pages[0].of||0)>pages.length?' (the first '+pages.length+' are given)':''}. Text by page${imgs.length?'; pictures of pages '+imgs.map(x=>x.n).join(', ')+' are attached in that order (use them for handwriting, ticked boxes, stamps and scanned pages)':''}:
+${pages.map(x=>`--- page ${x.n}${x.img?' (picture)':x.text.length<150?' (little or no text: see the picture if attached)':''} ---\n${saiCut2(x.text,per)}`).join('\n')}
+
+FIELDS (leave a field out when the document does not give it; never guess):
+${t==='RFI'?`- num: the contractor's RFI number, digits only (RFI #014 → 14)
+- title: the RFI subject or title, as written (short)
+- issued: the date of the RFI (when it was sent or submitted), YYYY-MM-DD
+- rqby: the date the contractor asks for a response by, YYYY-MM-DD
+- from: the company that wrote the RFI (the trade or subcontractor too when given, e.g. "ABC Construction (XYZ Mechanical)"); add the person's name after a dash when given
+- disc: the discipline the question is about
+- spec: the specification section it refers to, as a number from the list above when there is one (e.g. 08 71 00)
+- dref: drawing sheets and details it refers to, e.g. "5/A5.3, A2.1"
+- desc: the question, word for word as asked. Then, on new paragraphs, the contractor's suggested solution ("Contractor's suggestion: …") and any cost or schedule impact the contractor states ("Contractor's note on cost / schedule: …")`:`- cref: the contractor's submittal or transmittal number as printed (e.g. "08 71 00-002" or "S-014")
+- rev: the revision or resubmission number (0 for a first submission), digits only
+- title: a short title for what is submitted, e.g. "Door hardware – product data" or "Curtain wall shop drawings"
+- issued: the date the submittal was sent or submitted, YYYY-MM-DD
+- rqby: the date the contractor asks for it back by, YYYY-MM-DD
+- from: the contractor, and the subcontractor or supplier that prepared it, e.g. "ABC Construction (XYZ Glazing)"; add the person's name after a dash when given
+- disc: the discipline
+- spec: the specification section it is submitted under, as a number from the list above when there is one
+- desc: what is submitted: the kind (shop drawings, product data, samples, test reports…), products, manufacturers and models, and the sheets or pages included; plus any deviations or substitutions the contractor declares. Plain sentences, short.
+- reqs: ids from the requirement list above that this submittal answers (only when the list is given)
+- of: when this is a resubmission or revision of a submittal in the ALREADY LOGGED list (same contractor number, or clearly the same item sent again), that submittal's number as listed (e.g. SUB-004)`}
+
+Reply with only this JSON:
+{"fields":[{"field":"title","value":"…","page":1}],"notes":"one short line: anything the reviewer should know (e.g. two RFIs in one file, unreadable page), or empty"}`;
+   let per=6000,prompt=build(per);const bytes=s=>new Blob([s]).size;
+   for(let k=0;k<6&&bytes(prompt)>maxBytes-8000;k++){per=Math.round(per*0.7);prompt=build(per)}
+   const out=await SMP.json(prompt,{modelTier:'default',signal:ctl.signal,cache:false,images:imgs.length?imgs.map(x=>x.b):undefined});
+   if(!live())return;
+   const o=out&&typeof out==='object'?out:{};
+   found=(Array.isArray(o.fields)?o.fields:[]).filter(x=>x&&x.field).map(x=>({k:String(x.field).trim(),v:x.value,page:+x.page||0}));
+   notes=String(o.notes||'').slice(0,400);how='ai';
+  }else found=afRules(t,pages);
+  AFX.busy='';afApply(found,how,notes);
+ }catch(e){
+  if(!AFX||AFX.ctl!==ctl)return;
+  if(e&&(e.code==='cancelled'||e.name==='AbortError')||ctl.signal.aborted){AFX=null;afPaint();return}
+  console.warn('auto-fill',e);
+  if(SMP&&e&&e.code&&e.code!=='prompt_too_large'){try{const pages=await afRead([f],null,12),found=afRules(t,pages);if(found.length&&afMine()){AFX.busy='';afApply(found,'rules',afErr(e)+' The labelled fields were read from the text instead.');return}}catch(e2){}}
+  AFX={...AFX,busy:'',err:e&&e.code?afErr(e):(e&&e.message)||'The PDF could not be read.'};afPaint();
+ }
+}
+/* clean the values, fill what is empty or still at the new-form default, list the rest */
+function afApply(found,how,notes){
+ syncRows();readF();keepLinks();
+ const it=D.data,t=it.type,p=P()||{},ok=new Set(AF_FIELDS[t]),isNew=!D.id,dk=TYPES[t].due;
+ const clean={};
+ for(const x of found){if(!ok.has(x.k)||clean[x.k])continue;let v=x.v;
+  if(x.k==='of'){const k=String(v||'').toUpperCase().replace(/\s+/g,''),m=k.match(/(\d{1,4})/);const o=m&&itemsOf(S.pid).filter(i=>i.type==='SUB'&&i.id!==D.id&&+i.num===+m[1]).sort((a,b)=>(b.rev||0)-(a.rev||0))[0];if(!o)continue;v={num:o.num,rev:o.rev||0,reqs:o.reqs||[],ref:ref(o,p).replace(/ R\d+$/,'')}}
+  else if(x.k==='reqs'){const have=new Set();try{srList(S.pid).list.forEach(r=>have.add(r.id))}catch(e){}v=(Array.isArray(v)?v:String(v||'').split(/[,;\n]/)).map(s=>String(s).trim()).filter(s=>have.has(s));if(!v.length)continue}
+  else if(x.k==='issued'||x.k==='rqby'){v=afIso(v);if(!v)continue}
+  else if(x.k==='num'||x.k==='rev'){v=parseInt(String(v).replace(/[^\d]/g,''),10);if(!(v>=0)||v>9999||(x.k==='num'&&!v))continue}
+  else if(x.k==='spec'){v=afSpec(v);if(!v)continue}
+  else if(x.k==='disc'){v=DISC.find(d=>d.toLowerCase()===String(v||'').trim().toLowerCase())||DISC.find(d=>String(v||'').toLowerCase().includes(d.toLowerCase().split(' ')[0]));if(!v)continue}
+  else{v=String(v==null?'':v).replace(/\r/g,'').trim();if(!v)continue;v=x.k==='desc'?v.slice(0,6000):v.replace(/\s+/g,' ').slice(0,300)}
+  clean[x.k]={v,page:x.page}}
+ const before={},filled=[],conflicts=[],dup={};
+ const cur=k=>k==='desc'?rtText(it.desc||'').trim():k==='reqs'?(it.reqs||[]):it[k]==null?'':String(it[k]).trim();
+ const isDefault=k=>isNew&&(k==='num'||k==='issued'||k==='disc'||(k==='from'&&String(it.from||'')===String(p.contractor||'')));
+ if(clean.of&&isNew){const o=clean.of.v,rv=clean.rev?clean.rev.v:0;before.num=it.num;before.rev=it.rev;it.num=o.num;it.rev=rv>o.rev?rv:o.rev+1;filled.push('of');if(clean.rev)clean.rev.v=it.rev;else clean.rev={v:it.rev,page:0};filled.push("rev");clean.rev.done=1;if(o.reqs.length){clean.reqs={v:[...new Set([...(clean.reqs?clean.reqs.v:[]),...o.reqs])],page:clean.reqs?clean.reqs.page:0}}}
+ else delete clean.of;
+ for(const k of Object.keys(clean)){
+  if(k==='of'||clean[k].done)continue;
+  const v=clean[k].v,c=cur(k);
+  if(k==='reqs'){const add=v.filter(x=>!c.includes(x));if(add.length){before.reqs=c.slice();it.reqs=[...c,...add];filled.push(k)}continue}
+  if(k==='num'&&itemsOf(S.pid).some(i=>i.type==='RFI'&&+i.num===v&&i.id!==D.id)){dup.num=v;if(String(c)!==String(v))conflicts.push(k);continue}
+  const same=k==='desc'?c.replace(/\s+/g,' ')===String(v).replace(/\s+/g,' '):String(c)===String(v);if(same)continue;
+  if(!c||c==='0'&&k==='rev'||isDefault(k)){before[k]=it[k];it[k]=k==='desc'?afHtml(v):v;filled.push(k)}else conflicts.push(k);
+ }
+ if(filled.includes('issued')&&dk&&(!it.due||it.due===addDays(before.issued,p[dk]??5,p.work))){before.due=it.due;it.due=addDays(it.issued,p[dk]??5,p.work);filled.push('due')}
+ AFX={...AFX,busy:'',err:'',res:{clean,how,notes,filled,conflicts,before,dup}};
+ drawItem();afMark(filled);
+ if(filled.length)toast(`${filled.length} field${filled.length===1?'':'s'} filled from the PDF. Check them, then Save.`);
+}
+function afMark(keys){(keys||[]).forEach(k=>{const e=dlg.querySelector('#f_'+k);const w=e&&(e.closest('.rtw')||e.closest('label'));if(w)w.classList.add('afhit')});if(keys&&keys.includes('reqs')){const h=[...dlg.querySelectorAll('h4')].find(x=>/Spec requirements this submittal/.test(x.textContent));if(h)h.classList.add('afhit')}}
+function afUse(k){
+ syncRows();readF();keepLinks();const r=AFX&&AFX.res;if(!r||!r.clean[k])return;const it=D.data,p=P()||{},dk=TYPES[it.type].due,v=r.clean[k].v;
+ if(k==='num'&&r.dup.num){toast(`RFI ${v} is already logged.`);return}
+ r.before[k]=it[k];it[k]=k==='desc'?afHtml(v):v;r.filled.push(k);r.conflicts=r.conflicts.filter(x=>x!==k);
+ if(k==='issued'&&dk){r.before.due=it.due;it.due=addDays(v,p[dk]??5,p.work);if(!r.filled.includes('due'))r.filled.push('due')}
+ drawItem();afMark([k,...(k==='issued'?['due']:[])]);
+}
+function afUndo(){
+ syncRows();readF();keepLinks();const r=AFX&&AFX.res;if(!r)return;Object.entries(r.before).forEach(([k,v])=>{D.data[k]=v});
+ AFX=null;drawItem();toast('The form is back as it was before the fill.');
+}
+const afShow=(k,v,t)=>k==='of'?`${v.ref} (this is logged as ${v.ref} R${D.data.rev})`:k==='reqs'?(()=>{let by=new Map();try{by=new Map(srList(S.pid).list.map(r=>[r.id,r]))}catch(e){}return v.map(id=>{const r=by.get(id);return r?`${r.n} ${srRef(r)} · ${SR_KIND[r.kind]||''}`:id}).join('; ')})():k==='issued'||k==='rqby'||k==='due'?fd(v):k==='desc'?String(v).replace(/\s+/g,' ').slice(0,220)+(String(v).length>220?'…':''):String(v);
+function afPanel(it){
+ const t=it.type,files=afFiles(it),ro=!CAN;if(ro||!files.length)return '';
+ const name=t==='RFI'?'RFI':'submittal',x=afMine()?AFX:null;
+ const head=`<div class="afh"><b>Fill in from the contractor’s PDF</b>${x&&x.res?`<span class="sub">${x.res.how==='ai'?'Read by Claude':'Read from the PDF’s text'} · ${esc(x.file)}</span>`:''}</div>`;
+ if(x&&x.busy)return `${head}<p class="sub afbusy" role="status">${esc(x.busy)}</p><button type="button" class="btn sm" data-af="stop">Stop</button>`;
+ if(x&&x.err)return `${head}<p class="warn" role="alert">${esc(x.err)}</p><div class="afbar"><button type="button" class="btn sm pri" data-af="run">Try again</button><button type="button" class="btn sm" data-af="close">Close</button></div>`;
+ if(x&&x.res){const r=x.res,pg=k=>r.clean[k]&&r.clean[k].page?` <span class="sub">p. ${r.clean[k].page}</span>`:'';
+  const fl=r.filled.filter(k=>k!=='due'||r.clean.issued);
+  let h=head;
+  h+=fl.length?`<p class="afmsg">${fl.length} field${fl.length===1?'':'s'} filled in and highlighted. Check them, then Save.</p><ul class="afl">${fl.map(k=>`<li><span class="afk">${esc(afLab(t,k))}</span><span>${k==='due'?esc(fd(it.due))+' <span class="sub">from the received date and the project’s response time</span>':esc(afShow(k,r.clean[k].v,t))+pg(k)}</span></li>`).join('')}</ul>`:`<p class="afmsg">${r.conflicts.length?'Nothing was empty to fill.':`No ${name} details were found in the PDF${r.how==='ai'?'':'’s text. It may be a scan: open the platform in claude.ai so Claude can read it'}.`}</p>`;
+  if(r.conflicts.length)h+=`<p class="sub" style="margin:10px 0 4px">The PDF says something different for these. The form keeps what it has unless you choose the PDF’s:</p><ul class="afl">${r.conflicts.map(k=>`<li><span class="afk">${esc(afLab(t,k))}</span><span>${esc(afShow(k,r.clean[k].v,t))}${pg(k)}${k==='num'&&r.dup.num?` <span class="warn">RFI ${esc(r.dup.num)} is already logged. Check this isn’t the same RFI.</span>`:''}<span class="sub afnow">Form: ${esc(afShow(k,k==='desc'?rtText(it.desc||''):it[k],t)||'—')}</span></span>${k==='num'&&r.dup.num?'':`<button type="button" class="btn sm" data-af="use" data-k="${esc(k)}">Use the PDF’s</button>`}</li>`).join('')}</ul>`;
+  if(r.notes)h+=`<p class="sub" style="margin-top:8px">${esc(r.notes)}</p>`;
+  h+=`<div class="afbar">${Object.keys(r.before).length?'<button type="button" class="btn sm" data-af="undo">Undo the fill</button>':''}<button type="button" class="btn sm" data-af="run">Read it again</button><button type="button" class="btn sm" data-af="close">Close</button></div>`;
+  return h;
+ }
+ return `${head}<p class="sub" style="margin:4px 0 8px">${SMP?`Claude reads the ${name} and fills in the ${t==='RFI'?'number, subject, dates, spec section, drawings and question':'title, contractor’s number, revision, dates, spec section, description and the spec requirements it answers'}. Anything you have already typed is kept.`:`Reads the labelled fields from the PDF’s text (RFI no., date, subject, spec section…). Open the platform in claude.ai to have Claude read it, including scans.`}</p><button type="button" class="btn sm pri" data-af="run">Fill in from ${esc(files[files.length-1].name||'the PDF')}</button>`;
+}
+const afBoxHtml=it=>AF_KEY[it.type]&&CAN?`<div class="af" id="af">${afPanel(it)}</div>`:'';
+function afPaint(){const el=document.getElementById('af');if(el&&D&&D.kind==='item')el.innerHTML=afPanel(D.data)}
+/* after the contractor's document is attached: read it straight away when the form is new or still mostly empty */
+function afAfterUpload(key){
+ if(!D||D.kind!=='item'||AF_KEY[D.data.type]!==key||!CAN)return;
+ const it=D.data,files=afFiles(it);if(!files.length)return;
+ const empty=!D.id||!String(it.title||'').trim()||!rtText(it.desc||'').trim();
+ if(empty||files.length===1)afRun(true);else afPaint();
+}
+/* "Log from the contractor's PDF" on the RFI and submittal registers */
+async function afNew(t,file){
+ if(!assets){toast('Attaching files needs Editor access.');return}
+ openItem(null,t);const p=P()||{};
+ if(t==='RFI'){D.data.status='Open';D.data.from=p.contractor||'';D.data.links='';drawItem()}
+ await upFiles(AF_KEY[t],[file]);
+}
+const afNewBtn=t=>CAN&&assets&&AF_KEY[t]?`<label class="btn sm${t==='RFI'?' pri':''}" title="Upload the contractor’s ${t==='RFI'?'RFI':'submittal'} and have the form filled in from it">Log from the contractor’s PDF<input type="file" data-afnew="${t}" accept="application/pdf,image/*" hidden></label>`:'';
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.afnew||!t.files||!t.files.length)return;e.stopPropagation();const f=t.files[0];t.value='';afNew(t.dataset.afnew,f)},true);
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-af]');if(!b||!D||D.kind!=='item')return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
+ switch(b.dataset.af){
+  case 'run':afRun(false);break;
+  case 'stop':if(AFX&&AFX.ctl)AFX.ctl.abort();AFX=null;afPaint();break;
+  case 'close':AFX=null;afPaint();dlg.querySelectorAll('.afhit').forEach(x=>x.classList.remove('afhit'));break;
+  case 'use':afUse(b.dataset.k);break;
+  case 'undo':afUndo();break;
+ }
+},true);
 }
 </script>
 <style id="sai-css">
@@ -9817,6 +10048,26 @@ h4{display:flex;align-items:center;gap:10px}
 .adnum{font-variant-numeric:tabular-nums}
 .adwide{overflow-x:auto}.adov td:first-child{min-width:220px}.adov .admeter{min-width:96px}
 .adh{white-space:nowrap}
+</style>
+<style id="af-css">
+/* ---------- auto-fill from the contractor's PDF (Dec 17) ---------- */
+.af:empty{display:none}
+.af{margin-top:12px;border:1px solid color-mix(in srgb,var(--sky) 30%,var(--line));border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--sky) 5%,transparent)}
+.af .afh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.af .afmsg{margin:8px 0 6px;font-size:14px}
+.af .afbusy{margin:8px 0}
+.af .afbusy::before{content:'';display:inline-block;width:12px;height:12px;margin-inline-end:8px;border-radius:50%;border:2px solid var(--sky);border-right-color:transparent;vertical-align:-1px;animation:afspin .8s linear infinite}
+@keyframes afspin{to{transform:rotate(360deg)}}
+.af .afl{list-style:none;margin:4px 0;padding:0;font-size:14px}
+.af .afl li{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
+.af .afl li:first-child{border-top:0}
+.af .afk{color:var(--mute)}
+.af .afnow{display:block}
+.af .afbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.afhit>input,.afhit>select,.afhit>textarea,.afhit .rtx{background:color-mix(in srgb,var(--ok) 9%,var(--card,#fff));box-shadow:inset 3px 0 0 var(--ok)}
+h4.afhit{color:var(--ok)}
+label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:pointer}
+@media (max-width:600px){.af .afl li{grid-template-columns:1fr}}
 </style>
 </body>
 </html>
