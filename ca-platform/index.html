@@ -9953,6 +9953,69 @@ tr.go:hover td:first-child{box-shadow:inset 3px 0 0 var(--oak)}
 .quick{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--sh1)}
 .foot::before{height:2px;border-radius:2px}
 @media(max-width:900px){#dlg[open]:not(:modal) .db>.fg{padding:14px}}
+
+/* ---------- softer (Dec 17, round 2): fewer hard lines, filled fields, rounder sheets, more air ---------- */
+:root{--r-field:16px;--r-card:26px;--fill:#ffffff0b;--fillh:#ffffff12;--soft-sh:0 1px 2px rgba(0,0,0,.2),0 10px 30px -14px rgba(0,0,0,.55)}
+:root[data-theme=light]{--fill:#f2efe9;--fillh:#ece8e1;--soft-sh:0 1px 2px rgba(80,60,40,.05),0 12px 32px -16px rgba(80,60,40,.22)}
+body{line-height:1.6}
+/* fields: soft filled pills with no outline until hover or focus */
+.fg input,.fg select,.fg textarea,.rows input,.rows select,.rows textarea,.quick input,input.q,select.f,.obs textarea,.obs select,.gsw input{background-color:var(--fill);border-color:transparent}
+.fg input:hover,.fg select:hover,.fg textarea:hover,.quick input:hover,input.q:hover,select.f:hover,.rows input:hover,.rows textarea:hover,.gsw input:hover{background-color:var(--fillh);border-color:transparent}
+.fg input:focus,.fg select:focus,.fg textarea:focus,.rows input:focus,.rows select:focus,.rows textarea:focus,.quick input:focus,input.q:focus,select.f:focus,.obs textarea:focus,.gsw input:focus{background-color:var(--card);border-color:color-mix(in srgb,var(--sky) 55%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--sky) 14%,transparent);outline:none}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{border-style:solid;border-color:transparent;opacity:.75}
+.fg{gap:20px 22px}
+.fg label,.quick label{gap:8px;font-weight:600}
+.fg label.cb{background:var(--fill);border-color:transparent}
+.rte{border-color:transparent;background:var(--fill)}
+.rte:focus-within{background:var(--card);border-color:color-mix(in srgb,var(--sky) 55%,transparent)}
+/* sheets and cards: no borders, soft shadows, rounder */
+#dlg[open]:not(:modal) .db>.fg,.card,.quick,.fig1,.gsr{border-color:transparent!important;box-shadow:var(--soft-sh)}
+#dlg[open]:not(:modal) .db>.fg{padding:26px 28px 28px}
+#dlg[open]:not(:modal) .db>.fg+.fg{margin-top:18px}
+#dlg[open]:not(:modal) .dh{border-bottom-color:transparent;box-shadow:0 10px 24px -22px rgba(0,0,0,.5)}
+#dlg[data-kind] .dh{box-shadow:0 10px 24px -22px rgba(0,0,0,.5)}
+#dlg[open]:not(:modal) .df{border-top-color:transparent}
+.files{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--kc,var(--sky)) 7%,var(--card));box-shadow:var(--soft-sh)}
+.notice{border-color:transparent}
+.empty{border:0;background:color-mix(in srgb,var(--oak) 6%,var(--card));box-shadow:var(--soft-sh)}
+dialog:modal{border-radius:28px}
+/* menu and bar: one calm surface, no dividing lines */
+.bar,body>header.bar{border-bottom-color:transparent;box-shadow:0 8px 24px -22px rgba(0,0,0,.45)}
+body>header.bar::after{display:none}
+nav.tabs.side{border-inline-end-color:transparent;background:var(--bg)!important}
+@media(min-width:901px){nav.tabs.side .nh::after{display:none}}
+nav.tabs.side a[aria-current=page]::before{display:none}
+nav.tabs.side a[aria-current=page]{background:var(--card);box-shadow:var(--soft-sh)}
+/* title block: soft daylight only, no drawing grid or rule */
+.hero:not(.hp-on){border-bottom:0;background:
+ radial-gradient(55% 130% at 100% 0%,color-mix(in srgb,var(--sky) 14%,transparent),transparent 70%),
+ radial-gradient(45% 120% at 0% 100%,color-mix(in srgb,var(--oak) 11%,transparent),transparent 72%)}
+/* figure tiles: a soft wash of their colour instead of a hard top line */
+.fig1{border-radius:22px;background:linear-gradient(160deg,color-mix(in srgb,var(--fc) 13%,var(--card)),var(--card) 70%)!important}
+.fig1::before{display:none}
+.fig1.hot{box-shadow:var(--soft-sh),0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.hero.hp-on .fig1{background:rgba(14,15,18,.5)!important}
+/* section headings: a soft dot instead of a bar */
+.sh h2::before{width:10px;height:10px;border-radius:50%;background:var(--oak);box-shadow:0 0 0 5px var(--oaksoft)}
+/* buttons: filled and borderless */
+.btn{border-color:transparent;box-shadow:none}
+:root[data-theme=light] .btn:not(.pri):not(.warn){background:var(--fill);border-color:transparent}
+:root[data-theme=light] .btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--sky) 10%,var(--fill));border-color:transparent}
+.btn:not(.pri):not(.warn){background:var(--fill)}
+.btn.warn{background:color-mix(in srgb,var(--acc) 8%,transparent);border-color:transparent}
+.btn.pri{box-shadow:0 8px 20px -10px color-mix(in srgb,var(--accs) 90%,transparent)}
+.seg button,.subnav a{border-color:transparent;background:var(--fill)}
+.seg button[aria-pressed=true],.subnav a[aria-current=page]{background:var(--card);border-color:transparent;box-shadow:var(--soft-sh)}
+.x{border-color:transparent;background:var(--fill)}
+/* tables: no ruled header, airy rows */
+thead th{background:transparent;border-bottom-color:var(--line)}
+td{border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
+tr.go td:first-child{border-radius:14px 0 0 14px}tr.go td:last-child{border-radius:0 14px 14px 0}
+tr.go:hover td:first-child{box-shadow:none}
+.chip{border-color:transparent}
+.card .card,.card .fig1,.recon .fig1{box-shadow:none}
+.pselt{border-color:transparent!important;background:var(--fill)!important}
+.pselw:hover .pselt{background:var(--fillh)!important}
 </style>
 </body>
 </html>
