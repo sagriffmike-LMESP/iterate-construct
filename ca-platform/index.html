@@ -10081,6 +10081,40 @@ td{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .empty::after{background:var(--teal)}
 .btn.pri{background:linear-gradient(135deg,#2f73d0,#215aa8 60%,#1f4f97)}
 .btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--blue) 12%,var(--fill))!important}
+
+/* ---------- fewer colours (Dec 17, round 4): LM-ESP blue throughout, red for deficiencies and destructive actions, green for approvals ---------- */
+:root{--blue:#6fa8f5;--lmblue:#215aa8;--red:#e5534b;--grn:#2ea043}
+:root[data-theme=light]{--blue:#215aa8;--red:#c93c37;--grn:#1f883d}
+/* one family of blues instead of the rainbow */
+:root{--teal:var(--blue);--plum:var(--blue);--sun:var(--blue);--coral:var(--blue);--leaf:var(--blue)}
+:root[data-theme=light]{--teal:var(--blue);--plum:var(--blue);--sun:var(--blue);--coral:var(--blue);--leaf:var(--blue)}
+body>header.bar::after{opacity:.7;background:linear-gradient(90deg,#215aa8,#2ea3f2 60%,transparent)}
+nav.tabs.side a{--nc:var(--blue)!important}
+nav.tabs.side a[href="#deficiencies"]{--nc:var(--red)!important}
+@media(min-width:901px){nav.tabs.side .nh::before{background:var(--blue)!important}}
+.hero:not(.hp-on){background:
+ radial-gradient(45% 130% at 100% 0%,color-mix(in srgb,#2ea3f2 18%,transparent),transparent 70%),
+ radial-gradient(40% 120% at 0% 100%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 72%)}
+.fig1,.fig1:nth-child(n){--fc:var(--blue)}
+.fig1.hot{--fc:var(--red)}
+.fig1.hot .v{color:var(--red)}
+.sh h2::before{background:linear-gradient(90deg,var(--blue),#2ea3f2)}
+#dlg[data-kind],#dlg[data-kind=SUB],#dlg[data-kind=SI],#dlg[data-kind=PCN],#dlg[data-kind=PC],#dlg[data-kind=CD],#dlg[data-kind=CO],#dlg[data-kind=Q],#dlg[data-kind=FSR]{--kc:var(--blue)}
+:root[data-theme=light] #dlg[data-kind] .dh h3::before{background:#215aa8}
+tr.go:hover td{background:color-mix(in srgb,var(--blue) 7%,transparent)}
+tr.go:hover td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.empty{background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.empty::before{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+.empty::after{background:var(--blue)}
+nav.tabs.side a[aria-current=page]::before{display:none}
+/* red: delete, reject, remove and deficiencies */
+.btn.warn,.btn.danger,.btn[data-a=delitem],.btn[data-a=delclaim],.btn[data-a=del],.btn[data-a=deldef],.btn[data-a=delp],.btn[data-sx=del],.btn[data-sx=clear],.btn[data-om=del],.btn[data-ad=udel],.btn[data-ct=edel],.btn[data-bc=edel],.btn[data-x=qreject],
+.btn[data-a=fsradd][data-v=def],.btn[data-a=fsrdefs],.btn[data-a=newdef],.mkb[data-m=del]{background:var(--red)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 16px -10px var(--red)}
+.btn.warn:hover,.btn.danger:hover,.btn[data-a=delitem]:hover,.btn[data-a=delclaim]:hover,.btn[data-a=del]:hover,.btn[data-x=qreject]:hover,.btn[data-a=fsradd][data-v=def]:hover,.btn[data-a=fsrdefs]:hover,.btn[data-a=newdef]:hover{background:color-mix(in srgb,var(--red) 88%,#000)!important}
+/* green: approve, accept, certify, close out */
+.btn.ok,.btn[data-x=qapprove],.btn[data-x=qapprovego],.btn[data-x=pcappr],.btn[data-x=pcacc],.btn[data-sai=acc],.btn[data-sai=accall]{background:var(--grn)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 16px -10px var(--grn)}
+.btn.ok:hover,.btn[data-x=qapprove]:hover,.btn[data-x=qapprovego]:hover,.btn[data-x=pcappr]:hover,.btn[data-x=pcacc]:hover,.btn[data-sai=acc]:hover,.btn[data-sai=accall]:hover{background:color-mix(in srgb,var(--grn) 88%,#000)!important}
+label.btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;line-height:1.2}
 </style>
 </body>
 </html>
