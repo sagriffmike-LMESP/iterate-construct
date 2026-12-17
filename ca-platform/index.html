@@ -2783,7 +2783,7 @@ function vDash(o){
    or that you pinned on this device (localStorage ca.mypins). Opening a project goes to its own dashboard (#dashboard),
    which shows the team's tasks or only the ones assigned to you. */
 let MYNAME='';
-S.hf={q:'',st:'active',scope:ls.get('ca.homescope')||'all'};
+S.hf={q:'',st:'active',};
 const nmz=x=>String(x||'').normalize('NFD').toLowerCase().replace(/[^a-z]/g,'');
 function myPins(){try{const a=JSON.parse(ls.get('ca.mypins')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function meWho(w){
@@ -2838,10 +2838,8 @@ function vHome(){
   return `<tr class="go" data-hm="open" data-v="${esc(pid)}"><td><span class="ref">${esc(p.no||'—')}</span></td><td><b>${esc(p.name||'Untitled project')}</b>${p.archived?' <span class="chip">Archived</span>':''}<div class="sub">${esc([p.owner&&('Owner: '+p.owner),p.contractor&&('Contractor: '+p.contractor)].filter(Boolean).join(' · '))}</div></td><td>${team?`<span class="chip hm-on">${esc(s.why)}</span>`:`<button class="btn sm hm-pin" data-hm="pin" data-v="${esc(pid)}" aria-pressed="${pin}" title="${pin?'Remove from your projects':'Add to your projects on this device'}">${pin?'★ Pinned':'☆ Pin'}</button>`}</td><td class="n">${s.open}</td><td class="n">${s.desk}</td><td class="n">${s.late?`<span class="hm-late">${s.late}</span>`:'0'}</td><td class="n">${s.mine||''}</td></tr>`};
  const allBlock=`<section class="sec"><div class="sh"><h2>All projects</h2>${CAN?'<button class="btn pri sm" data-a="newp">New project</button>':''}<span class="note">${active.length} active${nArch?' · '+nArch+' archived':''} on iterate-construct.</span></div>
  <div class="filters"><div class="seg">${[['active','Active'],['archived','Archived'],['all','All']].map(([v,l])=>`<button data-hm="st" data-v="${v}" aria-pressed="${f.st===v}">${l}</button>`).join('')}</div><input class="q" type="search" data-hm="q" placeholder="Search project number, name, owner, contractor" value="${esc(f.q)}" aria-label="Search projects"></div>
- ${list.length?`<table class="stack hm-tbl"><thead><tr><th>No.</th><th>Project</th><th>You</th><th class="n">Open items</th><th class="n">On our desk</th><th class="n">Overdue</th><th class="n">Assigned to you</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`:`<div class="empty">${q?'No project matches “'+esc(f.q)+'”.':'No projects here.'}</div>`}</section>`;
- const scope=f.scope==='mine'?'mine':'all',dp=scope==='mine'?mine:active;
- const dashBlock=`<div class="hm-dh"><div class="sh"><h2>Platform dashboard</h2><span class="note">Open work across ${scope==='mine'?'your':'all active'} projects. Open a project for its own dashboard and team tasks.</span></div><div class="filters"><div class="seg"><button data-hm="scope" data-v="all" aria-pressed="${scope==='all'}">All projects</button><button data-hm="scope" data-v="mine" aria-pressed="${scope==='mine'}">Your projects</button></div></div></div>${dp.length?vDash({pids:dp}):'<div class="empty">None of your projects are active yet.</div>'}`;
- return myBlock+allBlock+dashBlock;
+ ${list.length?`<table class="stack hm-tbl"><thead><tr><th>No.</th><th>Project</th><th>You</th><th class="n">Open items</th><th class="n">On our desk</th><th class="n">Overdue</th><th class="n">Assigned to you</th></tr></thead><tbody>${list.map(row).join('')}</tbody>${list.length>1?`<tfoot><tr class="hm-tot"><td></td><td><b>Total · ${list.length} projects</b></td><td></td>${['open','desk','late','mine'].map(k=>{const t=list.reduce((x,id)=>x+st[id][k],0);return `<td class="n"><b${k==='late'&&t?' class="hm-late"':''}>${t}</b></td>`}).join('')}</tr></tfoot>`:''}</table>`:`<div class="empty">${q?'No project matches “'+esc(f.q)+'”.':'No projects here.'}</div>`}</section>`;
+ return myBlock+allBlock;
 }
 let hmQT;
 document.addEventListener('click',e=>{const el=e.target.closest('[data-hm]');if(!el||el.tagName==='INPUT')return;const a=el.dataset.hm;
@@ -2849,8 +2847,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-hm]');if(
  if(a==='open'){if(e.target.closest('a,button,input,select')&&e.target.closest('a,button,input,select')!==el)return;e.preventDefault();e.stopPropagation();openProj(el.dataset.v);return}
  e.preventDefault();e.stopPropagation();
  if(a==='st'){S.hf.st=el.dataset.v;render()}
- else if(a==='scope'){S.hf.scope=el.dataset.v;ls.set('ca.homescope',S.hf.scope);render()}
- else if(a==='mine'){S.mine=el.dataset.v==='1';render()}
+  else if(a==='mine'){S.mine=el.dataset.v==='1';render()}
 },true);
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.hm!=='q')return;S.hf.q=t.value;clearTimeout(hmQT);hmQT=setTimeout(()=>{render();const x=document.querySelector('[data-hm=q]');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},250)});
 document.head.insertAdjacentHTML('beforeend',`<style id="home">
@@ -2871,7 +2868,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="home">
 .hm-pin[aria-pressed=true]{color:var(--acci)}
 .hm-late{color:var(--acc);font-weight:700}
 .hm-tbl tr.go{cursor:pointer}
-.hm-dh{margin-top:8px}.hm-dh .sh{margin-bottom:6px}
+.hm-tot td{border-top:2px solid var(--line)}
 .hm-you{margin-top:4px}
 </style>`);
 
