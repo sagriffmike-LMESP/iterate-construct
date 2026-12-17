@@ -10016,6 +10016,71 @@ tr.go:hover td:first-child{box-shadow:none}
 .card .card,.card .fig1,.recon .fig1{box-shadow:none}
 .pselt{border-color:transparent!important;background:var(--fill)!important}
 .pselw:hover .pselt{background:var(--fillh)!important}
+
+/* ---------- colour and fun (Dec 17, round 3): subtle dividers, squarer buttons, a colour per section ---------- */
+:root{--blue:#6fa8f5;--r-btn:10px;--r-field:11px;--r-card:20px}
+:root[data-theme=light]{--blue:#2f73d0}
+/* subtle dividers */
+.bar,body>header.bar{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+body>header.bar::after{display:block;height:2px;opacity:.55;background:linear-gradient(90deg,var(--blue),var(--teal) 25%,var(--leaf) 45%,var(--sun) 65%,var(--coral) 82%,var(--plum))}
+nav.tabs.side{border-inline-end:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+@media(min-width:901px){nav.tabs.side .nh::after{display:block;background:linear-gradient(90deg,color-mix(in srgb,var(--line) 80%,transparent),transparent)}}
+.hero:not(.hp-on){border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#dlg[open]:not(:modal) .dh{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#dlg[open]:not(:modal) .df{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.db h4::after{display:block;background:linear-gradient(90deg,color-mix(in srgb,var(--kc,var(--sky)) 30%,transparent),transparent)}
+/* buttons and controls: softer squares instead of pills */
+.btn,.btn.sm,.dback,.hero.hp-on .btn{border-radius:var(--r-btn)}
+.seg button,.subnav a,.x{border-radius:var(--r-btn)}
+nav.tabs.side a{border-radius:12px}
+#dlg[data-kind] .dh h3::before{border-radius:8px}
+/* menu: every section has its own colour, shown as a soft icon tile */
+nav.tabs.side a{--nc:var(--blue)}
+nav.tabs.side a[href="#search"]{--nc:var(--plum)}nav.tabs.side a[href="#submittals"]{--nc:var(--teal)}nav.tabs.side a[href="#rfis"]{--nc:var(--blue)}
+nav.tabs.side a[href="#changes"]{--nc:var(--sun)}nav.tabs.side a[href="#payments"]{--nc:var(--leaf)}nav.tabs.side a[href="#drawings"]{--nc:var(--plum)}
+nav.tabs.side a[href="#fsrs"]{--nc:var(--teal)}nav.tabs.side a[href="#minutes"]{--nc:var(--coral)}nav.tabs.side a[href="#deficiencies"]{--nc:var(--coral)}
+nav.tabs.side a[href="#actions"]{--nc:var(--leaf)}nav.tabs.side a[href="#specs"]{--nc:var(--oak)}nav.tabs.side a[href="#schedule"]{--nc:var(--sun)}
+nav.tabs.side a[href="#closeout"]{--nc:var(--leaf)}nav.tabs.side a[href="#om"]{--nc:var(--teal)}nav.tabs.side a[href="#contract"]{--nc:var(--plum)}
+nav.tabs.side a[href="#codes"]{--nc:var(--oak)}nav.tabs.side a[href="#project"]{--nc:var(--blue)}nav.tabs.side a[href="#admin"]{--nc:var(--coral)}
+nav.tabs.side a .ni{color:var(--nc);box-sizing:content-box;padding:5px;margin:-5px 0;border-radius:9px;background:color-mix(in srgb,var(--nc) 14%,transparent)}
+nav.tabs.side a:hover .ni{color:var(--nc);transform:rotate(-6deg) scale(1.06)}
+nav.tabs.side a:hover{background:color-mix(in srgb,var(--nc) 8%,transparent)}
+nav.tabs.side a[aria-current=page]{background:color-mix(in srgb,var(--nc) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nc) 22%,transparent)}
+nav.tabs.side a[aria-current=page] .ni{color:#fff;background:var(--nc)}
+nav.tabs.side a[aria-current=page] .nc{background:var(--nc);color:#fff}
+/* title block: brighter daylight in several colours */
+.hero:not(.hp-on){background:
+ radial-gradient(40% 120% at 100% 0%,color-mix(in srgb,var(--blue) 20%,transparent),transparent 70%),
+ radial-gradient(30% 90% at 70% 110%,color-mix(in srgb,var(--teal) 14%,transparent),transparent 70%),
+ radial-gradient(35% 120% at 0% 100%,color-mix(in srgb,var(--oak) 16%,transparent),transparent 72%),
+ radial-gradient(25% 70% at 45% -10%,color-mix(in srgb,var(--plum) 10%,transparent),transparent 70%)}
+/* figure tiles: a stronger wash and a coloured corner dot */
+.fig1{background:linear-gradient(150deg,color-mix(in srgb,var(--fc) 22%,var(--card)),var(--card) 75%)!important;border:1px solid color-mix(in srgb,var(--fc) 22%,transparent)!important}
+.fig1::after{content:"";position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 4px color-mix(in srgb,var(--fc) 20%,transparent)}
+.fig1:nth-child(5n+1){--fc:var(--blue)}
+.fig1 .v{color:color-mix(in srgb,var(--fc) 55%,var(--ink))}
+.fig1.hot .v{color:var(--acc)}
+.hero.hp-on .fig1::after{opacity:.9}
+/* section headings: a little three-colour mark */
+.sh h2::before{width:18px;height:8px;border-radius:99px;box-shadow:none;background:linear-gradient(90deg,var(--blue) 0 33%,var(--sun) 33% 66%,var(--teal) 66%)}
+/* forms: the document colour runs along the top of each card */
+#dlg[open]:not(:modal) .db>.fg{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+#dlg[open]:not(:modal) .db>.fg::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--kc,var(--sky)),color-mix(in srgb,var(--kc,var(--sky)) 25%,transparent))}
+#dlg[data-kind] .dh{background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 12%,var(--bg)),color-mix(in srgb,var(--bg) 86%,transparent) 55%)!important}
+.files{background:color-mix(in srgb,var(--kc,var(--sky)) 10%,var(--card))}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:color-mix(in srgb,var(--kc,var(--sky)) 60%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--kc,var(--sky)) 16%,transparent)}
+.fg label.cb:has(input:checked){background:color-mix(in srgb,var(--kc,var(--sky)) 14%,transparent);border-color:color-mix(in srgb,var(--kc,var(--sky)) 40%,transparent)}
+/* register tabs, chips and tables */
+.subnav a[aria-current=page],.seg button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 14%,var(--card));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 30%,transparent)}
+.chip{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+tr.go:hover td{background:color-mix(in srgb,var(--sun) 9%,transparent)}
+td{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+/* empty states and buttons */
+.empty{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 8%,var(--card)),color-mix(in srgb,var(--oak) 8%,var(--card)))}
+.empty::before{background:color-mix(in srgb,var(--teal) 18%,transparent);box-shadow:none;transform:rotate(-6deg)}
+.empty::after{background:var(--teal)}
+.btn.pri{background:linear-gradient(135deg,#2f73d0,#215aa8 60%,#1f4f97)}
+.btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--blue) 12%,var(--fill))!important}
 </style>
 </body>
 </html>
