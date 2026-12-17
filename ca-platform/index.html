@@ -230,7 +230,8 @@ select option{background:var(--card);color:var(--ink)}
 .omc .omr{margin-top:6px;padding:6px 10px;border-left:3px solid var(--accs);background:var(--s1);border-radius:6px;font-size:14px;white-space:pre-line}
 .omc .oma{display:flex;gap:10px;align-items:center}
 .omc.done .omt{color:var(--mute)}
-.omreq td{vertical-align:top}.omreq tr.omfirst td{border-top:1px solid var(--edge2)}
+.omreq td,.omlog td{vertical-align:top}.omlogw{overflow-x:auto}.omlog td:last-child .chip{white-space:normal;height:auto;min-height:24px}.omlog td:first-child{min-width:150px}.omlog .omty{white-space:nowrap;margin:1px 0}.omlog .omty.shd{color:var(--sky)}.omlog .omty.dwg{color:var(--acci)}.omlog .omty.war{color:var(--ok)}
+.omlc{font-size:13.5px;padding:3px 0 6px;white-space:pre-line}.omlc+.omlc{border-top:1px solid var(--line);padding-top:6px}.omlc.done{color:var(--mute)}.omlc .chip{font-size:11px;padding:0 7px;min-height:0}.omlr{margin-top:3px;padding-left:8px;border-left:2px solid var(--accs)}.omreq tr.omfirst td{border-top:1px solid var(--edge2)}
 .omreq .omx{font-size:13px;color:var(--mute);max-width:60ch;white-space:pre-line;padding:4px 0}
 .omreq details summary{cursor:pointer}
 @media(max-width:600px){.omc{grid-template-columns:minmax(0,1fr)}.omc .oma{justify-content:flex-start}}
@@ -2609,7 +2610,7 @@ async function omUpload(btn){
    }
    if(!tx){toast('The text of '+f.name+' could not be saved. Check that you have Editor access.');btn.disabled=false;return}
    S.omtx[tx]=r.pg;
-   recs.push({id:omId(),name:f.name,size:f.size,pages:r.pg.length,a,tx,ol:r.ol,blank:r.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||''});
+   recs.push({id:omId(),name:f.name,size:f.size,pages:r.pg.length,a,tx,ol:r.ol,blank:r.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||'',ty:omDocType(f.name,r.pg)});
   }
   const doc=omDoc(pid),now=new Date().toISOString();
   if(x.data.mode==='add'&&doc.revs.length){const r=doc.revs[doc.revs.length-1];r.files.push(...recs);if(x.data.note)r.note=(r.note?r.note+'\n':'')+x.data.note}
@@ -2638,6 +2639,26 @@ const omIsPdf=x=>/\.pdf$/i.test(x.r)||x.f.type==='application/pdf';
 function omFoldFiles(doc){const last=doc.revs[doc.revs.length-1];return last?last.files.filter(x=>x.r):[]}
 /* which spec section a folder file covers: its name first, then the folders it sits in, deepest first */
 function omGuessPath(r,secs){const p=r.split('/');for(let i=p.length-1;i>=0;i--){const g=omGuessSec(p[i],secs);if(g)return g}return ''}
+/* what a document is: from its name, then its pages (headings for most kinds; anywhere for review stamps) */
+const OM_TY=[
+ ['shd','Shop drawing',/shop[\s_-]*(dwg|drawing)s?|\bsd[\s_-]?\d/i,/shop\s+drawings?|reviewed\s+as\s+noted|no\s+exceptions\s+taken|revise\s+and\s+resubmit|reviewed\s+as\s+submitted/,0],
+ ['dwg','Drawing',/as[\s_-]?built|record[\s_-]*(dwg|drawing|set)|\bdwgs?\b|(?<!shop[\s_-]*)drawings?\b|\bsheets?\b/i,/as-?\s?built|record\s+drawings?|record\s+set/,1],
+ ['war','Warranty',/warrant|guarantee/i,/warrant|guarantee/,1],
+ ['man','O&M manual',/o\s*&\s*m\b|\bo[\s_-]?and[\s_-]?m\b|manual|maintenance|operation/i,/maintenance\s+(instructions?|procedures?|schedule|manual|data)|operating\s+instructions?|operation\s+and\s+maintenance|lubricat|troubleshoot|care\s+and\s+maintenance/,0],
+ ['tst','Test report / certificate',/test|report|certif|balanc|commission|inspection/i,/test(ing)?\s+reports?|certificate\s+of|balancing\s+report|commissioning\s+report|inspection\s+report|verification\s+report/,1],
+ ['trn','Training record',/training|sign[\s_-]?in|attendance/i,/training|attendance|sign-?in\s+sheet/,1],
+ ['ext','Extra materials receipt',/extra|spare|attic|turn[\s_-]?over|receipt/i,/extra\s+materials?|spare\s+parts|attic\s+stock|turn(ed)?[\s-]?over/,1],
+ ['pd','Product data',/product[\s_-]*data|data[\s_-]*sheet|cut[\s_-]*sheet/i,/product\s+data|data\s+sheet|technical\s+data/,1]];
+const OM_DWGPG=/\b(scale|drawn\s+by|checked\s+by|sheet\s+(no|number|title)|drawing\s+(no|number|title)|north|elevation|section|detail)\b/g;
+function omDocType(name,pg){
+ const nm=String(name||'').replace(/\.[a-z0-9]+$/i,''),P=(pg||[]).map(omNorm),out=[];
+ OM_TY.forEach(([k,lab,nrx,trx,head])=>{const byName=nrx.test(nm);let n=0;
+  P.forEach(t=>{if(trx.test(head?t.slice(0,400):t))n++;else if(k==='dwg'&&t.split(' ').length<260&&(t.match(OM_DWGPG)||[]).length>=3)n++});
+  if(byName||n)out.push({k,lab,n,sc:(byName?1000:0)+n})});
+ // a shop drawing named as such is not also called a plain drawing because of its sheets
+ const shd=out.find(x=>x.k==='shd');if(shd){const d=out.find(x=>x.k==='dwg');if(d&&d.sc<1000&&d.n<=shd.n)out.splice(out.indexOf(d),1)}
+ return out.sort((a,b)=>b.sc-a.sc).slice(0,3).map(({k,lab,n})=>({k,lab,n}));
+}
 function openOmFold(mode,h){
  const doc=omOf(S.pid)||{},fold=doc.fold||{},fr=pj(S.pid).fr||{};
  D={kind:'omfold',mode,step:'pick',data:{path:fold.path||(fr.path?fr.path.replace(/[\\/]+$/,'')+'\\':''),keep:fold.keep!==false},rows:{},files:[],other:[],root:'',h:h||null};
@@ -2712,7 +2733,7 @@ async function omFoldGo(btn){
     try{tx=(await assets.upload(new Blob([JSON.stringify({pg:rd.pg})],{type:'application/json'}))).id}catch(e){console.warn(e)}
     if(!tx){skip.push({r,s:f.size,m:f.lastModified||0,why:'Its text could not be saved'});omfLog(r+': its text could not be saved.','warn');continue}
     S.omtx[tx]=rd.pg;
-    recs.push({id:omId(),name:f.name,r,m:f.lastModified||0,up,size:f.size,pages:rd.pg.length,a,tx,ol:rd.ol,blank:rd.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||'',at:now});
+    recs.push({id:omId(),name:f.name,r,m:f.lastModified||0,up,size:f.size,pages:rd.pg.length,a,tx,ol:rd.ol,blank:rd.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||'',at:now,ty:omDocType(r.split('/').pop(),rd.pg)});
    }catch(e){if(e&&/library/i.test(e.message||''))throw e;console.warn(r,e);skip.push({r,s:f.size,m:f.lastModified||0,why:'Could not be read (locked or damaged PDF)'});omfLog(r+': could not be read.','warn')}
   }
   if(files.length)omfLog(`${recs.length} of ${files.length} document${files.length===1?'':'s'} read.`,'ok');
@@ -2748,8 +2769,9 @@ function omLogRows(doc,R){
  Object.entries(chk).forEach(([k,c])=>{if(/\|per$/.test(k))return;const r=byId[k];if(!r)return;(c.pg||[]).forEach(([fid])=>{if(r.kind!=='gen')(secs[fid]=secs[fid]||new Set()).add(r.n);if(c.st==='ok'){const lab=r.kind==='gen'?r.lab:(r.n+' '+OMKS[r.kind]);(found[fid]=found[fid]||new Set()).add(lab)}})});
  const rows=files.map(f=>{const ss=f.sec?[f.sec]:[...(secs[f.id]||[])].sort(),cm=(doc.cm||[]).filter(c=>c.sec&&ss.includes(c.sec)),op=cm.filter(c=>c.st!=='Closed');
   const gen=!ss.length&&(found[f.id]||new Set()).size,st=!f.pages?'No pages':f.blank&&f.blank.length>=f.pages?'No searchable text':gen?'Reviewed (general content)':!ss.length?'Section not identified':op.length?op.length+' open comment'+(op.length===1?'':'s'):'Reviewed, no open comments';
-  return {f,r:f.r||f.name,ss,found:[...(found[f.id]||[])],cm,op,st,cls:op.length||st==='No searchable text'?'late':!ss.length&&!gen?'soon':'ok',up:f.up}});
- (doc.fold&&doc.fold.skip||[]).forEach(s=>rows.push({f:null,r:s.r,ss:[],found:[],cm:[],op:[],st:'Not reviewed: '+s.why.toLowerCase(),cls:'',up:null,skip:1}));
+  const ty=f.ty||(S.omtx[f.tx]?omDocType(f.name,S.omtx[f.tx]):omDocType(f.name,[]));
+  return {f,ty,r:f.r||f.name,ss,found:[...(found[f.id]||[])],cm,op,st,cls:op.length||st==='No searchable text'?'late':!ss.length&&!gen?'soon':'ok',up:f.up}});
+ (doc.fold&&doc.fold.skip||[]).forEach(s=>rows.push({f:null,ty:/\.(dwg|dxf|rvt)$/i.test(s.r)?[{k:'dwg',lab:'Drawing (CAD file)',n:0}]:[],r:s.r,ss:[],found:[],cm:[],op:[],st:'Not reviewed: '+s.why.toLowerCase(),cls:'',up:null,skip:1}));
  return rows.sort((a,b)=>a.r.localeCompare(b.r,undefined,{numeric:true}));
 }
 function vOmLog(doc,R,secT){
@@ -2760,12 +2782,12 @@ function vOmLog(doc,R,secT){
   ${(fold.ups||[]).length>1||(fold.ups||[])[0]?.res?`<div class="sub" style="margin-top:6px">${(fold.ups||[]).slice().reverse().slice(0,6).map(u=>`${esc(upTxt(u.n))} ${esc(fd(String(u.at).slice(0,10)))}: ${u.n===0?u.add:u.add+' new'}${u.chg?`, ${u.chg} changed`:''} document${u.add+u.chg===1?'':'s'}${u.skip?`, ${u.skip} not read`:''}${u.res?` · ${u.res.added} comment${u.res.added===1?'':'s'} added, ${u.res.closed} closed${u.res.reopened?', '+u.res.reopened+' reopened':''}`:''}`).join('<br>')}</div>`:''}</div>`
   :`<div class="empty" style="margin-bottom:12px"><p>Link the folder the O&amp;M documents are in, and every document in it is reviewed against the specification requirements. <b>Update</b> then reads only the files added since.</p>${CAN?'<button class="btn pri sm" data-om="flink">Link the O&amp;M folder</button>':''}</div>`;
  if(!rows.length)return hd+(fold?'<div class="empty">No documents in the log yet.</div>':'');
- return hd+`<table class="stack omlog"><thead><tr><th>Document</th><th>Spec section</th><th class="n">Pages</th><th>Added</th><th>Found in it</th><th>Comments</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.f&&x.f.a?`<a class="lnk" href="/_blob/${esc(x.f.a)}" target="_blank" rel="noopener">${esc(x.r)}</a>`:esc(x.r)}</td><td>${x.ss.length?x.ss.map(n=>`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button> <span class="sub">${esc(secT[n]||'')}</span>`).join('<br>'):'<span class="sub">—</span>'}</td><td class="n">${x.f?esc(x.f.pages||0):''}</td><td class="sub">${x.f?esc(upTxt(x.up)||'Uploaded')+(x.f.at?'<br>'+esc(fd(String(x.f.at).slice(0,10))):''):''}</td><td class="sub">${x.found.length?esc(x.found.slice(0,6).join(', '))+(x.found.length>6?` +${x.found.length-6}`:''):'—'}</td><td>${x.cm.length?x.cm.slice().sort((a,b)=>(a.st==='Closed')-(b.st==='Closed')||(+a.no||0)-(+b.no||0)).slice(0,8).map(c=>`<div class="sub"${c.st==='Closed'?' style="text-decoration:line-through"':''} title="${esc(c.tx)}">${esc((c.sec||'G')+'-'+c.no)} ${esc(omEx(c.tx,70))}</div>`).join('')+(x.cm.length>8?`<div class="sub">+${x.cm.length-8} more</div>`:''):'<span class="sub">—</span>'}</td><td><span class="chip${x.cls?' '+x.cls:''}">${esc(x.st)}</span></td></tr>`).join('')}</tbody></table>
- <p class="sub" style="margin-top:8px">Found in it = closeout requirements this document satisfies. Comments = the comments on its specification section (struck through when closed); the full wording and responses are on the Comments tab.</p>`;
+ return hd+`<div class="omlogw"><table class="stack omlog"><thead><tr><th>Document</th><th>What it is</th><th>Spec section</th><th class="n">Pages</th><th>Added</th><th>Found in it</th><th style="min-width:300px">Comments</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.f&&x.f.a?`<a class="lnk" href="/_blob/${esc(x.f.a)}" target="_blank" rel="noopener">${esc(x.r)}</a>`:esc(x.r)}</td><td>${x.ty&&x.ty.length?x.ty.map((t,i)=>`<span class="chip omty ${t.k}">${esc(t.lab)}</span>${t.n&&x.f&&x.f.pages>1?` <span class="sub">${t.n}&nbsp;of&nbsp;${x.f.pages}&nbsp;pp.</span>`:''}`).join('<br>'):'<span class="sub">Not identified</span>'}</td><td>${x.ss.length?x.ss.map(n=>`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button> <span class="sub">${esc(secT[n]||'')}</span>`).join('<br>'):'<span class="sub">—</span>'}</td><td class="n">${x.f?esc(x.f.pages||0):''}</td><td class="sub">${x.f?esc(upTxt(x.up)||'Uploaded')+(x.f.at?'<br>'+esc(fd(String(x.f.at).slice(0,10))):''):''}</td><td class="sub">${x.found.length?esc(x.found.slice(0,6).join(', '))+(x.found.length>6?` +${x.found.length-6}`:''):'—'}</td><td>${x.cm.length?x.cm.slice().sort((a,b)=>(a.st==='Closed')-(b.st==='Closed')||(+a.no||0)-(+b.no||0)).map(c=>`<div class="omlc${c.st==='Closed'?' done':''}"><b>${esc((c.sec||'G')+'-'+c.no)}</b> <span class="chip${c.st==='Closed'?' ok':' soon'}">${c.st==='Closed'?'Closed':'Open'}</span> ${esc(c.tx)}${c.resp?`<div class="sub omlr">${esc(c.resp)}</div>`:''}</div>`).join(''):'<span class="sub">—</span>'}</td><td><span class="chip${x.cls?' '+x.cls:''}">${esc(x.st)}</span></td></tr>`).join('')}</tbody></table></div>
+ <p class="sub" style="margin-top:8px">What it is = read from the file name and its pages (shop drawings by their review stamps, drawings by their title blocks). Found in it = closeout requirements this document satisfies. Comments = every comment on its specification section, with the response or closing note under it.</p>`;
 }
 function omLogCsv(){const p=P(),doc=omOf(S.pid);if(!doc)return;const R=omAllReqs(S.pid),secT={};((loadSpecs(S.pid)||{}).sections||[]).forEach(s=>secT[s.n]=s.t||'');
  const rows=omLogRows(doc,R);
- save(`${p.no||'Project'} O and M review log.csv`,csv([['Document','Spec section','Section title','Pages','Added','Found in it','Open comments','All comments','Status'],...rows.map(x=>[x.r,x.ss.join('; '),x.ss.map(n=>secT[n]||'').join('; '),x.f?x.f.pages||0:'',x.f?(x.up==null?'Uploaded':x.up===0?'Linked':'Update '+x.up)+' '+String(x.f.at||'').slice(0,10):'',x.found.join('; '),x.op.map(c=>(c.sec||'G')+'-'+c.no+' '+c.tx).join('\n'),x.cm.length,x.st])]))}
+ save(`${p.no||'Project'} O and M review log.csv`,csv([['Document','What it is','Spec section','Section title','Pages','Added','Found in it','Open comments','Closed comments','Status'],...rows.map(x=>[x.r,(x.ty||[]).map(t=>t.lab).join('; '),x.ss.join('; '),x.ss.map(n=>secT[n]||'').join('; '),x.f?x.f.pages||0:'',x.f?(x.up==null?'Uploaded':x.up===0?'Linked':'Update '+x.up)+' '+String(x.f.at||'').slice(0,10):'',x.found.join('; '),x.op.map(c=>(c.sec||'G')+'-'+c.no+' '+c.tx).join('\n'),x.cm.filter(c=>c.st==='Closed').map(c=>(c.sec||'G')+'-'+c.no+' '+c.tx+(c.resp?' ['+c.resp+']':'')).join('\n'),x.st])]))}
 
 /* ---------- one comment ---------- */
 function openOmCm(id,sec){
@@ -2826,7 +2848,7 @@ async function omPdf(){
  const lg=omLogRows(om.revs?om:{revs:[]},omAllReqs(S.pid));
  if(lg.length){need(40);font(11,'bold',BLUE);doc.text(pdfTxt('DOCUMENTS REVIEWED'+(om.fold?'  ·  '+om.fold.root+(om.fold.chk?', updated '+fd(String(om.fold.chk).slice(0,10)):''):'')),M,y+10);y+=16;
   const c=[M,M+250,M+330,M+370],hd=()=>{font(8,'bold',GREY);['Document','Section','Pages','Status'].forEach((t,i)=>doc.text(t,c[i],y+8));y+=12;doc.setDrawColor(...BLUE);doc.setLineWidth(0.6);doc.line(M,y,W-M,y);y+=3};hd();
-  lg.forEach(x=>{const L=lines(x.r,240,8.6),Ls=lines(x.ss.join(', ')||'—',76,8.6),Lt=lines(x.st+(x.found.length?' · Found: '+x.found.join(', '):''),W-M-c[3],8.6),h=Math.max(L.length,Ls.length,Lt.length)*10.5+6;
+  lg.forEach(x=>{const L=lines(x.r,240,8.6),Ls=lines(x.ss.join(', ')||'—',76,8.6),Lt=lines(((x.ty||[]).length?x.ty.map(t=>t.lab).join(', ')+' · ':'')+x.st+(x.found.length?' · Found: '+x.found.join(', '):''),W-M-c[3],8.6),h=Math.max(L.length,Ls.length,Lt.length)*10.5+6;
    if(y+h>BOT){doc.addPage();y=TOP;hd()}
    font(8.6,'normal');L.forEach((l,i)=>doc.text(l,c[0],y+9+i*10.5));Ls.forEach((l,i)=>doc.text(l,c[1],y+9+i*10.5));doc.text(String(x.f?x.f.pages||0:''),c[2],y+9);
    font(8.6,'normal',x.cls==='late'?BLUE:GREY);Lt.forEach((l,i)=>doc.text(l,c[3],y+9+i*10.5));
