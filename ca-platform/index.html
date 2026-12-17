@@ -6942,9 +6942,10 @@ function drawItem(){
  body+=`<div class="fg" style="margin-top:12px"><label class="pick">Assigned at LM-ESP<input id="asg" type="search" autocomplete="off" placeholder="Search people" ${CAN?'':'disabled'}><ul id="asgl" hidden></ul></label></div>`;
  if(t==='SUB')body+=srBox(it);
  const tx={RFI:[['desc','Question'],['resp','Response']],SUB:[['desc','Description'],['resp','Review comments']],SI:[['desc','Instruction']],PC:[['desc','Description of proposed change']],CO:[['desc','Description of change']],CD:[['desc','Description of change'],['resp','Basis for valuation']],FSR:[['desc','Observations'],['resp','Instructions and actions required']],MIN:[['desc','Minutes']]}[t]||[];
- body+=`<div class="fg" style="margin-top:12px">${t==='SUB'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
+ body+=`<div class="fg" style="margin-top:12px">${t==='SUB'&&typeof subFoot!=='function'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
  if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
+ if(t==='SUB'&&typeof scmpOpen==='function')body+=`<div class="scmpbar"><button type="button" class="btn sm" data-scmp="refs">Compare review comments with their sources</button><span class="sub">Shows each numbered comment beside the specification clause or drawing it cites.</span></div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here.'})+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
  if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);
@@ -6952,7 +6953,7 @@ function drawItem(){
  if(t==='MIN')body+=`<h4>Action items</h4>${rowsEd('actions',[{k:'t',l:'Action'},{k:'who',l:'Who',w:'9em'},{k:'due',l:'Due',t:'date',w:'10em'},{k:'done',l:'Done',t:'cb',w:'3em'}])}`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
  const extra=`${RTT.includes(t)?'<button class="btn sm" data-x="dlpdf">Download PDF</button>':'<button class="btn sm" data-a="dlform">Download form</button>'}${t==='SUB'&&D.id&&(it.files||[]).some(f=>isPdfF(f)||isImgF(f))?`<button class="btn sm pri" data-x="markup" data-i="0">${CAN?'Mark up and review':'View markups'}</button>`:''}${t==='SUB'&&it.ret&&it.ret.a?'<button class="btn sm" data-x="retpdf">Returned PDF</button>':''}${t==='PC'&&D.id&&it.status==='Approved'&&CAN?'<button class="btn sm" data-a="mkco">Make a '+esc(terms(p).CO[0])+'</button>':''}${t==='FSR'&&CAN&&D.id?'<button class="btn sm" data-a="fsrdefs">Deficiencies from observations</button>':''}${D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}`;
- openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'New '+esc(tname(p,t))}</h3><span class="sub">${esc(tname(p,t))}</span></div><div class="db">${body}</div>${foot(extra)}`);
+ openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'New '+esc(tname(p,t))}</h3><span class="sub">${esc(tname(p,t))}</span></div><div class="db">${body}</div>${t==='SUB'&&typeof subFoot==='function'?subFoot(it,extra):foot(extra)}`);
  fillNames(dlg);setAsg(it.asg);dlg.classList.toggle('wide',RTT.includes(t));
 }
 function drawRfi(){
@@ -9435,7 +9436,7 @@ function saiItem(f,ro){
  <dl class="saidl"><dt>Submitted</dt><dd>${esc(f.submitted||'—')}${f.page&&!/\bp\s?\d/.test(f.submitted||'')?` <span class="sub">(p${esc(String(f.page))})</span>`:''}</dd><dt>Required</dt><dd>${esc(f.required||'—')}</dd></dl>
  <div class="saisrc" id="sais_${esc(f.id)}" hidden></div>
  ${f.st==='dis'?'':`<label class="saicm">Comment to the contractor<textarea data-saic="${esc(f.id)}"${ro?' readonly':''}>${esc(f.comment||'')}</textarea></label>`}
- ${ro?'':`<div class="saifa"><button type="button" class="btn sm" data-sai="acc" data-f="${esc(f.id)}" aria-pressed="${f.st==='acc'}">${f.st==='acc'?'Accepted':'Accept'}</button><button type="button" class="btn sm" data-sai="dis" data-f="${esc(f.id)}" aria-pressed="${f.st==='dis'}">${f.st==='dis'?'Dismissed':'Dismiss'}</button>${f.added?'<span class="sub">Added to the review comments</span>':''}</div>`}</div>`;
+ <div class="saifa"><button type="button" class="btn sm pri" data-sai="cmp" data-f="${esc(f.id)}">Review this comment</button>${ro?'':`<button type="button" class="btn sm" data-sai="acc" data-f="${esc(f.id)}" aria-pressed="${f.st==='acc'}">${f.st==='acc'?'Accepted':'Accept'}</button><button type="button" class="btn sm" data-sai="dis" data-f="${esc(f.id)}" aria-pressed="${f.st==='dis'}">${f.st==='dis'?'Dismissed':'Dismiss'}</button>${f.added?'<span class="sub">Added to the review comments</span>':''}`}</div></div>`;
 }
 function saiBoxHtml(it){return `<div class="sai" id="sai">${saiPanel(it)}</div>`}
 function saiPaint(){const el=document.getElementById('sai');if(el&&D&&D.kind==='item'&&D.data.type==='SUB'){el.innerHTML=saiPanel(D.data);fillNames(el).catch(()=>{})}}
@@ -9490,6 +9491,7 @@ document.addEventListener('click',async e=>{
   case 'stop':if(SAIX&&SAIX.ctl)SAIX.ctl.abort();SAIX=null;saiPaint();break;
   case 'clear':SAIX=null;saiPaint();break;
   case 'src':saiShowSrc(b);break;
+  case 'cmp':if(f&&typeof scmpOpen==='function')scmpOpen('ai',f.id);break;
   case 'open':if(f)saiOpen(f);break;
   case 'acc':case 'dis':if(!f)return;{const v=a==='acc'?'acc':'dis';f.st=f.st===v?'':v;const card=b.closest('.saif'),el=document.getElementById('sai'),y=card&&card.getBoundingClientRect().top;saiPaint();const n=el&&el.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);if(n&&y!=null)dlg.scrollTop+=n.getBoundingClientRect().top-y;saiSaveSoon()}break;
   case 'accall':(ai.findings||[]).forEach(x=>{if(!x.st)x.st='acc'});saiPaint();saiSaveSoon();break;
@@ -9497,6 +9499,199 @@ document.addEventListener('click',async e=>{
   case 'result':readF();it.result=ai.result;{const s=dlg.querySelector('#f_result');if(s){s.value=ai.result;s.dispatchEvent(new Event('change',{bubbles:true}))}}toast('Review result set to '+ai.result+'. Save to keep it.');saiPaint();break;
   case 'discard':if(!await ask('Discard Claude\'s draft review? Comments already added to the review comments stay.','Discard'))return;it.ai=null;saiPaint();if(D.id){try{await db.doc('items/'+D.id).update({ai:null});if(S.items[D.id])S.items[D.id].ai=null}catch(err){toast(saveErr(err))}}break;
  }
+},true);
+/* ---------- review a comment side by side with its source (Dec 17) ----------
+   "Review this comment" on a Claude review item, or "Compare review comments with their sources" under Review comments,
+   opens a full-screen compare view: the submittal page on the left and the cited specification clause (whole section,
+   clause highlighted), drawing detail (or whole sheet), AP detail or schedule row on the right. The bottom bar has the
+   comment (editable for Claude's items, with Accept / Dismiss), previous / next comment, the review result buttons,
+   Return and PDF. The submittal form's footer carries the same result buttons, Return and PDF. */
+let SCMP=null;
+const SCMP_RES=RESULTS.filter(Boolean);
+function scmpDlg(){let d=document.getElementById('scmp');if(!d){d=document.createElement('dialog');d.id='scmp';d.setAttribute('aria-label','Compare a review comment with its source');document.body.appendChild(d);
+ d.addEventListener('close',()=>{const s=SCMP;SCMP=null;if(s&&s.mode==='ai'&&typeof saiPaint==='function')saiPaint();d.innerHTML=''});
+ d.addEventListener('click',scmpClick);d.addEventListener('change',scmpChange);d.addEventListener('input',e=>{const t=e.target;if(t.dataset.scc!=null&&SCMP){const c=SCMP.list[SCMP.i];if(c&&c.f){c.f.comment=t.value;saiSaveSoon()}}})}
+ return d}
+/* a reference written in a comment: Spec 08 71 00 2.3.1 · Detail 4 / A5.5 · sheet A2.1 · AP5.01 · door 1:04 · room 104 */
+function scmpParse(t){
+ const s=String(t||'');let m;
+ if((m=s.match(/\bAP[\s-]?\d{1,2}\.\d{1,3}[A-Z]?\b/i)))return {t:'drawing',sheet:apKey(m[0])};
+ if((m=s.match(/\b(?:detail|det\.?)\s*([A-Z]?\d{1,3}[A-Z]?)\s*(?:\/|on|of)\s*(?:sheet\s*|dwg\.?\s*)?([A-Z]{1,3}[\s-]?\d{1,3}(?:\.\d{1,3})*[A-Z]?)\b/i)))return {t:'drawing',det:m[1].toUpperCase(),sheet:m[2].toUpperCase().replace(/[\s-]/g,'')};
+ if((m=s.match(/\b(\d{2})\s?(\d{2})\s?(\d{2})(?:\.\d{2})?\b(?:\s*(?:,\s*)?(?:cl(?:ause)?\.?|para(?:graph)?\.?|art(?:icle)?\.?|item)?\s*(\d{1,2}\.\d{1,2}(?:\.[0-9A-Za-z]{1,3})*))?/)))return {t:'spec',sec:m[1]+' '+m[2]+' '+m[3],cl:(m[4]||'').replace(/\.$/,'')};
+ if((m=s.match(/\b(?:sheet|dwg\.?|drawing)\s*(?:no\.?\s*)?([A-Z]{1,3}[\s-]?\d{1,3}(?:\.\d{1,3})*[A-Z]?)\b/i)))return {t:'drawing',sheet:m[1].toUpperCase().replace(/[\s-]/g,'')};
+ if((m=s.match(/\bdoors?\s*(?:no\.?\s*)?([0-9A-Z]{1,4}[:.\-]?[0-9A-Z.]{0,6})\b/i))&&/\d/.test(m[1]))return {t:'schedule',name:'Door schedule',item:m[1]};
+ if((m=s.match(/\broom\s*(?:no\.?\s*)?([0-9A-Z]{1,4}[:.\-]?[0-9A-Z]{0,4})\b/i))&&/\d/.test(m[1]))return {t:'schedule',name:'Room finish schedule',item:m[1]};
+ const sh=((S.frd[S.pid]||{}).sheets||[]).map(x=>x.num).filter(Boolean).sort((a,b)=>b.length-a.length).find(n=>new RegExp('(^|[^A-Z0-9.])'+String(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![0-9A-Z])','i').test(s));
+ if(sh)return {t:'drawing',sheet:sh};
+ return null;
+}
+/* the numbered review comments in the Review comments box (or its lines) */
+function scmpRespList(it){
+ const h=String(it.resp||'');if(!h.trim())return [];const box=document.createElement('div');box.innerHTML=isRt(h)?h:'<p>'+esc(h).replace(/\n/g,'<br>')+'</p>';
+ let items=[...box.querySelectorAll('li')].map(l=>l.textContent.trim()).filter(Boolean);
+ if(!items.length)items=box.innerText.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>3);
+ const F=(it.ai&&it.ai.findings)||[];
+ return items.map((t,i)=>{const f=F.find(x=>x.comment&&t.startsWith(String(x.comment).trim().slice(0,60)));return {n:i+1,text:t,src:(f&&f.src&&saiRefLabel(f.src)?f.src:null)||scmpParse(t),page:f?f.page:0}});
+}
+function scmpOpen(mode,fid){
+ if(!D||D.kind!=='item'||D.data.type!=='SUB')return;
+ try{readF()}catch(e){}
+ const it=D.data;let list,i=0;
+ if(mode==='ai'){const F=((it.ai&&it.ai.findings)||[]);list=F.map(f=>({f,src:f.src,page:f.page}));i=Math.max(0,F.findIndex(f=>f.id===fid))}
+ else{list=scmpRespList(it);if(!list.length){toast('Add review comments first: a numbered list with references such as Spec 08 71 00 2.3.1 or Detail 4 / A5.5.');return}}
+ if(!list.length)return;
+ SCMP={mode,list,i,it,z:1,dz:1,whole:false,pages:null,docs:{},cur:0};
+ const d=scmpDlg();d.innerHTML=scmpHtml();try{d.showModal()}catch(e){d.setAttribute('open','')}
+ scmpPages().then(()=>scmpGo(scmpStartPage())).catch(e=>{console.warn('scmp pages',e);const l=d.querySelector('.scl .scbody');if(l)l.innerHTML='<p class="sub">The submittal could not be opened.</p>'});
+ scmpSrc();
+}
+function scmpStartPage(){const c=SCMP.list[SCMP.i];return Math.max(1,+(c&&c.page)||(c&&String(c.text||(c.f&&c.f.submitted)||'').match(/\bp\.?\s?(\d{1,3})\b/i)||[])[1]||SCMP.cur||1)}
+function scmpResBtns(cls){const r=(dlg.querySelector('#f_result')||{}).value||D.data.result||'';return `<span class="scres ${cls||''}" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>`}
+function scmpHtml(){
+ const it=SCMP.it,p=P();
+ return `<div class="sch"><button class="btn sm" data-scmp="close" title="Back to the submittal (Esc)">← Back</button><h3>${esc(ref(it,p))}${it.title?' · '+esc(it.title):''}</h3><span class="sub">Review comments against their source</span><span class="sp"></span><label class="scpick"><span class="sub">Comment</span><select data-scmp="pick" aria-label="Comment">${SCMP.list.map((c,j)=>`<option value="${j}"${j===SCMP.i?' selected':''}>${j+1}. ${esc(String(c.f?(c.f.topic||c.f.comment||''):c.text).slice(0,70))}</option>`).join('')}</select></label><button class="btn sm" data-scmp="prev" aria-label="Previous comment">‹ Prev</button><button class="btn sm" data-scmp="next" aria-label="Next comment">Next ›</button></div>
+ <div class="scgrid"><section class="scl"><div class="scbar"><b>Submittal</b><span class="sub" data-scp></span><span class="sp"></span><button class="btn sm" data-scmp="pp" aria-label="Previous page">‹</button><button class="btn sm" data-scmp="np" aria-label="Next page">›</button><button class="btn sm" data-scmp="zo" aria-label="Zoom out">−</button><button class="btn sm" data-scmp="zi" aria-label="Zoom in">+</button>${CAN?'<button class="btn sm" data-scmp="mk">Mark up</button>':''}</div><div class="scbody" tabindex="0"><p class="sub">Opening the submittal…</p></div></section>
+ <section class="scr"><div class="scbar"><b>Source</b><span class="sub" data-scs></span><span class="sp"></span><span data-scsb></span></div><div class="scbody" tabindex="0"></div></section></div>
+ <div class="scft">${scmpCmt()}<div class="scrow2">${CAN?`<span class="sub">Review result</span>${scmpResBtns()}<span class="sp"></span><button class="btn sm" data-subx="pdf">PDF</button><button class="btn sm pri" data-subx="ret">Return</button>`:'<span class="sp"></span>'}<button class="btn sm" data-scmp="close">Close</button></div></div>`;
+}
+function scmpCmt(){
+ const c=SCMP.list[SCMP.i],ro=!CAN,ref_=c.src?saiRefLabel(c.src):'';
+ const srcIn=`<label class="scsrc"><span class="sub">Source</span><input type="text" data-scmp="src" value="${esc(ref_)}" placeholder="e.g. 08 71 00 2.3.1, Detail 4 / A5.5, door 1:04" aria-label="Source to compare with"${ro?' readonly':''}></label>`;
+ if(!c.f)return `<div class="sccm"><div class="schd"><span class="k">Review comment ${c.n}</span>${srcIn}</div><p class="sctx">${esc(c.text)}</p></div>`;
+ const f=c.f;
+ return `<div class="sccm"><div class="schd"><span class="k ${esc(f.kind)}">${esc(SAI_KIND[f.kind]||'')}</span>${f.sev==='major'?'<span class="sev">Major</span>':''}<b>${esc(f.topic||'')}</b>${srcIn}</div>
+ <dl class="saidl"><dt>Submitted</dt><dd>${esc(f.submitted||'—')}</dd><dt>Required</dt><dd>${esc(f.required||'—')}</dd></dl>
+ ${f.st==='dis'?'<p class="sub">Dismissed: it will not be added to the review comments.</p>':`<textarea data-scc rows="2" aria-label="Comment to the contractor"${ro?' readonly':''}>${esc(f.comment||'')}</textarea>`}
+ ${ro?'':`<div class="saifa"><button type="button" class="btn sm" data-scmp="acc" aria-pressed="${f.st==='acc'}">${f.st==='acc'?'Accepted':'Accept'}</button><button type="button" class="btn sm" data-scmp="dis" aria-pressed="${f.st==='dis'}">${f.st==='dis'?'Dismissed':'Dismiss'}</button>${f.added?'<span class="sub">Added to the review comments</span>':''}</div>`}</div>`;
+}
+function scmpPaintCmt(){const d=document.getElementById('scmp');if(!d||!SCMP)return;const el=d.querySelector('.sccm');if(el)el.outerHTML=scmpCmt();const s=d.querySelector('[data-scmp=pick]');if(s)s.value=String(SCMP.i)}
+/* ---------- the submittal side ---------- */
+async function scmpPages(){
+ const files=saiFiles(SCMP.it),out=[];
+ for(const f of files){
+  if(isImgF(f)){out.push({f,p:1,img:true});continue}
+  try{const L=await loadPdfJs(),doc=await L.getDocument({url:'/_blob/'+f.a,isEvalSupported:false}).promise;SCMP.docs[f.id||f.a]=doc;for(let i=1;i<=doc.numPages;i++)out.push({f,p:i,doc})}
+  catch(e){console.warn('scmp pdf',e)}
+ }
+ if(SCMP)SCMP.pages=out;
+}
+async function scmpGo(n){
+ const S_=SCMP;if(!S_||!S_.pages)return;const d=document.getElementById('scmp');if(!d)return;const box=d.querySelector('.scl .scbody'),lab=d.querySelector('[data-scp]');
+ if(!S_.pages.length){box.innerHTML='<p class="sub">No submittal document is attached (PDF or pictures). Attach it on the form to compare.</p>';lab.textContent='';return}
+ n=Math.max(1,Math.min(S_.pages.length,n||1));S_.cur=n;const pg=S_.pages[n-1];
+ lab.textContent=`p${n} of ${S_.pages.length} · ${pg.f.name||'File'}${pg.img?'':' p.'+pg.p}`;
+ const tok=(S_.tok=(S_.tok||0)+1),W=Math.max(320,box.clientWidth-24)*S_.z;
+ try{
+  if(pg.img){box.innerHTML=`<img class="scimg" alt="${esc(pg.f.name||'Submittal picture')}" src="/_blob/${esc(pg.f.a)}" style="width:${Math.round(W)}px">`;return}
+  const page=await pg.doc.getPage(pg.p),vp=page.getViewport({scale:1}),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(W*dpr),h=Math.round(vp.height*w/vp.width);
+  const c=await renderPage(page,w,h);if(S_.tok!==tok||SCMP!==S_)return;c.style.width=Math.round(W)+'px';c.className='scpg';box.innerHTML='';box.appendChild(c);box.scrollTop=0;
+ }catch(e){console.warn('scmp page',e);box.innerHTML='<p class="sub">This page could not be shown.</p>'}
+}
+/* ---------- the source side ---------- */
+function scmpSrcHead(t,btn){const d=document.getElementById('scmp');d.querySelector('[data-scs]').textContent=t||'';d.querySelector('[data-scsb]').innerHTML=btn||''}
+async function scmpSrc(){
+ const S_=SCMP,d=document.getElementById('scmp');if(!S_||!d)return;const box=d.querySelector('.scr .scbody'),c=S_.list[S_.i],s=c&&c.src,pid=S.pid;
+ const mine=()=>SCMP===S_&&S_.list[S_.i]===c&&S_.src===s;S_.src=s;
+ if(!s||!saiRefLabel(s)){scmpSrcHead('',' ');box.innerHTML=`<div class="scnone"><p><b>No specification or drawing reference found in this comment.</b></p><p class="sub">Type one in <i>Source</i> below (for example 08 71 00 2.3.1, Detail 4 / A5.5, AP5.01, door 1:04) to show it here.</p></div>`;return}
+ box.innerHTML='<p class="sub">Loading…</p>';
+ try{
+  if(s.t==='spec'||(!s.t&&s.sec)){
+   const {all}=saiSecs(S_.it),sd=loadSpecs(pid)||{},sec=all.find(x=>x.n===s.sec)||all.find(x=>x.n.replace(/\s/g,'')===String(s.sec).replace(/\s/g,''));
+   if(!sec){if(sd.loading){setTimeout(()=>{if(mine())scmpSrc()},700);box.innerHTML='<p class="sub">Reading the specifications…</p>';return}
+    scmpSrcHead('Section '+s.sec);box.innerHTML=`<p class="sub">Section ${esc(s.sec)} is not in this project's specifications.</p>`;return}
+   const v=saiSpec(sec),m=v.map,cl=s.cl?(m[s.cl]?s.cl:m[String(s.cl).replace(/^\d+\.\d+\./,'')]?String(s.cl).replace(/^\d+\.\d+\./,''):''):'';
+   scmpSrcHead(`${sec.n} ${sec.t||''}${s.cl?' · '+s.cl:''}`,'<button class="btn sm" data-scmp="open">Open in Specifications</button>');
+   const hit=lab=>cl&&(lab===cl||lab.startsWith(cl+'.'));
+   box.innerHTML=`<div class="scspec">${v.text.split('\n').map(l=>{const mm=l.match(/^(\s*)\[([^\]]+)\]\s?(.*)$/);if(!mm)return `<div class="scl0${/^PART\s/i.test(l.trim())?' scpart':''}">${esc(l)}</div>`;const ind=mm[1].length/2,lab=mm[2],art=!/\./.test(lab.replace(/^\d+\.\d+/,''))&&/^\d+\.\d+$/.test(lab);
+    return `<div class="sclin${art?' scart':''}${hit(lab)?' schit':''}${lab===cl?' scfirst':''}" style="padding-left:${ind*14}px"><span class="scn">${esc(lab)}</span> ${esc(mm[3])}</div>`}).join('')}</div>${s.cl&&!cl?`<p class="sub" style="margin-top:8px">Clause ${esc(s.cl)} could not be found in the section text, so the whole section is shown.</p>`:''}`;
+   const f=box.querySelector('.scfirst');if(f)setTimeout(()=>{if(mine())box.scrollTop=Math.max(0,box.scrollTop+f.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*0.18)},0);else box.scrollTop=0;return}
+  if(s.t==='schedule'||(!s.sheet&&s.name)){
+   const fr=S.frd[pid]||{},door=/door|hardware/i.test(s.name||''),k=String(s.item||'').toUpperCase().replace(/\s/g,'');
+   scmpSrcHead([s.name,s.item].filter(Boolean).join(' · '),'<button class="btn sm" data-scmp="open">Open the schedule</button>');
+   const txt=saiSchedText(fr,door?['doors','hardware']:['finishes']);const L=txt.split('\n');
+   let hits=k?L.filter(l=>l.toUpperCase().replace(/\s/g,'').startsWith(k)||l.toUpperCase().replace(/\s/g,'').includes(k+'(')):[];
+   if(door&&hits.length){const g=(hits[0].match(/HW\s+([\w.\/-]+)/)||[])[1];if(g){const gi=L.findIndex(l=>l.startsWith('Group '+g.split('/')[0]+':'));if(gi>=0){const gl=[L[gi]];for(let j=gi+1;j<L.length&&/^\s/.test(L[j]);j++)gl.push(L[j]);hits=hits.concat(['','Hardware group '+g.split('/')[0]+':',...gl.slice(1)])}}}
+   box.innerHTML=hits.length?`<div class="scspec">${hits.map(l=>`<div class="sclin${l===hits[0]?' schit':''}">${esc(l)}</div>`).join('')}</div>`:txt?`<p class="sub">${esc(s.item||'That item')} was not found in the schedule. The schedule is below.</p><div class="scspec">${L.map(l=>`<div class="sclin">${esc(l)}</div>`).join('')}</div>`:'<p class="sub">This project has no schedule read from its drawings or specifications yet.</p>';return}
+  if(/^AP/i.test(s.sheet||'')){const {all}=saiSecs(S_.it),sec=all.find(x=>apKey(x.n)===apKey(s.sheet));scmpSrcHead(s.sheet+(sec?' '+(sec.t||''):''),sec?'<button class="btn sm" data-scmp="open">Open in Specifications</button>'+scmpZoom():'');
+   if(!sec||!(sec.pdfs||[]).length){box.innerHTML='<p class="sub">That AP detail is not in the project manual.</p>';return}
+   const b=await saiDwgBlob(pid,{ap:sec.pdfs[0],pg:1});if(mine())scmpImg(box,b,s.sheet);return}
+  const set=await saiSet(pid),sh=set&&(set.sheets||[]).find(x=>saiNorm(x.num)===saiNorm(s.sheet));if(!mine())return;
+  if(!sh){scmpSrcHead('Sheet '+s.sheet);box.innerHTML=`<p class="sub">Sheet ${esc(s.sheet)} is not in the drawing set.</p>`;return}
+  const tag=s.det&&!S_.whole?saiFindTag(sh,s.det):null;
+  scmpSrcHead(`${sh.num} ${sh.title||''}${tag?' · detail '+tag[5]+(tag[7]?' '+tag[7]:''):s.det&&!S_.whole?' · detail '+s.det+' (title tag not found: whole sheet)':''}`,`${s.det?`<button class="btn sm" data-scmp="whole" aria-pressed="${S_.whole}">Whole sheet</button>`:''}<button class="btn sm" data-scmp="open">Open on the drawings</button>${scmpZoom()}`);
+  const b=await saiDwgBlob(pid,{img:sh.img,box:tag?saiBox(sh,tag):[0,0,sh.w,sh.h],W:sh.w,H:sh.h,long:tag?1800:3000});if(mine())scmpImg(box,b,sh.num);
+ }catch(e){console.warn('scmp src',e);if(mine())box.innerHTML='<p class="sub">The source could not be shown.</p>'}
+}
+const scmpZoom=()=>'<button class="btn sm" data-scmp="dzo" aria-label="Zoom out">−</button><button class="btn sm" data-scmp="dzi" aria-label="Zoom in">+</button>';
+function scmpImg(box,b,cap){if(box._u)URL.revokeObjectURL(box._u);const u=box._u=URL.createObjectURL(b);box.innerHTML=`<img class="scimg" alt="${esc(cap)}" src="${u}" style="width:${Math.round(100*SCMP.dz)}%">`;box.scrollTop=0;box.scrollLeft=0}
+function scmpMove(j){if(!SCMP)return;const n=SCMP.list.length;SCMP.i=(j+n)%n;SCMP.whole=false;SCMP.dz=1;scmpPaintCmt();scmpSrc();const p=scmpStartPage();if(SCMP.pages&&p!==SCMP.cur)scmpGo(p)}
+async function scmpClick(e){
+ const b=e.target.closest('[data-scmp]');if(!b||!SCMP)return;const a=b.dataset.scmp,c=SCMP.list[SCMP.i],d=document.getElementById('scmp');
+ if(['pick','src'].includes(a))return;e.preventDefault();
+ switch(a){
+  case 'close':d.close();break;
+  case 'prev':scmpMove(SCMP.i-1);break;
+  case 'next':scmpMove(SCMP.i+1);break;
+  case 'pp':scmpGo(SCMP.cur-1);break;
+  case 'np':scmpGo(SCMP.cur+1);break;
+  case 'zi':case 'zo':SCMP.z=Math.max(0.5,Math.min(4,SCMP.z*(a==='zi'?1.25:0.8)));scmpGo(SCMP.cur);break;
+  case 'dzi':case 'dzo':{SCMP.dz=Math.max(0.5,Math.min(5,SCMP.dz*(a==='dzi'?1.25:0.8)));const im=d.querySelector('.scr .scimg');if(im)im.style.width=Math.round(100*SCMP.dz)+'%';break}
+  case 'whole':SCMP.whole=!SCMP.whole;scmpSrc();break;
+  case 'open':{const s=c&&c.src;if(!s)return;d.close();await saiOpen({src:s});break}
+  case 'mk':{const pg=SCMP.pages&&SCMP.pages[SCMP.cur-1],fi=pg?saiFiles(D.data).indexOf(pg.f):0;d.close();mkOpen(Math.max(0,fi));break}
+  case 'acc':case 'dis':{const f=c&&c.f;if(!f)return;f.st=f.st===a?'':a;saiSaveSoon();scmpPaintCmt();break}
+ }
+}
+function scmpChange(e){
+ const t=e.target;if(!SCMP)return;
+ if(t.dataset.scmp==='pick')return scmpMove(+t.value);
+ if(t.dataset.scmp==='src'){const c=SCMP.list[SCMP.i],v=t.value.trim(),s=v?scmpParse(v)||(/^\d{6}/.test(v.replace(/\s/g,''))?null:{t:'drawing',sheet:v.toUpperCase().replace(/\s/g,'')}):null;
+  c.src=s;if(c.f){c.f.src=s||{};saiSaveSoon()}SCMP.whole=false;SCMP.dz=1;scmpSrc();if(v&&!s)toast('That reference could not be read. Try 08 71 00 2.3.1 or Detail 4 / A5.5.')}
+}
+document.addEventListener('keydown',e=>{if(!SCMP||e.target.closest('textarea,input,select'))return;if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();scmpMove(SCMP.i+1)}else if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();scmpMove(SCMP.i-1)}else if(e.key==='PageDown'){e.preventDefault();scmpGo(SCMP.cur+1)}else if(e.key==='PageUp'){e.preventDefault();scmpGo(SCMP.cur-1)}});
+/* ---------- the submittal form's footer: result buttons, Return and PDF ---------- */
+function subFoot(it,extra){
+ const ex=String(extra||'').replace('<button class="btn sm" data-x="dlpdf">Download PDF</button>','');
+ const r=it.result||'';
+ const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${it.status==='Returned'&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
+ return `<div class="df subft">${res}<div class="subft2">${ex}<span class="sp"></span><button class="btn" data-subx="pdf" title="The review sheet with the comments, then the submittal with its markups">PDF</button>${CAN?'<button class="btn" data-subx="ret" title="Return the reviewed submittal to the contractor">Return</button>':''}<button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-a="save">Save</button>':''}</div></div>`;
+}
+function subSetRes(v){
+ if(!D||D.kind!=='item')return;const h=dlg.querySelector('#f_result');const cur=h?h.value:D.data.result;const nv=cur===v?'':v;
+ if(h)h.value=nv;D.data.result=nv;document.querySelectorAll('[data-subres]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subres===nv)));
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='f_result'&&e.target.type==='hidden'){const v=e.target.value;document.querySelectorAll('[data-subres]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.subres===v)))}},true);
+async function subReviewBytes(it,res,by,date){
+ const files=saiFiles(it),mk=D.id?await marksFor(D.id,files):{};files.forEach(f=>{if(isImgF(f)&&!mk[f.id])mk[f.id]={}});
+ const notes=marksNotes(files,mk),sheet=await subReviewSheet(it,notes,res,by,date);
+ return {bytes:files.length?await pdfAppend(sheet,files,mk):sheet,notes};
+}
+async function subWho(it){if(it.rby)return it.rby;try{if(user&&ME){const ps=await user.profiles([ME]);return ps[ME]?.name||''}}catch(e){}return ''}
+async function subPdf(){
+ syncRows();readF();const it=D.data;
+ toast('Building the PDF…');const {bytes}=await subReviewBytes(it,it.result||'Not reviewed yet',await subWho(it),today());
+ await save(`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -'),pdfBlob(bytes));
+}
+async function subReturn(){
+ if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
+ if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as noted, Revise and resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
+ if(!await ask(`Return ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this returns it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Return'))return;
+ if(await saveItem()===false)return;
+ toast('Building the returned PDF…');
+ const by=await subWho(it),date=today(),{bytes,notes}=await subReviewBytes(it,it.result,by,date);
+ const a=await storePdf(bytes),now=new Date().toISOString();
+ const u={status:'Returned',result:it.result,rby:by,closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
+ try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
+ await save(retFile(it),pdfBlob(bytes));
+ const keep=dlg.scrollTop;drawItem();dlg.scrollTop=keep;if(typeof render==='function')try{render()}catch(e){}
+ toast(a?'Returned. The PDF is saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');
+}
+document.addEventListener('click',async e=>{
+ const r=e.target.closest&&e.target.closest('[data-subres]');if(r&&D&&D.kind==='item'){e.preventDefault();e.stopPropagation();if(CAN)subSetRes(r.dataset.subres);return}
+ const b=e.target.closest&&e.target.closest('[data-subx],[data-scmp=refs]');if(!b||!D||D.kind!=='item')return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
+ if(b.dataset.scmp==='refs')return scmpOpen('resp');
+ const x=b.dataset.subx,sd=document.getElementById('scmp');
+ b.disabled=true;try{if(x==='ret'){if(sd&&sd.open)sd.close();await subReturn()}else if(x==='pdf')await subPdf()}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.')}finally{if(b.isConnected)b.disabled=false}
 },true);
 }
 </script>
@@ -9817,6 +10012,48 @@ h4{display:flex;align-items:center;gap:10px}
 .adnum{font-variant-numeric:tabular-nums}
 .adwide{overflow-x:auto}.adov td:first-child{min-width:220px}.adov .admeter{min-width:96px}
 .adh{white-space:nowrap}
+</style>
+<style id="scmp-css">
+/* compare a review comment with its source (Dec 17) */
+#scmp{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--ink);overflow:hidden}
+#scmp[open]{display:flex;flex-direction:column}
+#scmp::backdrop{background:rgba(0,0,0,.45)}
+#scmp .sch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+#scmp .sch h3{margin:0 6px 0 4px;font-size:17px}
+#scmp .sp{flex:1}
+#scmp .scpick{display:flex;align-items:center;gap:6px}#scmp .scpick select{max-width:min(42vw,420px);min-height:34px}
+#scmp .scgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px}
+#scmp section{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+#scmp .scbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel2);font-size:14px}
+#scmp .scbar .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+#scmp .scbody{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--s1)}
+#scmp .scpg,#scmp .scimg{display:block;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);max-width:none}
+#scmp .scspec{font-size:14px;line-height:1.5;background:var(--card);border-radius:8px;padding:10px 12px}
+#scmp .sclin,#scmp .scl0{padding:2px 6px;border-radius:6px;white-space:pre-wrap}
+#scmp .scpart{font-weight:700;margin-top:10px}#scmp .scart{font-weight:650;margin-top:8px}
+#scmp .scn{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:4px}
+#scmp .schit{background:color-mix(in srgb,#f5c400 30%,transparent)}#scmp .scfirst{outline:2px solid #e0b000;outline-offset:-1px}
+#scmp .scnone{padding:20px;max-width:46ch}
+#scmp .scft{border-top:1px solid var(--line);background:var(--card);padding:10px 16px calc(10px + env(safe-area-inset-bottom));max-height:42vh;overflow:auto}
+#scmp .sccm .schd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scmp .sccm .k{font-size:12px;font-weight:650;padding:1px 9px;border-radius:99px;background:var(--s2)}
+#scmp .sccm .k.dev{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}#scmp .sccm .k.miss{background:color-mix(in srgb,var(--acci) 18%,transparent);color:var(--acci)}#scmp .sccm .k.clar{background:var(--accsoft);color:var(--sky)}
+#scmp .sccm .sev{font-size:12px;color:var(--acc);font-weight:650}
+#scmp .scsrc{display:flex;align-items:center;gap:6px;margin-left:auto}#scmp .scsrc input{min-width:min(300px,50vw);min-height:32px}
+#scmp .sctx{margin:8px 0 4px;font-size:15px}
+#scmp .saidl{margin:8px 0 6px;font-size:13.5px}
+#scmp textarea{width:100%;min-height:52px;box-sizing:border-box;font:inherit}
+#scmp .saifa{display:flex;gap:8px;align-items:center;margin-top:6px}
+#scmp .scrow2,.subft .subres{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scmp .scrow2{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.scres{display:inline-flex;flex-wrap:wrap;gap:6px}
+.scres .btn[aria-pressed="true"]{background:var(--accs,#215aa8)!important;border-color:var(--accs,#215aa8)!important;color:#fff!important}
+.subft{flex-direction:column;align-items:stretch;gap:10px}
+.subft .subft2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.subft .subft2 .sp{flex:1}
+.saifa [data-sai=cmp]{margin-right:4px}
+.scmpbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+@media (max-width:900px){#scmp .scgrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#scmp .scsrc{margin-left:0;width:100%}#scmp .scsrc input{flex:1;min-width:0}.subft .subft2 .sp{display:none}}
 </style>
 </body>
 </html>
