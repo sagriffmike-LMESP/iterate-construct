@@ -230,7 +230,8 @@ select option{background:var(--card);color:var(--ink)}
 .omc .omr{margin-top:6px;padding:6px 10px;border-left:3px solid var(--accs);background:var(--s1);border-radius:6px;font-size:14px;white-space:pre-line}
 .omc .oma{display:flex;gap:10px;align-items:center}
 .omc.done .omt{color:var(--mute)}
-.omreq td{vertical-align:top}.omreq tr.omfirst td{border-top:1px solid var(--edge2)}
+.omreq td,.omlog td{vertical-align:top}.omlogw{overflow-x:auto}.omrq{padding:2px 0}.omrq .lnk{text-align:left}.ompop{position:fixed;z-index:60;width:min(440px,92vw);max-height:min(60vh,520px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5)}.omph{display:flex;align-items:center;gap:10px;padding:10px 12px 8px 16px;border-bottom:1px solid var(--line)}.omph .sp{flex:1}.ompb{overflow:auto;padding:4px 16px 12px}.ompop h4{font-size:15px}.omspl{margin-top:6px;font-size:14px;line-height:1.45}.omsp{display:flex;gap:8px;margin:3px 0}.omspm{flex:none;min-width:22px;color:var(--mute);font-variant-numeric:tabular-nums}.omspa{font-weight:600;margin:8px 0 2px}.omrqd{padding:12px 0;border-top:1px solid var(--line)}.omrqd:first-child{border-top:0}.omrqd.on h4{color:var(--sky)}.omlog{table-layout:fixed;width:100%;min-width:900px}.omlog td,.omlog th{overflow-wrap:break-word;word-break:normal}.omlog .omty{white-space:normal;max-width:100%;height:auto;min-height:0;line-height:1.3;padding-top:3px;padding-bottom:3px;display:inline-flex}main:has(.omsec0){max-width:none;padding-left:clamp(12px,1.5vw,24px);padding-right:clamp(12px,1.5vw,24px)}.omlog td:last-child .chip{white-space:normal;height:auto;min-height:24px}.omlog td,.omlog th{padding-left:8px;padding-right:8px}.omlog td{font-size:14px}.omlog .omty{white-space:nowrap;margin:1px 0}.omlog .omty.shd{color:var(--sky)}.omlog .omty.dwg{color:var(--acci)}.omlog .omty.war{color:var(--ok)}
+.omlc{font-size:13.5px;padding:3px 0 6px;white-space:pre-line}.omlc+.omlc{border-top:1px solid var(--line);padding-top:6px}.omlc.done{color:var(--mute)}.omlc .chip{font-size:11px;padding:0 7px;min-height:0}.omlc details summary{cursor:pointer;list-style:none}.omlc details summary::-webkit-details-marker{display:none}.omlc details[open] summary{display:none}.omlr{margin-top:3px;padding-left:8px;border-left:2px solid var(--accs)}.omreq tr.omfirst td{border-top:1px solid var(--edge2)}
 .omreq .omx{font-size:13px;color:var(--mute);max-width:60ch;white-space:pre-line;padding:4px 0}
 .omreq details summary{cursor:pointer}
 @media(max-width:600px){.omc{grid-template-columns:minmax(0,1fr)}.omc .oma{justify-content:flex-start}}
@@ -2318,7 +2319,7 @@ let schQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t
    extra materials, training, record drawings, closeout submittals) and closeout paragraphs inside its submittals
    articles; Division 01 closeout sections (01 77, 01 78, 01 79) give the manual format checks. The page text of each
    uploaded PDF is read in the browser with pdf.js and kept as an asset, so a re-check does not need the PDF again. */
-S.omr=S.omr||{};S.omf={tab:'cm',st:'open',q:''};S.omtx={};
+S.omr=S.omr||{};S.omf={tab:'log',st:'open',q:''};S.omtx={};
 const omOf=pid=>S.omr[pid]||null;
 const omDoc=pid=>JSON.parse(JSON.stringify(omOf(pid)||{pid,status:'Open',revs:[],chk:{},cm:[]}));
 let omQ=Promise.resolve();
@@ -2342,6 +2343,28 @@ const omPerTxt=mo=>mo%12?mo+' months':(mo/12)+(mo===12?' year':' years');
 const omNorm=s=>String(s||'').replace(/[‐-―−]/g,'-').replace(/[‘’]/g,"'").replace(/\s+/g,' ').toLowerCase();
 const omUpper=t=>{const L=t.replace(/[^A-Za-z]/g,'');return L.length>2&&L.replace(/[^A-Z]/g,'').length/L.length>0.7};
 
+/* spec lines → paragraphs as the spec numbers them: a marked line (A. 1. a. .1) starts one, wrapped lines join it; depth by the order marker styles first appear */
+function omParas(ls){
+ ls=ls.map(l=>typeof l==='string'?{s:l}:l);const xs=[];ls.forEach(l=>{if(l.x!=null&&/^\s*(\.\d|[A-Za-z]\.|\d{1,2}\.|\()/.test(l.s)&&!xs.some(v=>Math.abs(v-l.x)<4))xs.push(l.x)});xs.sort((a,b)=>a-b);const useX=xs.length>1;
+ const MK=/^\s*(\.\d{1,2}|[A-Z]\.|\d{1,2}\.|[a-z]\.|\(\w{1,2}\))\s+(\S.*)$/,sty=mk=>mk.replace(/\d+/g,'9').replace(/^[A-Z]\.$/,'A.').replace(/^[a-z]\.$/,'a.').replace(/\(\w+\)/,'()'),lv=[],it=[],stk=[],num=mk=>{const v=mk.replace(/[^0-9A-Za-z]/g,'');return /\d/.test(v)?parseInt(v):v.toLowerCase().charCodeAt(0)-96};
+ for(const l of ls){const t=String(l.s||'').trim();if(!t)continue;const m=t.match(MK);
+  if(m){const st=sty(m[1]),k=num(m[1]);let d=lv.indexOf(st);if(d<0){lv.push(st);d=lv.length-1}
+   // follow the numbering: the next number stays at its level, a 1 / A / a opens a level under the paragraph before it, otherwise step back out to where the number continues
+   const top=stk[stk.length-1];
+   if(top&&top.st===st&&k===top.n+1){top.n=k;d=top.d}
+   else if(k===1&&top){stk.push({st,n:1,d:top.d+1});d=top.d+1}
+   else{let j=stk.length-1;while(j>=0&&!(stk[j].st===st&&stk[j].n+1===k))j--;if(j>=0){stk.length=j+1;stk[j].n=k;d=stk[j].d}else{stk.length=0;stk.push({st,n:k,d:0});d=0}}
+   if(useX&&l.x!=null){const q=xs.findIndex(v=>Math.abs(v-l.x)<4);if(q>=0)d=q}it.push({lv:d,mk:m[1],tx:m[2]})}
+  else if(it.length)it[it.length-1].tx+=' '+t;else it.push({lv:0,mk:'',tx:t})}
+ return it.map(x=>({...x,tx:x.tx.replace(/\s+/g,' ').trim()}));
+}
+/* the spec wording laid out as its lettered and numbered list */
+function omSpecHtml(r){
+ const li=it=>`<div class="omsp" style="padding-left:${it.lv*18}px">${it.mk?`<span class="omspm">${esc(it.mk)}</span>`:''}<span>${esc(it.tx)}</span></div>`;
+ if(r.ps&&r.ps.length)return r.ps.map(g=>`${r.ps.length>1?`<div class="omspa">${esc(g.no+' '+g.ti)}</div>`:''}${g.it.map(li).join('')}`).join('');
+ const parts=String(r.tx||'').split(/\s(?=(?:[A-Z]|\d{1,2}|[a-z])\.\s+[A-Z])/);
+ return omSpecHtml({ps:[{it:omParas(parts)}]});
+}
 /* closeout requirements of one spec section */
 function omReqs(sec){
  if(sec._om)return sec._om;
@@ -2357,32 +2380,32 @@ function omReqs(sec){
  const mkNum=mk=>/\d/.test(mk)?parseInt(mk.replace(/\D/g,'')):mk.toLowerCase().charCodeAt(0)-96;
  const mkStyle=mk=>mk.replace(/\d+/g,'9').replace(/[A-Z]/g,'A').replace(/[a-z]/g,'a');
  // a paragraph and everything under it: deeper by indent when the PDF layout is kept, otherwise children numbered 1, 2, 3… in turn
- const grab=(ls,i)=>{const l0=ls[i],m0=l0.s.trim().match(MK),out=[l0.s.trim()];let exp=1,cst=null;
+ const grab=(ls,i)=>{const l0=ls[i],m0=l0.s.trim().match(MK),out=[l0];let exp=1,cst=null;
   for(let j=i+1;j<ls.length;j++){const l=ls[j],t=l.s.trim(),m=t.match(MK);
-   if(!m){out.push(t);continue}
-   if(l0.x!=null&&l.x!=null){if(l.x>l0.x+3){out.push(t);continue}break}
+   if(!m){out.push(l);continue}
+   if(l0.x!=null&&l.x!=null){if(l.x>l0.x+3){out.push(l);continue}break}
    const st=mkStyle(m[1]);if(!cst&&mkNum(m[1])===1)cst=st;
-   if(st===cst&&mkNum(m[1])===exp){exp++;out.push(t);continue}
-   if(cst&&st!==cst&&st!==mkStyle(m0[1])){out.push(t);continue}
+   if(st===cst&&mkNum(m[1])===exp){exp++;out.push(l);continue}
+   if(cst&&st!==cst&&st!==mkStyle(m0[1])){out.push(l);continue}
    break}
-  return out.join(' ')};
- const out=[];const add=(kind,ar,tx)=>{tx=tx.replace(/\s+/g,' ').trim();if(!tx)return;const ex=out.find(r=>r.kind===kind);
-  if(ex){if(!ex.tx.includes(tx.slice(0,60)))ex.tx=(ex.tx+' … '+tx).slice(0,1400);if(!ex.ref.split(', ').includes(ar.no))ex.ref+=', '+ar.no;ex.per=[...new Set([...ex.per,...omPeriods(tx)])];return}
-  out.push({id:sec.n+'|'+kind,n:sec.n,t:sec.t||'',kind,ref:ar.no,tx:tx.slice(0,1400),per:kind==='war'?omPeriods(tx):[]})};
- for(const ar of arts){const T=ar.ti.toUpperCase(),all=ar.ls.map(l=>l.s.trim()).join(' ');
+  return out};
+ const out=[];const add=(kind,ar,tx,ls)=>{tx=tx.replace(/\s+/g,' ').trim();if(!tx)return;const ex=out.find(r=>r.kind===kind),g={no:ar.no,ti:ar.ti,it:omParas(ls)};
+  if(ex){if(!ex.tx.includes(tx.slice(0,60))){ex.tx=(ex.tx+' … '+tx).slice(0,1400);const eg=ex.ps.find(x=>x.no===ar.no);if(eg)eg.it.push(...g.it);else ex.ps.push(g)}if(!ex.ref.split(', ').includes(ar.no))ex.ref+=', '+ar.no;ex.per=[...new Set([...ex.per,...omPeriods(tx)])];return}
+  out.push({id:sec.n+'|'+kind,n:sec.n,t:sec.t||'',kind,ref:ar.no,tx:tx.slice(0,1400),ps:[g],per:kind==='war'?omPeriods(tx):[]})};
+ for(const ar of arts){const T=ar.ti.toUpperCase(),als=ar.ls,all=als.map(l=>l.s.trim()).join(' ');
   if(/RELATED|REFERENCE|SECTION\s+INCLUDES|MEASUREMENT|PAYMENT|HOLES?\b|ACCESS\b|CLEARANCE/.test(T))continue;
   if(OM_ART.test(T)){
    let k=/WARRANT|GUARANTEE/.test(T)?'war':/EXTRA|SPARE|ATTIC|SPECIAL\s+TOOLS|MAINTENANCE\s+MATERIAL/.test(T)?'ext':/RECORD|AS-?\s?BUILT/.test(T)?'rec':/TRAINING|DEMONSTRATION/.test(T)?'trn':/OPERATION|OPERATING|MAINTENANCE\s+(DATA|MANUAL)/.test(T)?'om':'';
    if(!k&&/^MAINTENANCE\b/.test(T)&&!/CLOSE/.test(T))k=OMRX.ext.test(all)&&!OMRX.om.test(all)?'ext':'om';
-   if(k){add(k,ar,all);continue}
-   const ks=OM_ORDER.filter(x=>OMRX[x].test(all));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,all));continue}
+   if(k){add(k,ar,all,als);continue}
+   const ks=OM_ORDER.filter(x=>OMRX[x].test(all));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,all,als));continue}
   if(ar.part!==1||div01)continue;
   // closeout paragraphs inside other Part 1 articles (usually SUBMITTALS)
   const subm=/SUBMITTAL/.test(T);
   ar.ls.forEach((l,i)=>{const t=l.s.trim(),m=t.match(MK);if(!m)return;const body=m[2];
    if(/^section\s+\d{2}\s?\d{2}/i.test(body))return;
    if(!(OM_HEAD.test(body.slice(0,70))||(subm&&/maintenance\s+manual|o\s*&\s*m\s+manual/i.test(body))))return;
-   const tx=grab(ar.ls,i),ks=OM_ORDER.filter(x=>OMRX[x].test(tx));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,tx))});
+   const gl=grab(ar.ls,i),tx=gl.map(l=>l.s.trim()).join(' '),ks=OM_ORDER.filter(x=>OMRX[x].test(tx));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,tx,gl))});
  }
  Object.defineProperty(sec,'_om',{value:out,enumerable:false,configurable:true});
  return out;
@@ -2493,15 +2516,19 @@ function omPgTxt(T,pg){
  return Object.entries(by).map(([f,a])=>{const fr=T.find(x=>x.f.id===f);return (multi&&fr?fr.f.name.replace(/\.pdf$/i,'')+' ':'')+'p. '+runs(a)}).join('; ');
 }
 const omEx=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t};
+/* the comment says what is wrong and what to provide; the spec wording stays with the requirement (Spec requirement column) */
 function omAutoText(r,c,T){
- const sec=`Section ${r.n}${r.t?' '+r.t:''}`,spec=r.ref?`Spec ${r.ref}`:'Spec';
- if(r.kind==='gen'){const g=OM_GEN.find(x=>x[0]===r.gk);return `${g?g[3]:'Manual format'}${c.nt?' '+c.nt:''} ${r.n} requires: “${omEx(r.tx,260)}”`}
- if(c.need)return `Warranty period, ${sec} (${spec}): ${c.nt} Provide the warranty for the full specified period.`;
- if(c.st==='part')return `${OMK[r.kind]}, ${sec}: ${c.nt} ${spec} requires: “${omEx(r.tx,320)}”`;
- return `${OMK[r.kind]} for ${sec} was not found in the submitted manual. ${spec} requires: “${omEx(r.tx,320)}”`;
+ const art=r.ref?` (article ${r.ref})`:'',lo=OMK[r.kind]?OMK[r.kind].toLowerCase():'';
+ if(r.kind==='gen'){const g=OM_GEN.find(x=>x[0]===r.gk);return `${g?g[3]:'Manual format'}${c.nt?' '+c.nt:''}`}
+ if(c.need)return `${c.nt} Provide the warranty for the full specified period${art}.`;
+ if(c.st==='part')return `${c.nt} Provide the ${lo}${art}.`;
+ return `${OMK[r.kind]} not found in the manual. Provide the ${lo}${art}.`;
 }
+/* older comments quoted the spec and named the section: keep only the finding */
+const omTrim=t=>String(t||'').replace(/\s*(?:Spec(?: [\d.]+(?:, [\d.]+)*)?|\d{2} \d{2} \d{2}(?:\.\d+)?) requires: “[\s\S]*$/,'').replace(/^[A-Z][^:]{0,60}?,? (?:for )?Section \d{2} \d{2} \d{2}[^:]*?: /,'').replace(/^([A-Z][a-z &]+) for Section \d{2} \d{2} \d{2}.*? was not found in the submitted manual\./,'$1 not found in the manual.');
 /* turn check results into the running comment list: new problems become comments, fixed ones close themselves */
-function omReconcile(doc,chk,R,T,rev){
+function omReconcile(doc,chk,R,T,rev,lab){
+ lab=lab||'Rev '+rev;
  const byId=Object.fromEntries(R.all.map(r=>[r.id,r])),now=new Date().toISOString();
  const nextNo=sec=>Math.max(0,...doc.cm.filter(c=>c.sec===sec).map(c=>+c.no||0))+1;
  let added=0,closed=0,reopened=0;
@@ -2509,13 +2536,13 @@ function omReconcile(doc,chk,R,T,rev){
   const ex=doc.cm.find(x=>x.key===key);
   if(c.st!=='ok'){
    if(!ex){doc.cm.push({id:omId(),sec:r.n,no:nextNo(r.n),key,auto:true,tx:omAutoText(r,c,T),st:'Open',rev,at:now,by:ME||'',resp:'',cdate:'',cby:'',crev:null});added++}
-   else if(ex.st==='Closed'&&ex.cby==='auto'){ex.st='Open';ex.cdate='';ex.cby='';ex.crev=null;ex.resp=(ex.resp?ex.resp+'\n':'')+`Still outstanding in Rev ${rev}.`;ex.tx=omAutoText(r,c,T);reopened++}
+   else if(ex.st==='Closed'&&ex.cby==='auto'){ex.st='Open';ex.cdate='';ex.cby='';ex.crev=null;ex.resp=(ex.resp?ex.resp+'\n':'')+`Still outstanding in ${lab}.`;ex.tx=omAutoText(r,c,T);reopened++}
    else if(ex.st==='Open'&&ex.auto)ex.tx=omAutoText(r,c,T);
-  }else if(ex&&ex.st==='Open'&&ex.auto){ex.st='Closed';ex.cby='auto';ex.cdate=today();ex.crev=rev;ex.resp=(ex.resp?ex.resp+'\n':'')+`Found in Rev ${rev}${c.pg.length?' ('+omPgTxt(T,c.pg.slice(0,8))+')':''}.`;closed++}
+  }else if(ex&&ex.st==='Open'&&ex.auto){ex.st='Closed';ex.cby='auto';ex.cdate=today();ex.crev=rev;ex.resp=(ex.resp?ex.resp+'\n':'')+`Found in ${lab}${c.pg.length?' ('+omPgTxt(T,c.pg.slice(0,8))+')':''}.`;closed++}
  });
  return {added,closed,reopened};
 }
-async function omRun(pid,why){
+async function omRun(pid,why,fold){
  const doc=omDoc(pid),rev=doc.revs[doc.revs.length-1];if(!rev){toast('Upload the manual first.');return}
  const R=omAllReqs(pid);if(R.loading){toast('The specifications are still loading. Try again in a moment.');return}
  if(!R.all.length){toast('No closeout requirements were found in the specifications. Read the project manual on the Specs page first.');return}
@@ -2523,9 +2550,10 @@ async function omRun(pid,why){
  const T=await omTexts(files);
  if(!T.some(x=>x.pg.length)){toast('The text of the uploaded PDFs could not be read back. Upload them again.');return}
  const chk=omAnalyze(pid,T,R);doc.chk=chk;doc.chkRev=rev.n;doc.chkAt=new Date().toISOString();
- const res=omReconcile(doc,chk,R,T,rev.n);
+ const ups=fold&&doc.fold?doc.fold.ups||[]:[],res=omReconcile(doc,chk,R,T,rev.n,ups.length>1?`Rev ${rev.n}, folder update ${ups[ups.length-1].n}`:'');
  const v=Object.entries(chk).filter(([k])=>!/\|per$/.test(k)).map(([,c])=>c.st);
  rev.sum={ok:v.filter(s=>s==='ok').length,part:v.filter(s=>s==='part').length,miss:v.filter(s=>s==='miss').length,flags:res.added};
+ if(fold&&doc.fold&&(doc.fold.ups||[]).length)doc.fold.ups[doc.fold.ups.length-1].res=res;
  if(doc.status==='Closed'&&doc.cm.some(c=>c.st==='Open')){doc.status='Open';doc.closed=''}
  await omWrite(pid,doc);
  toast(`${why||'Checked against the specifications'}: ${res.added} new comment${res.added===1?'':'s'}, ${res.closed} closed${res.reopened?', '+res.reopened+' reopened':''}.`);
@@ -2537,15 +2565,16 @@ function vOm(){
  const p=P(),doc=omOf(S.pid),f=S.omf,R=omAllReqs(S.pid),revs=doc?.revs||[],last=revs[revs.length-1],cm=doc?.cm||[],chk=doc?.chk||{};
  const open=cm.filter(c=>c.st!=='Closed'),closed=doc?.status==='Closed';
  const secT={};((loadSpecs(S.pid)||{}).sections||[]).forEach(s=>secT[s.n]=s.t||'');
- const btns=CAN?`<button class="btn pri sm" data-om="up">${revs.length?'Upload a revision':'Upload the manual'}</button>${last?'<button class="btn sm" data-om="run">Re-check against specs</button>':''}<button class="btn sm" data-om="add">Add a comment</button>`:'';
- const head=`<div class="sh"><h2>O&amp;M manual review</h2><span class="chip${closed?' ok':open.length?' soon':''}">${closed?'Closed '+esc(fd(doc.closed)):'Open'}</span>${btns}${cm.length?'<button class="btn sm" data-om="pdf">Comments PDF</button><button class="btn sm" data-om="csv">Export CSV</button>':''}${CAN&&last?(closed?'<button class="btn sm" data-om="reopen">Reopen review</button>':`<button class="btn sm" data-om="close"${open.length?' disabled title="Close every comment first"':''}>Mark review closed</button>`):''}
- <span class="note">${last?`Rev ${esc(last.n)} received ${esc(fd(last.recv))} · ${last.files.length} PDF${last.files.length===1?'':'s'}, ${last.files.reduce((a,x)=>a+(x.pages||0),0)} pages.`:'Upload the contractor’s operation and maintenance manual, as one complete PDF or one PDF per section.'} The closeout requirements of each specification section are read from the project manual and checked against the PDFs; anything missing is added to the comments below. ${open.length?`${open.length} comment${open.length===1?'':'s'} still open.`:cm.length?'All comments are closed'+(closed?'.':', so the review can be closed.'):''}</span></div>`;
+ const fold=doc?.fold,btns=CAN?`${fold?`<button class="btn pri sm" data-om="fupd" title="Review the files added to ${esc(fold.root||'the linked folder')} since ${esc(fd(String(fold.chk||fold.at||'').slice(0,10)))}">Update</button>`:'<button class="btn pri sm" data-om="flink">Link the O&amp;M folder</button>'}<button class="btn sm" data-om="up">${revs.length?'Upload a revision':'Upload the manual'}</button>${last?'<button class="btn sm" data-om="run">Re-check against specs</button>':''}<button class="btn sm" data-om="add">Add a comment</button>`:'';
+ const head=`<div class="sh"><h2>O&amp;M manual review</h2><span class="chip${closed?' ok':open.length?' soon':''}">${closed?'Closed '+esc(fd(doc.closed)):'Open'}</span>${btns}${cm.length||fold?'<button class="btn sm" data-om="pdf">Review log PDF</button><button class="btn sm" data-om="csv">Export CSV</button>':''}${CAN&&last?(closed?'<button class="btn sm" data-om="reopen">Reopen review</button>':`<button class="btn sm" data-om="close"${open.length?' disabled title="Close every comment first"':''}>Mark review closed</button>`):''}
+ <span class="note">${fold?`Linked folder <b>${esc(fold.root)}</b>, last updated ${esc(fd(String(fold.chk||fold.at||'').slice(0,10)))}. `:''}${last?`Rev ${esc(last.n)} received ${esc(fd(last.recv))} · ${last.files.length} PDF${last.files.length===1?'':'s'}, ${last.files.reduce((a,x)=>a+(x.pages||0),0)} pages.`:'Link the folder the contractor’s O&amp;M documents are in, or upload the manual as one complete PDF or one PDF per section.'} The closeout requirements of each specification section are read from the project manual and checked against the PDFs; anything missing is added to the comments below. ${open.length?`${open.length} comment${open.length===1?'':'s'} still open.`:cm.length?'All comments are closed'+(closed?'.':', so the review can be closed.'):''}</span></div>`;
  const v=Object.entries(chk).filter(([k])=>!/\|per$/.test(k)).map(([,c])=>c.st);
  const tiles=[[R.reqs.length?new Set(R.reqs.map(r=>r.n)).size:'—','Spec sections with closeout requirements'],[last?v.filter(s=>s==='ok').length+' / '+v.length:'—','Requirements found'],[last?v.filter(s=>s!=='ok').length:'—','Missing or incomplete',last&&v.some(s=>s!=='ok')],[open.length,'Open comments',open.length>0],[revs.length?'Rev '+last.n:'—','Current revision']];
  const specNote=R.loading?'<p class="sub">Loading the specifications…</p>':R.none?`<div class="empty" style="margin-bottom:14px"><p>No specifications are stored for this project yet, so the manual can’t be checked automatically. Read the project manual on the <a class="lnk" href="#specs">Specs page</a> first. Comments can still be added by hand.</p></div>`:'';
- const tabs=`<div class="seg" style="margin-bottom:12px">${[['cm',`Comments (${open.length} open)`],['req',`Requirements (${R.all.length})`],['rev',`Revisions (${revs.length})`]].map(([k,l])=>`<button data-om="tab" data-v="${k}" aria-pressed="${f.tab===k}">${esc(l)}</button>`).join('')}</div>`;
+ const tabs=`<div class="seg" style="margin-bottom:12px">${[['log',`Review log (${doc?omLogRows(doc,R).length:0})`],['cm',`Comments (${open.length} open)`],['req',`Requirements (${R.all.length})`],['rev',`Revisions (${revs.length})`]].map(([k,l])=>`<button data-om="tab" data-v="${k}" aria-pressed="${f.tab===k}">${esc(l)}</button>`).join('')}</div>`;
  let body='';
- if(f.tab==='cm'){
+ if(f.tab==='log'){body=vOmLog(doc,R,secT)}
+ else if(f.tab==='cm'){
   let rows=cm.slice();if(f.st==='open')rows=rows.filter(c=>c.st!=='Closed');else if(f.st==='closed')rows=rows.filter(c=>c.st==='Closed');
   const q=f.q.trim().toLowerCase();if(q)rows=rows.filter(c=>(c.sec+' '+(secT[c.sec]||'')+' '+c.tx+' '+(c.resp||'')).toLowerCase().includes(q));
   const g={};rows.forEach(c=>(g[c.sec||'']=g[c.sec||'']||[]).push(c));
@@ -2560,7 +2589,7 @@ function vOm(){
   const stc=c=>!c?'<span class="chip">Not checked</span>':c.st==='ok'?'<span class="chip ok">Found</span>':c.st==='part'?'<span class="chip soon">Incomplete</span>':'<span class="chip late">Missing</span>';
   const link=c=>c&&c.pg&&c.pg.length?omPgLinks(T,c.pg):'';
   body=R.all.length?`<table class="stack omreq"><thead><tr><th>Section</th><th>Requirement</th><th>Spec</th><th>In the manual</th><th>Pages</th></tr></thead><tbody>${Object.keys(bySec).sort().map(n=>bySec[n].map((r,i)=>{const c=chk[r.id],pc=chk[r.id+'|per'];
-   return `<tr${i?'':' class="omfirst"'}><td>${i?'':`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button><div class="sub">${esc(r.t)}</div>`}</td><td><b>${esc(r.kind==='gen'?r.lab:OMK[r.kind])}</b>${r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<details><summary class="sub">Spec text</summary><div class="omx">${esc(r.tx)}</div></details></td><td class="sub">${esc(r.ref||'')}</td><td>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}${c&&c.nt?`<div class="sub">${esc(c.nt)}</div>`:''}${pc&&pc.nt&&pc.st==='ok'?`<div class="sub">${esc(pc.nt)}</div>`:''}</td><td>${link(c)}</td></tr>`}).join('')).join('')}</tbody></table>
+   return `<tr${i?'':' class="omfirst"'}><td>${i?'':`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button><div class="sub">${esc(r.t)}</div>`}</td><td><b>${esc(r.kind==='gen'?r.lab:OMK[r.kind])}</b>${r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<details><summary class="sub">Spec text</summary><div class="omspl">${omSpecHtml(r)}</div></details></td><td class="sub">${esc(r.ref||'')}</td><td>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}${c&&c.nt?`<div class="sub">${esc(c.nt)}</div>`:''}${pc&&pc.nt&&pc.st==='ok'?`<div class="sub">${esc(pc.nt)}</div>`:''}</td><td>${link(c)}</td></tr>`}).join('')).join('')}</tbody></table>
    <p class="sub" style="margin-top:8px">Found = the manual has pages for this section with matching content (or pages elsewhere that name the section). Incomplete = the section is in the manual but that kind of content was not found. Checked against Rev ${esc(doc?.chkRev??'—')}${doc?.chkAt?' on '+esc(fd(doc.chkAt.slice(0,10))):''}.</p>`:'<div class="empty">No closeout requirements were read from the specifications.</div>';
  }else{
   body=revs.length?`<table class="stack"><thead><tr><th>Rev</th><th>Received</th><th>Files</th><th class="n">Pages</th><th>Check result</th><th>Note</th></tr></thead><tbody>${revs.slice().reverse().map(r=>`<tr><td>Rev ${esc(r.n)}</td><td>${esc(fd(r.recv))}</td><td>${r.files.map(x=>`<div>${x.a?`<a class="lnk" href="/_blob/${esc(x.a)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)+' <span class="sub">(over 20 MB, not stored)</span>'}${x.sec?` <span class="sub">· ${esc(x.sec)}</span>`:''}${x.blank&&x.blank.length?` <span class="sub">· ${x.blank.length} page(s) without text</span>`:''}</div>`).join('')}</td><td class="n">${r.files.reduce((a,x)=>a+(x.pages||0),0)}</td><td>${r.sum?`${r.sum.ok} found · ${r.sum.part} incomplete · ${r.sum.miss} missing${r.sum.flags?` · ${r.sum.flags} new comment${r.sum.flags===1?'':'s'}`:''}`:'<span class="sub">—</span>'}</td><td style="white-space:pre-line">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No submissions yet.</div>';
@@ -2606,7 +2635,7 @@ async function omUpload(btn){
    }
    if(!tx){toast('The text of '+f.name+' could not be saved. Check that you have Editor access.');btn.disabled=false;return}
    S.omtx[tx]=r.pg;
-   recs.push({id:omId(),name:f.name,size:f.size,pages:r.pg.length,a,tx,ol:r.ol,blank:r.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||''});
+   recs.push({id:omId(),name:f.name,size:f.size,pages:r.pg.length,a,tx,ol:r.ol,blank:r.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||'',ty:omDocType(f.name,r.pg)});
   }
   const doc=omDoc(pid),now=new Date().toISOString();
   if(x.data.mode==='add'&&doc.revs.length){const r=doc.revs[doc.revs.length-1];r.files.push(...recs);if(x.data.note)r.note=(r.note?r.note+'\n':'')+x.data.note}
@@ -2617,6 +2646,192 @@ async function omUpload(btn){
  }catch(e){console.error(e);say('');toast(e&&e.message&&/library/.test(e.message)?e.message:'The PDF could not be read. '+(e&&e.code?saveErr(e):'Is it a valid, unlocked PDF?'))}
  finally{btn.disabled=false}
 }
+
+/* ---------- linked project folder ----------
+   doc.fold = {root (folder name), path (server path, for the record), at, by, chk (last update), keep (store PDFs),
+   ups:[{n, at, by, add, chg, skip, res:{added,closed,reopened}}], skip:[{r, s, m, why}]}. Folder files in the revisions carry
+   r (path inside the folder), m (file date) and up (the update that brought them in: 0 = when the folder was linked).
+   Update lists the folder again and reads only files that are new or changed (size or date) since they were reviewed;
+   the whole revision is then re-checked, so the comment log is updated: new problems are added, ones the new files cover close. */
+const OMF_SKIP=/(^|\/)(\.[^\/]*|~\$[^\/]*|thumbs\.db|desktop\.ini)$/i;
+let OMIDB=null;
+function omIdb(){if(OMIDB)return OMIDB;OMIDB=new Promise(res=>{try{const r=indexedDB.open('ic-om',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});return OMIDB}
+async function omHGet(pid){const d=await omIdb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction('h').objectStore('h').get(pid);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function omHSet(pid,h){const d=await omIdb();if(!d)return;try{d.transaction('h','readwrite').objectStore('h').put(h,pid)}catch(e){}}
+async function omWalk(h){const out=[];const go=async(dir,pre)=>{for await(const [n,e] of dir.entries()){const r=pre+n;if(OMF_SKIP.test(r))continue;if(e.kind==='directory')await go(e,r+'/');else{try{out.push({f:await e.getFile(),r})}catch(err){}}}};await go(h,'');return {root:h.name,items:out}}
+function omFromInput(list){const it=[...list].map(f=>{const p=(f.webkitRelativePath||f.name).split('/');return {f,root:p.length>1?p[0]:'',r:p.length>1?p.slice(1).join('/'):p[0]}}).filter(x=>!OMF_SKIP.test(x.r));return {root:(it[0]||{}).root||'',items:it.map(({f,r})=>({f,r}))}}
+const omIsPdf=x=>/\.pdf$/i.test(x.r)||x.f.type==='application/pdf';
+function omFoldFiles(doc){const last=doc.revs[doc.revs.length-1];return last?last.files.filter(x=>x.r):[]}
+/* which spec section a folder file covers: its name first, then the folders it sits in, deepest first */
+function omGuessPath(r,secs){const p=r.split('/');for(let i=p.length-1;i>=0;i--){const g=omGuessSec(p[i],secs);if(g)return g}return ''}
+/* what a document is: from its name, then its pages (headings for most kinds; anywhere for review stamps) */
+const OM_TY=[
+ ['shd','Shop drawing',/shop[\s_-]*(dwg|drawing)s?|\bsd[\s_-]?\d/i,/shop\s+drawings?|reviewed\s+as\s+noted|no\s+exceptions\s+taken|revise\s+and\s+resubmit|reviewed\s+as\s+submitted/,0],
+ ['dwg','Drawing',/as[\s_-]?built|record[\s_-]*(dwg|drawing|set)|\bdwgs?\b|(?<!shop[\s_-]*)drawings?\b|\bsheets?\b/i,/as-?\s?built|record\s+drawings?|record\s+set/,1],
+ ['war','Warranty',/warrant|guarantee/i,/warrant|guarantee/,1],
+ ['man','O&M manual',/o\s*&\s*m\b|\bo[\s_-]?and[\s_-]?m\b|manual|maintenance|operation/i,/maintenance\s+(instructions?|procedures?|schedule|manual|data)|operating\s+instructions?|operation\s+and\s+maintenance|lubricat|troubleshoot|care\s+and\s+maintenance/,0],
+ ['tst','Test report / certificate',/test|report|certif|balanc|commission|inspection/i,/test(ing)?\s+reports?|certificate\s+of|balancing\s+report|commissioning\s+report|inspection\s+report|verification\s+report/,1],
+ ['trn','Training record',/training|sign[\s_-]?in|attendance/i,/training|attendance|sign-?in\s+sheet/,1],
+ ['ext','Extra materials receipt',/extra|spare|attic|turn[\s_-]?over|receipt/i,/extra\s+materials?|spare\s+parts|attic\s+stock|turn(ed)?[\s-]?over/,1],
+ ['pd','Product data',/product[\s_-]*data|data[\s_-]*sheet|cut[\s_-]*sheet/i,/product\s+data|data\s+sheet|technical\s+data/,1]];
+const OM_DWGPG=/\b(scale|drawn\s+by|checked\s+by|sheet\s+(no|number|title)|drawing\s+(no|number|title)|north|elevation|section|detail)\b/g;
+function omDocType(name,pg){
+ const nm=String(name||'').replace(/\.[a-z0-9]+$/i,''),P=(pg||[]).map(omNorm),out=[];
+ OM_TY.forEach(([k,lab,nrx,trx,head])=>{const byName=nrx.test(nm);let n=0;
+  P.forEach(t=>{if(trx.test(head?t.slice(0,400):t))n++;else if(k==='dwg'&&t.split(' ').length<260&&(t.match(OM_DWGPG)||[]).length>=3)n++});
+  if(byName||n)out.push({k,lab,n,sc:(byName?1000:0)+n})});
+ // a shop drawing named as such is not also called a plain drawing because of its sheets
+ const shd=out.find(x=>x.k==='shd');if(shd){const d=out.find(x=>x.k==='dwg');if(d&&d.sc<1000&&d.n<=shd.n)out.splice(out.indexOf(d),1)}
+ return out.sort((a,b)=>b.sc-a.sc).slice(0,3).map(({k,lab,n})=>({k,lab,n}));
+}
+function openOmFold(mode,h){
+ const doc=omOf(S.pid)||{},fold=doc.fold||{},fr=pj(S.pid).fr||{};
+ D={kind:'omfold',mode,step:'pick',data:{path:fold.path||(fr.path?fr.path.replace(/[\\/]+$/,'')+'\\':''),keep:fold.keep!==false},rows:{},files:[],other:[],root:'',h:h||null};
+ drawOmFold();
+}
+function drawOmFold(){
+ const x=D,doc=omOf(S.pid)||{},fold=doc.fold||{},secs=((loadSpecs(S.pid)||{}).sections||[]).filter(s=>!/^00/.test(s.n)),upd=x.mode==='upd';
+ const opts=v=>`<option value="">Find sections automatically</option>${secs.map(s=>`<option value="${esc(s.n)}"${s.n===v?' selected':''}>${esc(s.n+' '+(s.t||''))}</option>`).join('')}`;
+ const MB=b=>(b/1048576).toFixed(b<1048576?2:1)+' MB';
+ let body='',ft='';
+ if(x.step==='pick'){
+  body=`<p>${upd?`Choose the same folder again (<b>${esc(fold.root||'')}</b>). Only files added or changed since ${esc(fd(String(fold.chk||fold.at||'').slice(0,10)))} are read; the comments in the review log are then updated against the whole folder.`:'Choose the folder the contractor’s O&amp;M documents are in (for example <b>L:\\2024\\2417\\04-CA\\08-Closeout\\O&amp;M</b>). Every PDF in it and its subfolders is read and checked against the closeout requirements of the specifications, and a review log is made: one line per document, with the comments for each specification section.'}</p>
+  ${window.showDirectoryPicker?`<button class="btn pri" data-om="fpick">Choose the O&amp;M folder</button>`:''}<label class="btn${window.showDirectoryPicker?'':' pri'}" style="cursor:pointer${window.showDirectoryPicker?';display:none':''}" id="omfin">Choose the O&amp;M folder<input type="file" data-om="ofold" webkitdirectory directory multiple hidden></label>
+  <p class="sub" style="margin-top:12px">Your browser may ask you to confirm that the page can see the files in the folder. Nothing in the folder is changed. File names (or the folder names above them) that include a section number such as 08 71 00, or a section title, are matched to that section.</p>
+  ${x.err?`<p class="warn">${esc(x.err)}</p>`:''}`;
+  ft=`<span class="sp"></span><button class="btn" data-a="close">Cancel</button>`;
+ }else if(x.step==='review'){
+  const nNew=x.files.filter(f=>!f.chg).length,nChg=x.files.length-nNew;
+  body=`<p class="sub">${esc(x.root||'Folder')}: ${x.total} file${x.total===1?'':'s'} listed${upd?`. ${nNew} new and ${nChg} changed since the last update`:''}; ${x.files.length} PDF${x.files.length===1?'':'s'} to review${x.other.length?`, ${x.other.length} other file${x.other.length===1?'':'s'} (not PDFs) listed in the log but not read`:''}.</p>
+  ${x.files.length?`<div class="rows scroll" style="max-height:46vh"><table class="stack"><thead><tr><th>Document</th><th class="n">Size</th><th>Spec section it covers</th><th></th></tr></thead><tbody>${x.files.map((f,i)=>`<tr><td>${esc(f.r)}${f.chg?' <span class="chip soon">Changed</span>':upd?' <span class="chip">New</span>':''}</td><td class="n">${MB(f.f.size)}</td><td><select class="f" data-om="ofsec" data-i="${i}" aria-label="Spec section for ${esc(f.r)}">${opts(f.sec)}</select></td><td><button class="lnk" data-om="ofrm" data-i="${i}">Leave out</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${upd?'No new or changed PDFs in the folder since the last update.':'No PDFs were found in this folder.'}</div>`}
+  ${x.other.length?`<details style="margin-top:10px"><summary class="sub">${x.other.length} other file${x.other.length===1?'':'s'}</summary><div class="sub" style="white-space:pre-line">${esc(x.other.slice(0,200).map(o=>o.r).join('\n'))}${x.other.length>200?'\n…':''}</div></details>`:''}
+  <div class="fg" style="margin-top:12px">${upd?'':`<label class="w">Folder path on the server (for the record)<input id="f_path" value="${esc(x.data.path)}" placeholder="e.g. L:\\2024\\2417\\04-CA\\08-Closeout\\${esc(x.root)}"></label>`}
+  ${x.files.length?'':'<!--'}<label class="cb w"><input type="checkbox" id="f_keep"${x.data.keep?' checked':''}> Keep a copy of each PDF (20 MB or less) so the page links in the log open it</label>${x.files.length?'':'-->'}</div>`;
+  ft=`<span class="sp"></span><button class="btn" data-a="close">Cancel</button>${x.files.length||(!upd&&x.other.length)?`<button class="btn pri" data-om="fgo">${x.files.length?`Review ${x.files.length} document${x.files.length===1?'':'s'}`:'Link the folder'}</button>`:upd&&x.other.length?`<button class="btn pri" data-om="fgo">Add to the log</button>`:''}`;
+ }else{
+  body=`<ol class="lflog">${(x.log||[]).map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')}</ol><p class="sub">Keep this page open until it finishes.</p>`;
+  ft=`<span class="sp"></span><span class="sub">Working…</span>`;
+ }
+ openDlg(`<div class="dh"><h3>${upd?'Update from the O&amp;M folder':'Link the O&amp;M folder'}</h3></div><div class="db">${body}</div><div class="df">${ft}</div>`);
+ dlg.classList.add('wide');
+}
+const omfLog=(t,c)=>{if(!D||D.kind!=='omfold')return;const L=D.log=D.log||[],last=L[L.length-1];if(c==='prog'&&last&&last.c==='prog')last.t=t;else L.push({t,c});const ol=dlg.querySelector('.lflog');if(ol)ol.innerHTML=L.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('')};
+/* the folder has been listed: keep what needs reading */
+function omFoldListed(ls){
+ if(!D||D.kind!=='omfold')return;const x=D;
+ if(!ls.items.length){x.err='The folder looks empty, or the browser did not share its files.';drawOmFold();return}
+ const doc=omOf(S.pid)||{revs:[]},fold=doc.fold||{},secs=((loadSpecs(S.pid)||{}).sections||[]).filter(s=>!/^00/.test(s.n));
+ if(x.mode==='upd'&&fold.root&&ls.root&&ls.root!==fold.root){x.err=`That is “${ls.root}”. Choose the linked folder, “${fold.root}”.`;drawOmFold();return}
+ const known=new Map();if(x.mode==='upd'){omFoldFiles(doc).forEach(f=>known.set(f.r,{s:f.size,m:f.m}));(fold.skip||[]).forEach(f=>{if(!known.has(f.r))known.set(f.r,{s:f.s,m:f.m})})}
+ x.root=ls.root||fold.root||'';x.total=ls.items.length;x.files=[];x.other=[];
+ ls.items.sort((a,b)=>a.r.localeCompare(b.r,undefined,{numeric:true})).forEach(it=>{const o=known.get(it.r),chg=!!o&&(o.s!==it.f.size||(o.m&&it.f.lastModified&&o.m!==it.f.lastModified));if(o&&!chg)return;
+  if(omIsPdf(it))x.files.push({f:it.f,r:it.r,chg,sec:omGuessPath(it.r,secs)});else x.other.push({r:it.r,s:it.f.size,m:it.f.lastModified||0,chg})});
+ x.err='';x.step='review';drawOmFold();
+}
+async function omFoldPick(){
+ const x=D;if(!x||x.kind!=='omfold')return;
+ try{const h=await window.showDirectoryPicker({id:'omfold',mode:'read'});x.h=h;omHSet(S.pid,h);toast('Listing the folder…');omFoldListed(await omWalk(h))}
+ catch(e){if(e&&e.name==='AbortError')return;console.warn('directory picker',e);
+  // the picker is not allowed here (for example inside an embedded page): use the folder upload instead
+  const l=dlg.querySelector('#omfin');if(l){l.style.display='';const b=dlg.querySelector('[data-om=fpick]');if(b)b.remove();l.classList.add('pri');l.querySelector('input').click()}}
+}
+/* Update: with a folder this browser may still read, list it at once; otherwise ask for it again */
+async function omUpdate(){
+ const doc=omOf(S.pid);if(!doc||!doc.fold){toast('Link the O&M folder first.');return}
+ let h=null;try{h=await omHGet(S.pid)}catch(e){}
+ if(h&&h.queryPermission){try{let p=await h.queryPermission({mode:'read'});if(p!=='granted')p=await h.requestPermission({mode:'read'});
+  if(p==='granted'){openOmFold('upd',h);toast('Looking for new files in '+h.name+'…');omFoldListed(await omWalk(h));return}}catch(e){console.warn('folder handle',e)}}
+ openOmFold('upd');
+}
+async function omFoldGo(btn){
+ readF();const x=D,pid=S.pid,files=x.files.slice(),keep=!!x.data.keep,upd=x.mode==='upd';
+ if(files.length&&!assets){toast('Reviewing needs Editor access to this page.');return}
+ btn.disabled=true;x.step='run';x.log=[];drawOmFold();
+ const recs=[],skip=x.other.map(o=>({r:o.r,s:o.s,m:o.m,why:'Not a PDF'})),now=new Date().toISOString();
+ const doc0=omDoc(pid),up=upd&&doc0.fold?(doc0.fold.ups||[]).length:0;
+ try{
+  for(let i=0;i<files.length;i++){const {f,r,sec}=files[i],tag=`${i+1} of ${files.length}: ${r}`;
+   omfLog(`Reading ${tag}…`,'prog');
+   try{const rd=await omReadPdf(f,(n,N)=>{if(n%5===0||n===N)omfLog(`Reading ${tag}: page ${n} of ${N}…`,'prog')});
+    let a='',tx='';
+    if(keep&&f.size<=MAXUP){try{a=(await assets.upload(f.slice(0,f.size,'application/pdf'),{type:'application/pdf'})).id}catch(e){console.warn(e)}}
+    try{tx=(await assets.upload(new Blob([JSON.stringify({pg:rd.pg})],{type:'application/json'}))).id}catch(e){console.warn(e)}
+    if(!tx){skip.push({r,s:f.size,m:f.lastModified||0,why:'Its text could not be saved'});omfLog(r+': its text could not be saved.','warn');continue}
+    S.omtx[tx]=rd.pg;
+    recs.push({id:omId(),name:f.name,r,m:f.lastModified||0,up,size:f.size,pages:rd.pg.length,a,tx,ol:rd.ol,blank:rd.pg.map((t,k)=>t.trim()?0:k+1).filter(Boolean).slice(0,500),sec:sec||'',at:now,ty:omDocType(r.split('/').pop(),rd.pg)});
+   }catch(e){if(e&&/library/i.test(e.message||''))throw e;console.warn(r,e);skip.push({r,s:f.size,m:f.lastModified||0,why:'Could not be read (locked or damaged PDF)'});omfLog(r+': could not be read.','warn')}
+  }
+  if(files.length)omfLog(`${recs.length} of ${files.length} document${files.length===1?'':'s'} read.`,'ok');
+  const doc=omDoc(pid),free=[];
+  if(!upd){
+   const nx=doc.revs.length?(+doc.revs[doc.revs.length-1].n||0)+1:0;
+   doc.fold={root:x.root,path:String(x.data.path||'').trim(),at:now,by:ME||'',chk:now,keep,ups:[{n:0,at:now,by:ME||'',add:recs.length,chg:0,skip:skip.length}],skip};
+   doc.revs.push({n:nx,recv:today(),note:`Linked folder ${x.root}: ${recs.length} document${recs.length===1?'':'s'}`,at:now,by:ME||'',files:recs,fold:1});
+  }else{
+   let rev=doc.revs[doc.revs.length-1];
+   if(!rev){rev={n:0,recv:today(),note:'',at:now,by:ME||'',files:[],fold:1};doc.revs.push(rev)}
+   const rs=new Set([...recs.map(f=>f.r),...skip.map(f=>f.r)]);
+   rev.files=rev.files.filter(f=>{if(f.r&&rs.has(f.r)){free.push(f.a,f.tx);return false}return true});rev.files.push(...recs);
+   const nChg=files.filter(f=>f.chg).length;
+   doc.fold.skip=[...(doc.fold.skip||[]).filter(f=>!rs.has(f.r)),...skip];doc.fold.chk=now;doc.fold.keep=keep;
+   doc.fold.ups=[...(doc.fold.ups||[]),{n:up,at:now,by:ME||'',add:recs.length-files.filter((f,i)=>f.chg&&recs.some(r=>r.r===f.r)).length,chg:nChg,skip:skip.length}];
+   rev.note=(rev.note?rev.note+'\n':'')+`Update ${up}, ${fd(today())}: ${recs.length} document${recs.length===1?'':'s'} read${nChg?` (${nChg} changed)`:''}`;
+  }
+  await omWrite(pid,doc);
+  if(free.length&&assets)assetFree(free.filter(Boolean)).catch(()=>{});
+  closeDlg();S.omf.tab='log';
+  const nC=files.filter(f=>f.chg&&recs.some(r=>r.r===f.r)).length;
+  if(recs.length)await omRun(pid,upd?`Update ${up}: ${recs.length-nC} new${nC?' and '+nC+' changed':''} document${recs.length===1?'':'s'} reviewed`:`${recs.length} document${recs.length===1?'':'s'} reviewed`,true);
+  else{toast(upd?'Nothing new to review.':'Folder linked.');render()}
+ }catch(e){console.error(e);x.step='review';drawOmFold();toast(e&&e.code?saveErr(e):'The folder could not be reviewed. '+((e&&e.message)||''))}
+ finally{btn.disabled=false}
+}
+/* review log: one line per document in the folder (or uploaded), what it covers and the comments on its section */
+function omLogRows(doc,R){
+ const last=doc.revs[doc.revs.length-1];if(!last)return [];
+ const files=doc.revs.filter(r=>r.n===last.n).flatMap(r=>r.files),chk=doc.chk||{},byId=Object.fromEntries(R.all.map(r=>[r.id,r]));
+ const found={},secs={};
+ Object.entries(chk).forEach(([k,c])=>{if(/\|per$/.test(k))return;const r=byId[k];if(!r)return;(c.pg||[]).forEach(([fid])=>{if(r.kind!=='gen')(secs[fid]=secs[fid]||new Set()).add(r.n);if(c.st==='ok'){const lab=r.kind==='gen'?r.lab:(r.n+' '+OMKS[r.kind]);(found[fid]=found[fid]||new Set()).add(lab)}})});
+ const rows=files.map(f=>{const ss=f.sec?[f.sec]:[...(secs[f.id]||[])].sort(),cm=(doc.cm||[]).filter(c=>c.sec&&ss.includes(c.sec)),op=cm.filter(c=>c.st!=='Closed');
+  const gen=!ss.length&&(found[f.id]||new Set()).size,st=!f.pages?'No pages':f.blank&&f.blank.length>=f.pages?'No searchable text':gen?'Reviewed (general content)':!ss.length?'Section not identified':op.length?op.length+' open comment'+(op.length===1?'':'s'):'Reviewed, no open comments';
+  const ty=f.ty||(S.omtx[f.tx]?omDocType(f.name,S.omtx[f.tx]):omDocType(f.name,[]));
+  const fs=found[f.id]||new Set(),rq=ss.length?R.all.filter(r=>r.kind!=='gen'&&ss.includes(r.n)):R.gen.filter(g=>fs.has(g.lab));
+  return {f,ty,rq,r:f.r||f.name,ss,found:[...(found[f.id]||[])],cm,op,st,cls:op.length||st==='No searchable text'?'late':!ss.length&&!gen?'soon':'ok',up:f.up}});
+ (doc.fold&&doc.fold.skip||[]).forEach(s=>rows.push({f:null,rq:[],ty:/\.(dwg|dxf|rvt)$/i.test(s.r)?[{k:'dwg',lab:'Drawing (CAD file)',n:0}]:[],r:s.r,ss:[],found:[],cm:[],op:[],st:'Not reviewed: '+s.why.toLowerCase(),cls:'',up:null,skip:1}));
+ return rows.sort((a,b)=>a.r.localeCompare(b.r,undefined,{numeric:true}));
+}
+/* the full wording of the spec requirements behind one row of the log */
+function omPopClose(){const p=document.getElementById('ompop');if(p)p.remove();document.removeEventListener('keydown',omPopKey,true);document.removeEventListener('pointerdown',omPopOut,true)}
+function omPopKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();omPopClose()}}
+function omPopOut(e){const p=document.getElementById('ompop');if(p&&!p.contains(e.target)&&!e.target.closest('[data-om=rqv]'))omPopClose()}
+function openOmReq(ids,pick,anchor){
+ const R=omAllReqs(S.pid),doc=omOf(S.pid)||{},chk=doc.chk||{},rs=ids.split('~').map(id=>R.all.find(r=>r.id===id)).filter(Boolean);if(!rs.length)return;
+ const stc=c=>!c?'<span class="chip">Not checked</span>':c.st==='ok'?'<span class="chip ok">Found</span>':c.st==='part'?'<span class="chip soon">Incomplete</span>':'<span class="chip late">Missing</span>';
+ const n=rs[0].kind==='gen'?'':rs[0].n;omPopClose();
+ const p=document.createElement('div');p.id='ompop';p.className='ompop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Spec requirements');
+ p.innerHTML=`<div class="omph"><b>${n?esc(n+' '+(rs[0].t||'')):'Spec requirements'}</b><span class="sp"></span>${n?`<button class="lnk" data-om="spec" data-v="${esc(n)}">Open spec section</button>`:''}<button class="btn sm" data-om="popx" aria-label="Close">✕</button></div><div class="ompb">${rs.map(r=>{const c=chk[r.id],pc=chk[r.id+'|per'];return `<div class="omrqd${r.id===pick?' on':''}"><div class="omsh" style="margin:0 0 4px"><h4 style="margin:0">${esc((r.ref?r.ref+' ':'')+(r.kind==='gen'?r.lab+' ('+r.n+')':OMK[r.kind]))}</h4>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}</div>${r.per&&r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<div class="omspl">${omSpecHtml(r)}</div></div>`}).join('')}</div>`;
+ document.body.appendChild(p);
+ const b=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:120,bottom:120},w=p.offsetWidth,h=p.offsetHeight,M=12;
+ let x=b.left-w-M;if(x<M)x=Math.min(b.right+M,innerWidth-w-M);if(x<M)x=M;
+ let y=Math.min(Math.max(M,b.top-20),innerHeight-h-M);if(y<M)y=M;
+ p.style.left=x+'px';p.style.top=y+'px';
+ const on=p.querySelector('.omrqd.on');if(on&&rs.length>1)on.scrollIntoView({block:'nearest'});
+ setTimeout(()=>{document.addEventListener('keydown',omPopKey,true);document.addEventListener('pointerdown',omPopOut,true)},0);
+}
+function vOmLog(doc,R,secT){
+ const fold=doc&&doc.fold,rows=doc?omLogRows(doc,R):[],last=doc&&doc.revs[doc.revs.length-1];
+ const T=last?doc.revs.filter(r=>r.n===last.n).flatMap(r=>r.files).map(x=>({f:x})):[];
+ const upTxt=n=>n==null?'':n===0?'Linked':'Update '+n;
+ const hd=fold?`<div class="card" style="padding:12px 16px;margin-bottom:12px"><div class="omsh" style="margin:0"><h3>${esc(fold.root||'Linked folder')}</h3><span class="sub">${fold.path?esc(fold.path)+' · ':''}linked ${esc(fd(String(fold.at||'').slice(0,10)))}, last updated ${esc(fd(String(fold.chk||fold.at||'').slice(0,10)))}</span><button class="btn sm" data-om="logcsv">Log CSV</button>${CAN?'<button class="lnk" data-om="funlink">Unlink</button>':''}</div>
+  ${(fold.ups||[]).length>1||(fold.ups||[])[0]?.res?`<div class="sub" style="margin-top:6px">${(fold.ups||[]).slice().reverse().slice(0,6).map(u=>`${esc(upTxt(u.n))} ${esc(fd(String(u.at).slice(0,10)))}: ${u.n===0?u.add:u.add+' new'}${u.chg?`, ${u.chg} changed`:''} document${u.add+u.chg===1?'':'s'}${u.skip?`, ${u.skip} not read`:''}${u.res?` · ${u.res.added} comment${u.res.added===1?'':'s'} added, ${u.res.closed} closed${u.res.reopened?', '+u.res.reopened+' reopened':''}`:''}`).join('<br>')}</div>`:''}</div>`
+  :`<div class="empty" style="margin-bottom:12px"><p>Link the folder the O&amp;M documents are in, and every document in it is reviewed against the specification requirements. <b>Update</b> then reads only the files added since.</p>${CAN?'<button class="btn pri sm" data-om="flink">Link the O&amp;M folder</button>':''}</div>`;
+ if(!rows.length)return hd+(fold?'<div class="empty">No documents in the log yet.</div>':'');
+ return hd+`<div class="omlogw"><table class="stack omlog"><colgroup><col style="width:17%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:29%"><col style="width:13%"><col style="width:11%"></colgroup><thead><tr><th>Document</th><th>What it is</th><th>Spec section</th><th>Found in it</th><th>Comments</th><th>Spec requirement</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.f&&x.f.a?`<a class="lnk" href="/_blob/${esc(x.f.a)}" target="_blank" rel="noopener">${esc(x.r)}</a>`:esc(x.r)}${x.f?`<div class="sub">${esc(x.f.pages||0)} p. · ${esc(upTxt(x.up)||'Uploaded')}${x.f.at?' '+esc(fd(String(x.f.at).slice(0,10))):''}</div>`:''}</td><td>${x.ty&&x.ty.length?x.ty.map((t,i)=>`<span class="chip omty ${t.k}">${esc(t.lab)}</span>${t.n&&x.f&&x.f.pages>1?` <span class="sub">${t.n}&nbsp;of&nbsp;${x.f.pages}&nbsp;pp.</span>`:''}`).join('<br>'):'<span class="sub">Not identified</span>'}</td><td>${x.ss.length?x.ss.map(n=>`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button> <span class="sub">${esc(secT[n]||'')}</span>`).join('<br>'):'<span class="sub">—</span>'}</td><td class="sub">${x.found.length?esc(x.found.slice(0,6).join(', '))+(x.found.length>6?` +${x.found.length-6}`:''):'—'}</td><td>${x.cm.length?x.cm.slice().sort((a,b)=>(a.st==='Closed')-(b.st==='Closed')||(+a.no||0)-(+b.no||0)).map(c=>`<div class="omlc${c.st==='Closed'?' done':''}">${esc(omTrim(c.tx))}</div>`).join(''):'<span class="sub">—</span>'}</td><td>${(x.rq||[]).length?x.rq.map(r=>`<div class="omrq"><button class="lnk" data-om="rqv" data-v="${esc(x.rq.map(q=>q.id).join('~'))}" data-k="${esc(r.id)}">${esc((r.ref?r.ref+' ':'')+(r.kind==='gen'?r.lab:OMK[r.kind]))}</button>${r.per&&r.per.length?` <span class="sub">· ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</span>`:''}</div>`).join(''):'<span class="sub">—</span>'}</td><td><span class="chip${x.cls?' '+x.cls:''}">${esc(x.st)}</span></td></tr>`).join('')}</tbody></table></div>
+ <p class="sub" style="margin-top:8px">What it is = read from the file name and its pages (shop drawings by their review stamps, drawings by their title blocks). Found in it = closeout requirements this document satisfies. Comments = every comment on its specification section (closed ones greyed). Spec requirement = the closeout requirements of that section by article; click one to read the spec wording in a pop-up; numbers, status and responses are on the Comments tab.</p>`;
+}
+function omLogCsv(){const p=P(),doc=omOf(S.pid);if(!doc)return;const R=omAllReqs(S.pid),secT={};((loadSpecs(S.pid)||{}).sections||[]).forEach(s=>secT[s.n]=s.t||'');
+ const rows=omLogRows(doc,R);
+ save(`${p.no||'Project'} O and M review log.csv`,csv([['Document','What it is','Spec section','Section title','Pages','Added','Found in it','Open comments','Closed comments','Spec requirements','Status'],...rows.map(x=>[x.r,(x.ty||[]).map(t=>t.lab).join('; '),x.ss.join('; '),x.ss.map(n=>secT[n]||'').join('; '),x.f?x.f.pages||0:'',x.f?(x.up==null?'Uploaded':x.up===0?'Linked':'Update '+x.up)+' '+String(x.f.at||'').slice(0,10):'',x.found.join('; '),x.op.map(c=>(c.sec||'G')+'-'+c.no+' '+c.tx).join('\n'),x.cm.filter(c=>c.st==='Closed').map(c=>(c.sec||'G')+'-'+c.no+' '+c.tx+(c.resp?' ['+c.resp+']':'')).join('\n'),(x.rq||[]).map(r=>(r.ref?r.ref+' ':'')+(r.kind==='gen'?r.lab:OMK[r.kind])+': '+r.tx).join('\n'),x.st])]))}
 
 /* ---------- one comment ---------- */
 function openOmCm(id,sec){
@@ -2670,11 +2885,20 @@ async function omPdf(){
  const font=(sz,st,col)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
  const lines=(t,w,sz,st)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);return doc.splitTextToSize(pdfTxt(t),w)};
  const need=h=>{if(y+h>BOT){doc.addPage();y=TOP}};
- font(8.5,'bold',BLUE);doc.text('OPERATION AND MAINTENANCE MANUAL REVIEW',M,y+8,{charSpace:0.8});y+=18;
+ font(8.5,'bold',BLUE);doc.text('OPERATION AND MAINTENANCE REVIEW LOG',M,y+8,{charSpace:0.8});y+=18;
  font(18,'bold');lines(p.name||'',W-2*M,18,'bold').forEach(l=>{doc.text(l,M,y+14);y+=22});
  font(9.5,'normal',GREY);doc.text(pdfTxt([p.no?'Comm. No. '+p.no:'',p.contractor?'Contractor: '+p.contractor:'',last?'Manual Rev '+last.n+', received '+fd(last.recv):'','Issued '+fd(today())].filter(Boolean).join('  ·  ')),M,y+10);y+=24;
  const op=rows.filter(r=>r.c.st!=='Closed').length;font(10,'normal');doc.text(pdfTxt(`${rows.length} comments, ${op} open. Review ${om.status==='Closed'?'closed '+fd(om.closed):'open'}. Comments are itemized by specification section; please respond to each open item and resubmit the revised pages.`),M,y+10,{maxWidth:W-2*M});y+=34;
- const cw=[62,W-2*M-62-60-0,60];let last2=null;
+ const lg=omLogRows(om.revs?om:{revs:[]},omAllReqs(S.pid));
+ if(lg.length){need(40);font(11,'bold',BLUE);doc.text(pdfTxt('DOCUMENTS REVIEWED'+(om.fold?'  ·  '+om.fold.root+(om.fold.chk?', updated '+fd(String(om.fold.chk).slice(0,10)):''):'')),M,y+10);y+=16;
+  const c=[M,M+250,M+330,M+370],hd=()=>{font(8,'bold',GREY);['Document','Section','Pages','Status'].forEach((t,i)=>doc.text(t,c[i],y+8));y+=12;doc.setDrawColor(...BLUE);doc.setLineWidth(0.6);doc.line(M,y,W-M,y);y+=3};hd();
+  lg.forEach(x=>{const L=lines(x.r,240,8.6),Ls=lines(x.ss.join(', ')||'—',76,8.6),Lt=lines(((x.ty||[]).length?x.ty.map(t=>t.lab).join(', ')+' · ':'')+x.st+(x.found.length?' · Found: '+x.found.join(', '):''),W-M-c[3],8.6),h=Math.max(L.length,Ls.length,Lt.length)*10.5+6;
+   if(y+h>BOT){doc.addPage();y=TOP;hd()}
+   font(8.6,'normal');L.forEach((l,i)=>doc.text(l,c[0],y+9+i*10.5));Ls.forEach((l,i)=>doc.text(l,c[1],y+9+i*10.5));doc.text(String(x.f?x.f.pages||0:''),c[2],y+9);
+   font(8.6,'normal',x.cls==='late'?BLUE:GREY);Lt.forEach((l,i)=>doc.text(l,c[3],y+9+i*10.5));
+   y+=h;doc.setDrawColor(...LINE);doc.setLineWidth(0.4);doc.line(M,y-3,W-M,y-3)});
+  y+=14;need(40);font(11,'bold',BLUE);doc.text('COMMENTS',M,y+10);y+=16}
+ const cw=[62,W-2*M-62-112,112];let last2=null;
  rows.forEach(({c,ref,st})=>{
   if(c.sec!==last2){last2=c.sec;need(40);y+=6;font(9.5,'bold',BLUE);doc.text(pdfTxt(c.sec?c.sec+'  '+st.toUpperCase():'GENERAL'),M,y+10);y+=14;doc.setDrawColor(...BLUE);doc.setLineWidth(0.6);doc.line(M,y,W-M,y);y+=6}
   const L=lines(c.tx,cw[1]-8,9.2),Rr=c.resp?lines('Response: '+c.resp,cw[1]-8,8.6,'italic'):[],h=(L.length)*12+(Rr.length?Rr.length*11+3:0)+8;need(h);
@@ -2683,13 +2907,13 @@ async function omPdf(){
   font(9,'bold',c.st==='Closed'?GREY:BLUE);doc.text(c.st==='Closed'?pdfTxt('CLOSED'+(c.cdate?' '+fd(c.cdate):'')):'OPEN',W-M,y+10,{align:'right'});
   y+=h;doc.setDrawColor(...LINE);doc.setLineWidth(0.4);doc.line(M,y-3,W-M,y-3)});
  if(!rows.length){font(10,'normal',GREY);doc.text('No comments.',M,y+10)}
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(8,'normal',GREY);doc.text(pdfTxt(`${p.no||''} O&M manual review`),M,H-28);doc.text(`Page ${i} of ${n}`,W-M,H-28,{align:'right'})}
- await save(`${p.no||'Project'} O and M manual review comments${last?' Rev '+last.n:''}.pdf`,doc.output('blob'));
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(8,'normal',GREY);doc.text(pdfTxt(`${p.no||''} O&M review log`),M,H-28);doc.text(`Page ${i} of ${n}`,W-M,H-28,{align:'right'})}
+ await save(`${p.no||'Project'} O and M review log${last?' Rev '+last.n:''}.pdf`,doc.output('blob'));
 }
 
 /* ---------- events: own data-om attribute, capture phase ---------- */
 document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-om]');if(!el)return;const a=el.dataset.om;if(a==='files'||a==='q'||a==='fsec')return;
+ const el=e.target.closest('[data-om]');if(!el)return;const a=el.dataset.om;if(a==='files'||a==='q'||a==='fsec'||a==='ofold'||a==='ofsec')return;
  e.preventDefault();e.stopPropagation();
  const busy=async fn=>{if(el.disabled)return;el.disabled=true;try{if(await fn()!==false){closeDlg();render()}}catch(err){console.error(err);toast(saveErr(err))}finally{el.disabled=false}};
  switch(a){
@@ -2698,6 +2922,15 @@ document.addEventListener('click',async e=>{
   case 'up':if(!assets){toast('Uploading needs Editor access to this page.');break}openOmUp();break;
   case 'frm':D.files.splice(+el.dataset.i,1);readF();drawOmUp();break;
   case 'go':omUpload(el);break;
+  case 'flink':if(!assets){toast('Linking a folder needs Editor access to this page.');break}openOmFold('link');break;
+  case 'fupd':if(!assets){toast('Updating needs Editor access to this page.');break}omUpdate().catch(err=>{console.error(err);toast('The folder could not be read. '+(err.message||''))});break;
+  case 'fpick':omFoldPick();break;
+  case 'ofrm':D.files.splice(+el.dataset.i,1);readF();drawOmFold();break;
+  case 'fgo':omFoldGo(el);break;
+  case 'funlink':if(await ask('Unlink the O&M folder? The documents already reviewed and their comments stay; Update is no longer offered until a folder is linked again.','Unlink'))busy(async()=>{const doc=omDoc(S.pid);delete doc.fold;await omWrite(S.pid,doc);omHSet(S.pid,null)});break;
+  case 'logcsv':omLogCsv();break;
+  case 'rqv':openOmReq(el.dataset.v,el.dataset.k,el);break;
+  case 'popx':omPopClose();break;
   case 'run':el.disabled=true;try{await omRun(S.pid,'Re-checked')}catch(err){console.error(err);toast(saveErr(err))}el.disabled=false;break;
   case 'add':openOmCm('',el.dataset.v||'');break;
   case 'edit':openOmCm(el.dataset.v);break;
@@ -2706,7 +2939,7 @@ document.addEventListener('click',async e=>{
   case 'cclose':case 'copen':el.disabled=true;try{await omSetSt(el.dataset.v,a==='cclose'?'Closed':'Open');render()}catch(err){toast(saveErr(err))}el.disabled=false;break;
   case 'close':omCloseReview(true).catch(err=>toast(saveErr(err)));break;
   case 'reopen':omCloseReview(false).catch(err=>toast(saveErr(err)));break;
-  case 'spec':openSpecDetail(el.dataset.v);break;
+  case 'spec':omPopClose();openSpecDetail(el.dataset.v);break;
   case 'csv':omCsv();break;
   case 'pdf':el.disabled=true;try{await omPdf()}catch(err){console.error(err);toast('The PDF could not be made.')}el.disabled=false;break;
  }
@@ -2715,6 +2948,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
  if(t.dataset.om==='files'&&t.files){e.stopPropagation();const secs=((loadSpecs(S.pid)||{}).sections||[]).filter(s=>!/^00/.test(s.n));readF();
   [...t.files].forEach(f=>{if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast(f.name+': choose PDF files.');return}D.files.push({f,sec:omGuessSec(f.name,secs)})});t.value='';drawOmUp();return}
  if(t.dataset.om==='fsec'){D.files[+t.dataset.i].sec=t.value}
+ if(t.dataset.om==='ofold'&&t.files){e.stopPropagation();const ls=omFromInput(t.files);t.value='';omFoldListed(ls);return}
+ if(t.dataset.om==='ofsec'&&D&&D.files){D.files[+t.dataset.i].sec=t.value}
 },true);
 let omQT;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.om==='q'){S.omf.q=t.value;clearTimeout(omQT);omQT=setTimeout(()=>{render();const q=document.querySelector('[data-om=q]');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
 
