@@ -6,7 +6,7 @@
 <title>iterate-construct</title>
 <meta name="claude:search" content="A contract administration workspace for building projects: registers for RFIs, submittals, changes and progress claims, plus drawings, field reviews, deficiencies and closeout. A dark desk layout with a side menu, a project title block with live figures and an optional project photo behind it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@600&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: LM-ESP's ITERATE tools: quiet, dark, precise; a working desk, not a brochure.
    IDEA: the ITERATE shell from iterate-hub.com: top bar with the network mark and wordmark, dark canvas, panels.
@@ -6908,7 +6908,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
 /* Document forms open inline in the page (a non-modal pane over the main area, next to the sidebar), not as pop-up dialogs. */
-function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
+function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
 function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}document.body.classList.remove('dlg-on')}
 dlg.addEventListener('close',()=>document.body.classList.remove('dlg-on'));
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!dlg.open||document.querySelector('dialog[open]:modal'))return;e.preventDefault();closeDlg()});
@@ -9817,6 +9817,142 @@ h4{display:flex;align-items:center;gap:10px}
 .adnum{font-variant-numeric:tabular-nums}
 .adwide{overflow-x:auto}.adov td:first-child{min-width:220px}.adov .admeter{min-width:96px}
 .adh{white-space:nowrap}
+</style>
+<style id="studio">
+/* ---------- studio look (Dec 17) ----------
+   Visual only, no workflow changes. Taken from lm-esp.ca: bright, airy rooms with warm wood, LM-ESP blue (#215aa8)
+   and Inter headings. Warmer canvas, white sheets, oak accents, rounder controls, friendlier form labels,
+   forms laid out as a centred sheet with numbered sections and a colour per document type. */
+:root{--oak:#d6a26c;--oaksoft:#d6a26c24;--leaf:#5fc28a;--plum:#a993f0;--sun:#f2b450;--coral:#f08a72;--teal:#4cc6b6;
+ --bg:#131416;--card:#1c1e21;--panel2:#17181b;--sky:#82b1ee;--accs:#2f6bc0;--accsoft:#82b1ee26;
+ --head:"Inter","Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif;
+ --r-field:12px;--r-card:18px;--sheet:1120px;
+ --fieldbg:#ffffff08;--fieldline:#ffffff24;
+ --brandgrad:linear-gradient(90deg,#215aa8,#2ea3f2 55%,#d6a26c)}
+:root[data-theme=light]{--oak:#a86f3a;--oaksoft:#c08a5422;--leaf:#2f8a57;--plum:#6c52c7;--sun:#b7790d;--coral:#c4553c;--teal:#1d8b7d;
+ --bg:#f5f3ef;--card:#fff;--panel2:#fbfaf8;--ink:#1d2024;--mute:#4f5358;--soft:#686c72;--line:#1d20241a;--edge2:#1d20242e;--s1:#1d202405;--s2:#1d20240c;--s3:#1d202417;
+ --sky:#215aa8;--accs:#215aa8;--accsoft:#215aa81a;
+ --fieldbg:#fff;--fieldline:#1d202429;
+ --sh1:0 1px 2px rgba(60,45,30,.06),0 1px 1px rgba(60,45,30,.04);--sh2:0 12px 28px -14px rgba(40,50,80,.25),0 2px 6px -2px rgba(40,50,80,.08)}
+
+/* type: Inter for headings and figures, as on lm-esp.ca */
+.tb h1,.sh h2,.dh h3,.card h3,.grid2 h3,.fig1 .v,.recon .v,.brand,h4{font-family:var(--head)}
+.tb h1{font-weight:700;letter-spacing:-.03em}
+.sh h2{font-weight:700;letter-spacing:-.02em}
+.dh h3{font-weight:700;letter-spacing:-.02em;font-size:21px}
+.fig1 .v{font-weight:700;letter-spacing:-.03em}
+
+/* top bar and menu */
+.bar{background:color-mix(in srgb,var(--panel2) 88%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+body>header.bar::after{height:2px;opacity:.8}
+:root[data-theme=light] .bar{box-shadow:0 1px 0 var(--line),0 10px 24px -20px rgba(60,45,30,.4)}
+nav.tabs.side a{border-radius:999px}
+nav.tabs.side a:hover{background:var(--s2);color:var(--ink)}
+nav.tabs.side a[aria-current=page]{background:var(--accsoft);color:var(--ink);box-shadow:none}
+nav.tabs.side a[aria-current=page] .ni{color:var(--sky)}
+nav.tabs.side a[aria-current=page]::before{background:var(--oak);box-shadow:none}
+@media(min-width:901px){nav.tabs.side .nh{text-transform:none;letter-spacing:.01em;font-size:12px;font-weight:700;color:var(--soft)}nav.tabs.side .nh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--oak);flex:none}}
+nav.tabs.side .ng:nth-child(2) .nh::before{background:var(--sky)}
+nav.tabs.side .ng:nth-child(3) .nh::before{background:var(--leaf)}
+nav.tabs.side .ng:nth-child(4) .nh::before{background:var(--plum)}
+nav.tabs.side .ng:nth-child(5) .nh::before{background:var(--sun)}
+nav.tabs.side a .nc{border-radius:999px;font-weight:700}
+
+/* title block without a photo: soft daylight and a hint of oak instead of the grid */
+.hero:not(.hp-on){background:
+ radial-gradient(60% 120% at 100% 0%,color-mix(in srgb,var(--sky) 16%,transparent),transparent 65%),
+ radial-gradient(50% 120% at 0% 100%,color-mix(in srgb,var(--oak) 12%,transparent),transparent 70%),
+ linear-gradient(color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/32px 32px,
+ linear-gradient(90deg,color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/32px 32px}
+
+/* figure tiles: one colour each, a little lift */
+.fig1{border-radius:var(--r-card);--fc:var(--sky)}
+.fig1::before{inset:0 0 auto 0;width:auto;height:3px;border-radius:0;background:var(--fc);opacity:.95}
+.fig1 .v{color:color-mix(in srgb,var(--fc) 30%,var(--ink))}
+.hero.hp-on .fig1 .v{color:#fff}
+.fig1:nth-child(5n+2){--fc:var(--oak)}.fig1:nth-child(5n+3){--fc:var(--leaf)}.fig1:nth-child(5n+4){--fc:var(--plum)}.fig1:nth-child(5n+5){--fc:var(--teal)}
+.fig1.hot{--fc:var(--acc)}
+.fig1.hot::before{background:var(--acc)}
+.fig1:hover{transform:translateY(-2px)}
+
+/* section headings */
+.sh h2::before{width:6px;height:.8em;border-radius:99px;background:linear-gradient(180deg,var(--sky),var(--oak))}
+
+/* buttons: pill shaped, a clear primary */
+.btn{border-radius:999px;font-weight:600}
+.btn.sm{border-radius:999px}
+.btn:hover{background:var(--s2)}
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--accs) 100%,#fff 12%),var(--accs));border-color:transparent;color:#fff}
+.btn.pri:hover{transform:translateY(-1px)}
+.btn.pri:active{transform:translateY(0) scale(.98)}
+:root[data-theme=light] .btn:not(.pri):not(.warn){background:#fff;border-color:var(--fieldline)}
+:root[data-theme=light] .btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--sky) 6%,#fff);border-color:color-mix(in srgb,var(--sky) 40%,transparent)}
+.hero.hp-on .btn{border-radius:999px}
+.seg button,.subnav a{border-radius:999px}
+.seg button[aria-pressed=true],.subnav a[aria-current=page]{background:var(--accsoft);color:var(--ink);border-color:color-mix(in srgb,var(--sky) 35%,transparent);box-shadow:none}
+.x{border-radius:999px}
+
+/* fields: sentence-case labels, roomy white fields, a clear focus ring */
+.fg{gap:16px 18px}
+.fg label,.quick label{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;color:var(--mute);gap:7px}
+.rtl,.fsr .lbl,.obs label.sub,.distbox .dgh,.dgrid .dgh,.pcsum .h,.distbox .drow.dhd,.dgrid .dgrow.dghd,.slist .sdiv{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:700}
+.rtl,.fsr .lbl,.obs label.sub{color:var(--mute);font-weight:600}
+.fg label.cb{grid-column:1/-1;justify-self:start;max-width:100%;font-size:14.5px;line-height:1.35;color:var(--ink);padding:10px 16px 10px 12px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);cursor:pointer;align-self:end;min-height:44px}
+.fg label.cb:has(input:checked){border-color:color-mix(in srgb,var(--sky) 45%,transparent);background:var(--accsoft)}
+.fg input,.fg select,.fg textarea,.rows input,.rows select,.rows textarea,.quick input,input.q,select.f,.obs textarea,.obs select{border-radius:var(--r-field);background:var(--fieldbg);border:1px solid var(--fieldline)}
+.fg input:hover,.fg select:hover,.fg textarea:hover,.quick input:hover,input.q:hover,select.f:hover{border-color:color-mix(in srgb,var(--sky) 45%,var(--fieldline))}
+.fg input:focus,.fg select:focus,.fg textarea:focus,.rows input:focus,.rows select:focus,.rows textarea:focus,.quick input:focus,input.q:focus,select.f:focus,.obs textarea:focus{border-color:var(--sky);box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 18%,transparent)}
+.fg input::placeholder,.fg textarea::placeholder,.quick input::placeholder,input.q::placeholder{color:var(--soft);opacity:.75}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:var(--s1);border-style:dashed}
+.fg select,select.f{appearance:none;-webkit-appearance:none;padding-inline-end:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:16px}
+.fg input[type=checkbox],.fg input[type=radio],.chk input[type=checkbox]{accent-color:var(--accs)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accs)}
+.rte{border-radius:var(--r-field)}
+.rte:focus-within{border-color:var(--sky)}
+
+/* forms: a centred sheet with a coloured document badge, numbered sections and a sticky action bar */
+#dlg[open]:not(:modal){background:var(--bg)}
+#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:max(20px,calc((100% - var(--sheet))/2))}
+#dlg[open]:not(:modal) .dh{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;border-bottom:1px solid var(--line);padding-block:14px}
+#dlg[open]:not(:modal) .dh::after{display:none}
+#dlg[open]:not(:modal) .db{padding-block:22px 28px}
+#dlg[open]:not(:modal) .db>.fg:first-child,#dlg[open]:not(:modal) .db>.fg{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px 22px;box-shadow:var(--sh1)}
+#dlg[open]:not(:modal) .db>.fg+.fg{margin-top:14px}
+#dlg[open]:not(:modal) .df{background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -10px 24px -18px rgba(0,0,0,.35)}
+.db h4{font-size:16px;font-weight:700;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:26px 0 12px}
+.db h4::before{content:"";flex:none;width:10px;height:10px;border-radius:3px;transform:rotate(45deg);background:var(--kc,var(--sky));box-shadow:0 0 0 4px color-mix(in srgb,var(--kc,var(--sky)) 18%,transparent)}
+.fg label.cb input[type=checkbox]{width:18px;height:18px;flex:none;margin:0}
+.files{border-radius:var(--r-card);background:var(--card);border-style:dashed;border-color:color-mix(in srgb,var(--kc,var(--sky)) 35%,var(--line))}
+.dh .sub{color:var(--soft)}
+.dback{border-radius:999px}
+.dh h3::before{content:attr(data-k);display:none}
+#dlg[data-kind] .dh h3{display:flex;align-items:center;gap:10px}
+#dlg[data-kind] .dh h3::before{content:attr(data-k);display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:28px;padding:0 9px;border-radius:9px;font:800 12px/1 var(--head);letter-spacing:.04em;color:#fff;background:var(--kc,var(--sky));box-shadow:0 4px 12px -4px color-mix(in srgb,var(--kc,var(--sky)) 70%,transparent)}
+#dlg[data-kind]{--kc:var(--sky)}
+#dlg[data-kind=SUB]{--kc:var(--teal)}#dlg[data-kind=SI]{--kc:var(--plum)}#dlg[data-kind=PCN],#dlg[data-kind=PC]{--kc:var(--sun)}#dlg[data-kind=CD]{--kc:var(--coral)}
+#dlg[data-kind=CO]{--kc:var(--leaf)}#dlg[data-kind=Q]{--kc:var(--oak)}#dlg[data-kind=FSR]{--kc:var(--teal)}#dlg[data-kind=PAY],#dlg[data-kind=CLAIM]{--kc:var(--leaf)}
+#dlg[data-kind] .dh{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--kc) 70%,transparent)}
+dialog:modal{border-radius:22px}
+.df{align-items:center}.df .btn{min-height:44px}
+label.btn{flex-direction:row;align-items:center;justify-content:center}
+
+/* tables: lighter header, rounder rows */
+th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700;color:var(--soft)}
+thead th{background:var(--s1)}
+tr.go:hover td{background:color-mix(in srgb,var(--sky) 7%,transparent)}
+tr.go:hover td:first-child{box-shadow:inset 3px 0 0 var(--oak)}
+
+/* chips, panels, empty states */
+.chip{font-weight:600}
+.card{border-radius:var(--r-card)}
+:root[data-theme=light] .card{background:#fff}
+.empty{border-radius:var(--r-card)}
+.empty::before{background:var(--oaksoft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oak) 30%,transparent);border-radius:14px}
+.empty::after{background:var(--oak)}
+.notice{border-radius:var(--r-card)}
+.quick{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--sh1)}
+.foot::before{height:2px;border-radius:2px}
+@media(max-width:900px){#dlg[open]:not(:modal) .db>.fg{padding:14px}}
 </style>
 </body>
 </html>
