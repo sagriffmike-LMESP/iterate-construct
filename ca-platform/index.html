@@ -230,7 +230,7 @@ select option{background:var(--card);color:var(--ink)}
 .omc .omr{margin-top:6px;padding:6px 10px;border-left:3px solid var(--accs);background:var(--s1);border-radius:6px;font-size:14px;white-space:pre-line}
 .omc .oma{display:flex;gap:10px;align-items:center}
 .omc.done .omt{color:var(--mute)}
-.omreq td,.omlog td{vertical-align:top}.omlogw{overflow-x:auto}.omrq{padding:2px 0}.omrq .lnk{text-align:left}.ompop{position:fixed;z-index:60;width:min(440px,92vw);max-height:min(60vh,520px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5)}.omph{display:flex;align-items:center;gap:10px;padding:10px 12px 8px 16px;border-bottom:1px solid var(--line)}.omph .sp{flex:1}.ompb{overflow:auto;padding:4px 16px 12px}.ompop h4{font-size:15px}.omrqd{padding:12px 0;border-top:1px solid var(--line)}.omrqd:first-child{border-top:0}.omrqd.on h4{color:var(--sky)}.omlog{table-layout:fixed;width:100%;min-width:900px}.omlog td,.omlog th{overflow-wrap:break-word;word-break:normal}.omlog .omty{white-space:normal;max-width:100%;height:auto;min-height:0;line-height:1.3;padding-top:3px;padding-bottom:3px;display:inline-flex}main:has(.omsec0){max-width:none;padding-left:clamp(12px,1.5vw,24px);padding-right:clamp(12px,1.5vw,24px)}.omlog td:last-child .chip{white-space:normal;height:auto;min-height:24px}.omlog td,.omlog th{padding-left:8px;padding-right:8px}.omlog td{font-size:14px}.omlog .omty{white-space:nowrap;margin:1px 0}.omlog .omty.shd{color:var(--sky)}.omlog .omty.dwg{color:var(--acci)}.omlog .omty.war{color:var(--ok)}
+.omreq td,.omlog td{vertical-align:top}.omlogw{overflow-x:auto}.omrq{padding:2px 0}.omrq .lnk{text-align:left}.ompop{position:fixed;z-index:60;width:min(440px,92vw);max-height:min(60vh,520px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5)}.omph{display:flex;align-items:center;gap:10px;padding:10px 12px 8px 16px;border-bottom:1px solid var(--line)}.omph .sp{flex:1}.ompb{overflow:auto;padding:4px 16px 12px}.ompop h4{font-size:15px}.omspl{margin-top:6px;font-size:14px;line-height:1.45}.omsp{display:flex;gap:8px;margin:3px 0}.omspm{flex:none;min-width:22px;color:var(--mute);font-variant-numeric:tabular-nums}.omspa{font-weight:600;margin:8px 0 2px}.omrqd{padding:12px 0;border-top:1px solid var(--line)}.omrqd:first-child{border-top:0}.omrqd.on h4{color:var(--sky)}.omlog{table-layout:fixed;width:100%;min-width:900px}.omlog td,.omlog th{overflow-wrap:break-word;word-break:normal}.omlog .omty{white-space:normal;max-width:100%;height:auto;min-height:0;line-height:1.3;padding-top:3px;padding-bottom:3px;display:inline-flex}main:has(.omsec0){max-width:none;padding-left:clamp(12px,1.5vw,24px);padding-right:clamp(12px,1.5vw,24px)}.omlog td:last-child .chip{white-space:normal;height:auto;min-height:24px}.omlog td,.omlog th{padding-left:8px;padding-right:8px}.omlog td{font-size:14px}.omlog .omty{white-space:nowrap;margin:1px 0}.omlog .omty.shd{color:var(--sky)}.omlog .omty.dwg{color:var(--acci)}.omlog .omty.war{color:var(--ok)}
 .omlc{font-size:13.5px;padding:3px 0 6px;white-space:pre-line}.omlc+.omlc{border-top:1px solid var(--line);padding-top:6px}.omlc.done{color:var(--mute)}.omlc .chip{font-size:11px;padding:0 7px;min-height:0}.omlc details summary{cursor:pointer;list-style:none}.omlc details summary::-webkit-details-marker{display:none}.omlc details[open] summary{display:none}.omlr{margin-top:3px;padding-left:8px;border-left:2px solid var(--accs)}.omreq tr.omfirst td{border-top:1px solid var(--edge2)}
 .omreq .omx{font-size:13px;color:var(--mute);max-width:60ch;white-space:pre-line;padding:4px 0}
 .omreq details summary{cursor:pointer}
@@ -2343,6 +2343,28 @@ const omPerTxt=mo=>mo%12?mo+' months':(mo/12)+(mo===12?' year':' years');
 const omNorm=s=>String(s||'').replace(/[‐-―−]/g,'-').replace(/[‘’]/g,"'").replace(/\s+/g,' ').toLowerCase();
 const omUpper=t=>{const L=t.replace(/[^A-Za-z]/g,'');return L.length>2&&L.replace(/[^A-Z]/g,'').length/L.length>0.7};
 
+/* spec lines → paragraphs as the spec numbers them: a marked line (A. 1. a. .1) starts one, wrapped lines join it; depth by the order marker styles first appear */
+function omParas(ls){
+ ls=ls.map(l=>typeof l==='string'?{s:l}:l);const xs=[];ls.forEach(l=>{if(l.x!=null&&/^\s*(\.\d|[A-Za-z]\.|\d{1,2}\.|\()/.test(l.s)&&!xs.some(v=>Math.abs(v-l.x)<4))xs.push(l.x)});xs.sort((a,b)=>a-b);const useX=xs.length>1;
+ const MK=/^\s*(\.\d{1,2}|[A-Z]\.|\d{1,2}\.|[a-z]\.|\(\w{1,2}\))\s+(\S.*)$/,sty=mk=>mk.replace(/\d+/g,'9').replace(/^[A-Z]\.$/,'A.').replace(/^[a-z]\.$/,'a.').replace(/\(\w+\)/,'()'),lv=[],it=[],stk=[],num=mk=>{const v=mk.replace(/[^0-9A-Za-z]/g,'');return /\d/.test(v)?parseInt(v):v.toLowerCase().charCodeAt(0)-96};
+ for(const l of ls){const t=String(l.s||'').trim();if(!t)continue;const m=t.match(MK);
+  if(m){const st=sty(m[1]),k=num(m[1]);let d=lv.indexOf(st);if(d<0){lv.push(st);d=lv.length-1}
+   // follow the numbering: the next number stays at its level, a 1 / A / a opens a level under the paragraph before it, otherwise step back out to where the number continues
+   const top=stk[stk.length-1];
+   if(top&&top.st===st&&k===top.n+1){top.n=k;d=top.d}
+   else if(k===1&&top){stk.push({st,n:1,d:top.d+1});d=top.d+1}
+   else{let j=stk.length-1;while(j>=0&&!(stk[j].st===st&&stk[j].n+1===k))j--;if(j>=0){stk.length=j+1;stk[j].n=k;d=stk[j].d}else{stk.length=0;stk.push({st,n:k,d:0});d=0}}
+   if(useX&&l.x!=null){const q=xs.findIndex(v=>Math.abs(v-l.x)<4);if(q>=0)d=q}it.push({lv:d,mk:m[1],tx:m[2]})}
+  else if(it.length)it[it.length-1].tx+=' '+t;else it.push({lv:0,mk:'',tx:t})}
+ return it.map(x=>({...x,tx:x.tx.replace(/\s+/g,' ').trim()}));
+}
+/* the spec wording laid out as its lettered and numbered list */
+function omSpecHtml(r){
+ const li=it=>`<div class="omsp" style="padding-left:${it.lv*18}px">${it.mk?`<span class="omspm">${esc(it.mk)}</span>`:''}<span>${esc(it.tx)}</span></div>`;
+ if(r.ps&&r.ps.length)return r.ps.map(g=>`${r.ps.length>1?`<div class="omspa">${esc(g.no+' '+g.ti)}</div>`:''}${g.it.map(li).join('')}`).join('');
+ const parts=String(r.tx||'').split(/\s(?=(?:[A-Z]|\d{1,2}|[a-z])\.\s+[A-Z])/);
+ return omSpecHtml({ps:[{it:omParas(parts)}]});
+}
 /* closeout requirements of one spec section */
 function omReqs(sec){
  if(sec._om)return sec._om;
@@ -2358,32 +2380,32 @@ function omReqs(sec){
  const mkNum=mk=>/\d/.test(mk)?parseInt(mk.replace(/\D/g,'')):mk.toLowerCase().charCodeAt(0)-96;
  const mkStyle=mk=>mk.replace(/\d+/g,'9').replace(/[A-Z]/g,'A').replace(/[a-z]/g,'a');
  // a paragraph and everything under it: deeper by indent when the PDF layout is kept, otherwise children numbered 1, 2, 3… in turn
- const grab=(ls,i)=>{const l0=ls[i],m0=l0.s.trim().match(MK),out=[l0.s.trim()];let exp=1,cst=null;
+ const grab=(ls,i)=>{const l0=ls[i],m0=l0.s.trim().match(MK),out=[l0];let exp=1,cst=null;
   for(let j=i+1;j<ls.length;j++){const l=ls[j],t=l.s.trim(),m=t.match(MK);
-   if(!m){out.push(t);continue}
-   if(l0.x!=null&&l.x!=null){if(l.x>l0.x+3){out.push(t);continue}break}
+   if(!m){out.push(l);continue}
+   if(l0.x!=null&&l.x!=null){if(l.x>l0.x+3){out.push(l);continue}break}
    const st=mkStyle(m[1]);if(!cst&&mkNum(m[1])===1)cst=st;
-   if(st===cst&&mkNum(m[1])===exp){exp++;out.push(t);continue}
-   if(cst&&st!==cst&&st!==mkStyle(m0[1])){out.push(t);continue}
+   if(st===cst&&mkNum(m[1])===exp){exp++;out.push(l);continue}
+   if(cst&&st!==cst&&st!==mkStyle(m0[1])){out.push(l);continue}
    break}
-  return out.join(' ')};
- const out=[];const add=(kind,ar,tx)=>{tx=tx.replace(/\s+/g,' ').trim();if(!tx)return;const ex=out.find(r=>r.kind===kind);
-  if(ex){if(!ex.tx.includes(tx.slice(0,60)))ex.tx=(ex.tx+' … '+tx).slice(0,1400);if(!ex.ref.split(', ').includes(ar.no))ex.ref+=', '+ar.no;ex.per=[...new Set([...ex.per,...omPeriods(tx)])];return}
-  out.push({id:sec.n+'|'+kind,n:sec.n,t:sec.t||'',kind,ref:ar.no,tx:tx.slice(0,1400),per:kind==='war'?omPeriods(tx):[]})};
- for(const ar of arts){const T=ar.ti.toUpperCase(),all=ar.ls.map(l=>l.s.trim()).join(' ');
+  return out};
+ const out=[];const add=(kind,ar,tx,ls)=>{tx=tx.replace(/\s+/g,' ').trim();if(!tx)return;const ex=out.find(r=>r.kind===kind),g={no:ar.no,ti:ar.ti,it:omParas(ls)};
+  if(ex){if(!ex.tx.includes(tx.slice(0,60))){ex.tx=(ex.tx+' … '+tx).slice(0,1400);const eg=ex.ps.find(x=>x.no===ar.no);if(eg)eg.it.push(...g.it);else ex.ps.push(g)}if(!ex.ref.split(', ').includes(ar.no))ex.ref+=', '+ar.no;ex.per=[...new Set([...ex.per,...omPeriods(tx)])];return}
+  out.push({id:sec.n+'|'+kind,n:sec.n,t:sec.t||'',kind,ref:ar.no,tx:tx.slice(0,1400),ps:[g],per:kind==='war'?omPeriods(tx):[]})};
+ for(const ar of arts){const T=ar.ti.toUpperCase(),als=ar.ls,all=als.map(l=>l.s.trim()).join(' ');
   if(/RELATED|REFERENCE|SECTION\s+INCLUDES|MEASUREMENT|PAYMENT|HOLES?\b|ACCESS\b|CLEARANCE/.test(T))continue;
   if(OM_ART.test(T)){
    let k=/WARRANT|GUARANTEE/.test(T)?'war':/EXTRA|SPARE|ATTIC|SPECIAL\s+TOOLS|MAINTENANCE\s+MATERIAL/.test(T)?'ext':/RECORD|AS-?\s?BUILT/.test(T)?'rec':/TRAINING|DEMONSTRATION/.test(T)?'trn':/OPERATION|OPERATING|MAINTENANCE\s+(DATA|MANUAL)/.test(T)?'om':'';
    if(!k&&/^MAINTENANCE\b/.test(T)&&!/CLOSE/.test(T))k=OMRX.ext.test(all)&&!OMRX.om.test(all)?'ext':'om';
-   if(k){add(k,ar,all);continue}
-   const ks=OM_ORDER.filter(x=>OMRX[x].test(all));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,all));continue}
+   if(k){add(k,ar,all,als);continue}
+   const ks=OM_ORDER.filter(x=>OMRX[x].test(all));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,all,als));continue}
   if(ar.part!==1||div01)continue;
   // closeout paragraphs inside other Part 1 articles (usually SUBMITTALS)
   const subm=/SUBMITTAL/.test(T);
   ar.ls.forEach((l,i)=>{const t=l.s.trim(),m=t.match(MK);if(!m)return;const body=m[2];
    if(/^section\s+\d{2}\s?\d{2}/i.test(body))return;
    if(!(OM_HEAD.test(body.slice(0,70))||(subm&&/maintenance\s+manual|o\s*&\s*m\s+manual/i.test(body))))return;
-   const tx=grab(ar.ls,i),ks=OM_ORDER.filter(x=>OMRX[x].test(tx));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,tx))});
+   const gl=grab(ar.ls,i),tx=gl.map(l=>l.s.trim()).join(' '),ks=OM_ORDER.filter(x=>OMRX[x].test(tx));(ks.length?ks.slice(0,3):['om']).forEach(x=>add(x,ar,tx,gl))});
  }
  Object.defineProperty(sec,'_om',{value:out,enumerable:false,configurable:true});
  return out;
@@ -2567,7 +2589,7 @@ function vOm(){
   const stc=c=>!c?'<span class="chip">Not checked</span>':c.st==='ok'?'<span class="chip ok">Found</span>':c.st==='part'?'<span class="chip soon">Incomplete</span>':'<span class="chip late">Missing</span>';
   const link=c=>c&&c.pg&&c.pg.length?omPgLinks(T,c.pg):'';
   body=R.all.length?`<table class="stack omreq"><thead><tr><th>Section</th><th>Requirement</th><th>Spec</th><th>In the manual</th><th>Pages</th></tr></thead><tbody>${Object.keys(bySec).sort().map(n=>bySec[n].map((r,i)=>{const c=chk[r.id],pc=chk[r.id+'|per'];
-   return `<tr${i?'':' class="omfirst"'}><td>${i?'':`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button><div class="sub">${esc(r.t)}</div>`}</td><td><b>${esc(r.kind==='gen'?r.lab:OMK[r.kind])}</b>${r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<details><summary class="sub">Spec text</summary><div class="omx">${esc(r.tx)}</div></details></td><td class="sub">${esc(r.ref||'')}</td><td>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}${c&&c.nt?`<div class="sub">${esc(c.nt)}</div>`:''}${pc&&pc.nt&&pc.st==='ok'?`<div class="sub">${esc(pc.nt)}</div>`:''}</td><td>${link(c)}</td></tr>`}).join('')).join('')}</tbody></table>
+   return `<tr${i?'':' class="omfirst"'}><td>${i?'':`<button class="lnk" data-om="spec" data-v="${esc(n)}">${esc(n)}</button><div class="sub">${esc(r.t)}</div>`}</td><td><b>${esc(r.kind==='gen'?r.lab:OMK[r.kind])}</b>${r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<details><summary class="sub">Spec text</summary><div class="omspl">${omSpecHtml(r)}</div></details></td><td class="sub">${esc(r.ref||'')}</td><td>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}${c&&c.nt?`<div class="sub">${esc(c.nt)}</div>`:''}${pc&&pc.nt&&pc.st==='ok'?`<div class="sub">${esc(pc.nt)}</div>`:''}</td><td>${link(c)}</td></tr>`}).join('')).join('')}</tbody></table>
    <p class="sub" style="margin-top:8px">Found = the manual has pages for this section with matching content (or pages elsewhere that name the section). Incomplete = the section is in the manual but that kind of content was not found. Checked against Rev ${esc(doc?.chkRev??'—')}${doc?.chkAt?' on '+esc(fd(doc.chkAt.slice(0,10))):''}.</p>`:'<div class="empty">No closeout requirements were read from the specifications.</div>';
  }else{
   body=revs.length?`<table class="stack"><thead><tr><th>Rev</th><th>Received</th><th>Files</th><th class="n">Pages</th><th>Check result</th><th>Note</th></tr></thead><tbody>${revs.slice().reverse().map(r=>`<tr><td>Rev ${esc(r.n)}</td><td>${esc(fd(r.recv))}</td><td>${r.files.map(x=>`<div>${x.a?`<a class="lnk" href="/_blob/${esc(x.a)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)+' <span class="sub">(over 20 MB, not stored)</span>'}${x.sec?` <span class="sub">· ${esc(x.sec)}</span>`:''}${x.blank&&x.blank.length?` <span class="sub">· ${x.blank.length} page(s) without text</span>`:''}</div>`).join('')}</td><td class="n">${r.files.reduce((a,x)=>a+(x.pages||0),0)}</td><td>${r.sum?`${r.sum.ok} found · ${r.sum.part} incomplete · ${r.sum.miss} missing${r.sum.flags?` · ${r.sum.flags} new comment${r.sum.flags===1?'':'s'}`:''}`:'<span class="sub">—</span>'}</td><td style="white-space:pre-line">${esc(r.note||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No submissions yet.</div>';
@@ -2787,7 +2809,7 @@ function openOmReq(ids,pick,anchor){
  const stc=c=>!c?'<span class="chip">Not checked</span>':c.st==='ok'?'<span class="chip ok">Found</span>':c.st==='part'?'<span class="chip soon">Incomplete</span>':'<span class="chip late">Missing</span>';
  const n=rs[0].kind==='gen'?'':rs[0].n;omPopClose();
  const p=document.createElement('div');p.id='ompop';p.className='ompop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Spec requirements');
- p.innerHTML=`<div class="omph"><b>${n?esc(n+' '+(rs[0].t||'')):'Spec requirements'}</b><span class="sp"></span>${n?`<button class="lnk" data-om="spec" data-v="${esc(n)}">Open spec section</button>`:''}<button class="btn sm" data-om="popx" aria-label="Close">✕</button></div><div class="ompb">${rs.map(r=>{const c=chk[r.id],pc=chk[r.id+'|per'];return `<div class="omrqd${r.id===pick?' on':''}"><div class="omsh" style="margin:0 0 4px"><h4 style="margin:0">${esc((r.ref?r.ref+' ':'')+(r.kind==='gen'?r.lab+' ('+r.n+')':OMK[r.kind]))}</h4>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}</div>${r.per&&r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<div class="omx" style="white-space:pre-line;margin-top:4px">${esc(r.tx)}</div></div>`}).join('')}</div>`;
+ p.innerHTML=`<div class="omph"><b>${n?esc(n+' '+(rs[0].t||'')):'Spec requirements'}</b><span class="sp"></span>${n?`<button class="lnk" data-om="spec" data-v="${esc(n)}">Open spec section</button>`:''}<button class="btn sm" data-om="popx" aria-label="Close">✕</button></div><div class="ompb">${rs.map(r=>{const c=chk[r.id],pc=chk[r.id+'|per'];return `<div class="omrqd${r.id===pick?' on':''}"><div class="omsh" style="margin:0 0 4px"><h4 style="margin:0">${esc((r.ref?r.ref+' ':'')+(r.kind==='gen'?r.lab+' ('+r.n+')':OMK[r.kind]))}</h4>${stc(c)}${pc&&pc.st!=='ok'?' <span class="chip late">Warranty period short</span>':''}</div>${r.per&&r.per.length?`<div class="sub">Period: ${esc([...new Set(r.per)].sort((a,b)=>b-a).map(omPerTxt).join(', '))}</div>`:''}<div class="omspl">${omSpecHtml(r)}</div></div>`}).join('')}</div>`;
  document.body.appendChild(p);
  const b=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:120,bottom:120},w=p.offsetWidth,h=p.offsetHeight,M=12;
  let x=b.left-w-M;if(x<M)x=Math.min(b.right+M,innerWidth-w-M);if(x<M)x=M;
