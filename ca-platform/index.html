@@ -6,7 +6,7 @@
 <title>iterate-construct</title>
 <meta name="claude:search" content="A contract administration workspace for building projects: registers for RFIs, submittals, changes and progress claims, plus drawings, field reviews, deficiencies and closeout. A dark desk layout with a side menu, a project title block with live figures and an optional project photo behind it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@600&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: LM-ESP's ITERATE tools: quiet, dark, precise; a working desk, not a brochure.
    IDEA: the ITERATE shell from iterate-hub.com: top bar with the network mark and wordmark, dark canvas, panels.
@@ -6908,7 +6908,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
 /* Document forms open inline in the page (a non-modal pane over the main area, next to the sidebar), not as pop-up dialogs. */
-function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
+function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
 function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}document.body.classList.remove('dlg-on')}
 dlg.addEventListener('close',()=>document.body.classList.remove('dlg-on'));
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!dlg.open||document.querySelector('dialog[open]:modal'))return;e.preventDefault();closeDlg()});
@@ -9817,6 +9817,305 @@ h4{display:flex;align-items:center;gap:10px}
 .adnum{font-variant-numeric:tabular-nums}
 .adwide{overflow-x:auto}.adov td:first-child{min-width:220px}.adov .admeter{min-width:96px}
 .adh{white-space:nowrap}
+</style>
+<style id="studio">
+/* ---------- studio look (Dec 17) ----------
+   Visual only, no workflow changes. Taken from lm-esp.ca: bright rooms, LM-ESP blue (#215aa8), Inter headings.
+   Built up in four rounds (later blocks override earlier ones): studio base, softer, colour, fewer colours.
+   End state: warm canvas, white sheets, filled fields, subtle dividers, LM-ESP blue for colour, red for deficiencies
+   and destructive buttons, green for approvals. */
+:root{--oak:#d6a26c;--oaksoft:#d6a26c24;--leaf:#5fc28a;--plum:#a993f0;--sun:#f2b450;--coral:#f08a72;--teal:#4cc6b6;
+ --bg:#131416;--card:#1c1e21;--panel2:#17181b;--sky:#82b1ee;--accs:#2f6bc0;--accsoft:#82b1ee26;
+ --head:"Inter","Avenir Next LT Pro","Avenir Next",Avenir,"Nunito Sans",system-ui,sans-serif;
+ --r-field:12px;--r-card:18px;--sheet:1120px;
+ --fieldbg:#ffffff08;--fieldline:#ffffff24;
+ --brandgrad:linear-gradient(90deg,#215aa8,#2ea3f2 55%,#d6a26c)}
+:root[data-theme=light]{--oak:#a86f3a;--oaksoft:#c08a5422;--leaf:#2f8a57;--plum:#6c52c7;--sun:#b7790d;--coral:#c4553c;--teal:#1d8b7d;
+ --bg:#f5f3ef;--card:#fff;--panel2:#fbfaf8;--ink:#1d2024;--mute:#4f5358;--soft:#686c72;--line:#1d20241a;--edge2:#1d20242e;--s1:#1d202405;--s2:#1d20240c;--s3:#1d202417;
+ --sky:#215aa8;--accs:#215aa8;--accsoft:#215aa81a;
+ --fieldbg:#fff;--fieldline:#1d202429;
+ --sh1:0 1px 2px rgba(60,45,30,.06),0 1px 1px rgba(60,45,30,.04);--sh2:0 12px 28px -14px rgba(40,50,80,.25),0 2px 6px -2px rgba(40,50,80,.08)}
+
+/* type: Inter for headings and figures, as on lm-esp.ca */
+.tb h1,.sh h2,.dh h3,.card h3,.grid2 h3,.fig1 .v,.recon .v,.brand,h4{font-family:var(--head)}
+.tb h1{font-weight:700;letter-spacing:-.03em}
+.sh h2{font-weight:700;letter-spacing:-.02em}
+.dh h3{font-weight:700;letter-spacing:-.02em;font-size:21px}
+.fig1 .v{font-weight:700;letter-spacing:-.03em}
+
+/* top bar and menu */
+.bar{background:color-mix(in srgb,var(--panel2) 88%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+body>header.bar::after{height:2px;opacity:.8}
+:root[data-theme=light] .bar{box-shadow:0 1px 0 var(--line),0 10px 24px -20px rgba(60,45,30,.4)}
+nav.tabs.side a{border-radius:999px}
+nav.tabs.side a:hover{background:var(--s2);color:var(--ink)}
+nav.tabs.side a[aria-current=page]{background:var(--accsoft);color:var(--ink);box-shadow:none}
+nav.tabs.side a[aria-current=page] .ni{color:var(--sky)}
+nav.tabs.side a[aria-current=page]::before{background:var(--oak);box-shadow:none}
+@media(min-width:901px){nav.tabs.side .nh{text-transform:none;letter-spacing:.01em;font-size:12px;font-weight:700;color:var(--soft)}nav.tabs.side .nh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--oak);flex:none}}
+nav.tabs.side .ng:nth-child(2) .nh::before{background:var(--sky)}
+nav.tabs.side .ng:nth-child(3) .nh::before{background:var(--leaf)}
+nav.tabs.side .ng:nth-child(4) .nh::before{background:var(--plum)}
+nav.tabs.side .ng:nth-child(5) .nh::before{background:var(--sun)}
+nav.tabs.side a .nc{border-radius:999px;font-weight:700}
+
+/* title block without a photo: soft daylight and a hint of oak instead of the grid */
+.hero:not(.hp-on){background:
+ radial-gradient(60% 120% at 100% 0%,color-mix(in srgb,var(--sky) 16%,transparent),transparent 65%),
+ radial-gradient(50% 120% at 0% 100%,color-mix(in srgb,var(--oak) 12%,transparent),transparent 70%),
+ linear-gradient(color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/32px 32px,
+ linear-gradient(90deg,color-mix(in srgb,var(--ink) 3%,transparent) 1px,transparent 1px) 0 0/32px 32px}
+
+/* figure tiles: one colour each, a little lift */
+.fig1{border-radius:var(--r-card);--fc:var(--sky)}
+.fig1::before{inset:0 0 auto 0;width:auto;height:3px;border-radius:0;background:var(--fc);opacity:.95}
+.fig1 .v{color:color-mix(in srgb,var(--fc) 30%,var(--ink))}
+.hero.hp-on .fig1 .v{color:#fff}
+.fig1:nth-child(5n+2){--fc:var(--oak)}.fig1:nth-child(5n+3){--fc:var(--leaf)}.fig1:nth-child(5n+4){--fc:var(--plum)}.fig1:nth-child(5n+5){--fc:var(--teal)}
+.fig1.hot{--fc:var(--acc)}
+.fig1.hot::before{background:var(--acc)}
+.fig1:hover{transform:translateY(-2px)}
+
+/* section headings */
+.sh h2::before{width:6px;height:.8em;border-radius:99px;background:linear-gradient(180deg,var(--sky),var(--oak))}
+
+/* buttons: pill shaped, a clear primary */
+.btn{border-radius:999px;font-weight:600}
+.btn.sm{border-radius:999px}
+.btn:hover{background:var(--s2)}
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--accs) 100%,#fff 12%),var(--accs));border-color:transparent;color:#fff}
+.btn.pri:hover{transform:translateY(-1px)}
+.btn.pri:active{transform:translateY(0) scale(.98)}
+:root[data-theme=light] .btn:not(.pri):not(.warn){background:#fff;border-color:var(--fieldline)}
+:root[data-theme=light] .btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--sky) 6%,#fff);border-color:color-mix(in srgb,var(--sky) 40%,transparent)}
+.hero.hp-on .btn{border-radius:999px}
+.seg button,.subnav a{border-radius:999px}
+.seg button[aria-pressed=true],.subnav a[aria-current=page]{background:var(--accsoft);color:var(--ink);border-color:color-mix(in srgb,var(--sky) 35%,transparent);box-shadow:none}
+.x{border-radius:999px}
+
+/* fields: sentence-case labels, roomy white fields, a clear focus ring */
+.fg{gap:16px 18px}
+.fg label,.quick label{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;color:var(--mute);gap:7px}
+.rtl,.fsr .lbl,.obs label.sub,.distbox .dgh,.dgrid .dgh,.pcsum .h,.distbox .drow.dhd,.dgrid .dgrow.dghd,.slist .sdiv{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:700}
+.rtl,.fsr .lbl,.obs label.sub{color:var(--mute);font-weight:600}
+.fg label.cb{grid-column:1/-1;justify-self:start;max-width:100%;font-size:14.5px;line-height:1.35;color:var(--ink);padding:10px 16px 10px 12px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);cursor:pointer;align-self:end;min-height:44px}
+.fg label.cb:has(input:checked){border-color:color-mix(in srgb,var(--sky) 45%,transparent);background:var(--accsoft)}
+.fg input,.fg select,.fg textarea,.rows input,.rows select,.rows textarea,.quick input,input.q,select.f,.obs textarea,.obs select{border-radius:var(--r-field);background:var(--fieldbg);border:1px solid var(--fieldline)}
+.fg input:hover,.fg select:hover,.fg textarea:hover,.quick input:hover,input.q:hover,select.f:hover{border-color:color-mix(in srgb,var(--sky) 45%,var(--fieldline))}
+.fg input:focus,.fg select:focus,.fg textarea:focus,.rows input:focus,.rows select:focus,.rows textarea:focus,.quick input:focus,input.q:focus,select.f:focus,.obs textarea:focus{border-color:var(--sky);box-shadow:0 0 0 4px color-mix(in srgb,var(--sky) 18%,transparent)}
+.fg input::placeholder,.fg textarea::placeholder,.quick input::placeholder,input.q::placeholder{color:var(--soft);opacity:.75}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:var(--s1);border-style:dashed}
+.fg select,select.f{appearance:none;-webkit-appearance:none;padding-inline-end:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:16px}
+.fg input[type=checkbox],.fg input[type=radio],.chk input[type=checkbox]{accent-color:var(--accs)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accs)}
+.rte{border-radius:var(--r-field)}
+.rte:focus-within{border-color:var(--sky)}
+
+/* forms: a centred sheet with a coloured document badge, numbered sections and a sticky action bar */
+#dlg[open]:not(:modal){background:var(--bg)}
+#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:max(20px,calc((100% - var(--sheet))/2))}
+#dlg[open]:not(:modal) .dh{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;border-bottom:1px solid var(--line);padding-block:14px}
+#dlg[open]:not(:modal) .dh::after{display:none}
+#dlg[open]:not(:modal) .db{padding-block:22px 28px}
+#dlg[open]:not(:modal) .db>.fg:first-child,#dlg[open]:not(:modal) .db>.fg{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px 22px;box-shadow:var(--sh1)}
+#dlg[open]:not(:modal) .db>.fg+.fg{margin-top:14px}
+#dlg[open]:not(:modal) .df{background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -10px 24px -18px rgba(0,0,0,.35)}
+.db h4{font-size:16px;font-weight:700;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:26px 0 12px}
+.db h4::before{content:"";flex:none;width:10px;height:10px;border-radius:3px;transform:rotate(45deg);background:var(--kc,var(--sky));box-shadow:0 0 0 4px color-mix(in srgb,var(--kc,var(--sky)) 18%,transparent)}
+.fg label.cb input[type=checkbox]{width:18px;height:18px;flex:none;margin:0}
+.files{border-radius:var(--r-card);background:var(--card);border-style:dashed;border-color:color-mix(in srgb,var(--kc,var(--sky)) 35%,var(--line))}
+.dh .sub{color:var(--soft)}
+.dback{border-radius:999px}
+.dh h3::before{content:attr(data-k);display:none}
+#dlg[data-kind] .dh h3{display:flex;align-items:center;gap:10px}
+#dlg[data-kind] .dh h3::before{content:attr(data-k);display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:28px;padding:0 9px;border-radius:9px;font:800 12px/1 var(--head);letter-spacing:.04em;color:#fff;background:var(--kc,var(--sky));box-shadow:0 4px 12px -4px color-mix(in srgb,var(--kc,var(--sky)) 70%,transparent)}
+#dlg[data-kind]{--kc:var(--sky)}
+#dlg[data-kind=SUB]{--kc:var(--teal)}#dlg[data-kind=SI]{--kc:var(--plum)}#dlg[data-kind=PCN],#dlg[data-kind=PC]{--kc:var(--sun)}#dlg[data-kind=CD]{--kc:var(--coral)}
+#dlg[data-kind=CO]{--kc:var(--leaf)}#dlg[data-kind=Q]{--kc:var(--oak)}#dlg[data-kind=FSR]{--kc:var(--teal)}#dlg[data-kind=PAY],#dlg[data-kind=CLAIM]{--kc:var(--leaf)}
+#dlg[data-kind] .dh{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--kc) 70%,transparent)}
+dialog:modal{border-radius:22px}
+.df{align-items:center}.df .btn{min-height:44px}
+label.btn{flex-direction:row;align-items:center;justify-content:center}
+
+/* tables: lighter header, rounder rows */
+th{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700;color:var(--soft)}
+thead th{background:var(--s1)}
+tr.go:hover td{background:color-mix(in srgb,var(--sky) 7%,transparent)}
+tr.go:hover td:first-child{box-shadow:inset 3px 0 0 var(--oak)}
+
+/* chips, panels, empty states */
+.chip{font-weight:600}
+.card{border-radius:var(--r-card)}
+:root[data-theme=light] .card{background:#fff}
+.empty{border-radius:var(--r-card)}
+.empty::before{background:var(--oaksoft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oak) 30%,transparent);border-radius:14px}
+.empty::after{background:var(--oak)}
+.notice{border-radius:var(--r-card)}
+.quick{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;box-shadow:var(--sh1)}
+.foot::before{height:2px;border-radius:2px}
+@media(max-width:900px){#dlg[open]:not(:modal) .db>.fg{padding:14px}}
+
+/* ---------- softer (Dec 17, round 2): fewer hard lines, filled fields, rounder sheets, more air ---------- */
+:root{--r-field:16px;--r-card:26px;--fill:#ffffff0b;--fillh:#ffffff12;--soft-sh:0 1px 2px rgba(0,0,0,.2),0 10px 30px -14px rgba(0,0,0,.55)}
+:root[data-theme=light]{--fill:#f2efe9;--fillh:#ece8e1;--soft-sh:0 1px 2px rgba(80,60,40,.05),0 12px 32px -16px rgba(80,60,40,.22)}
+body{line-height:1.6}
+/* fields: soft filled pills with no outline until hover or focus */
+.fg input,.fg select,.fg textarea,.rows input,.rows select,.rows textarea,.quick input,input.q,select.f,.obs textarea,.obs select,.gsw input{background-color:var(--fill);border-color:transparent}
+.fg input:hover,.fg select:hover,.fg textarea:hover,.quick input:hover,input.q:hover,select.f:hover,.rows input:hover,.rows textarea:hover,.gsw input:hover{background-color:var(--fillh);border-color:transparent}
+.fg input:focus,.fg select:focus,.fg textarea:focus,.rows input:focus,.rows select:focus,.rows textarea:focus,.quick input:focus,input.q:focus,select.f:focus,.obs textarea:focus,.gsw input:focus{background-color:var(--card);border-color:color-mix(in srgb,var(--sky) 55%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--sky) 14%,transparent);outline:none}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{border-style:solid;border-color:transparent;opacity:.75}
+.fg{gap:20px 22px}
+.fg label,.quick label{gap:8px;font-weight:600}
+.fg label.cb{background:var(--fill);border-color:transparent}
+.rte{border-color:transparent;background:var(--fill)}
+.rte:focus-within{background:var(--card);border-color:color-mix(in srgb,var(--sky) 55%,transparent)}
+/* sheets and cards: no borders, soft shadows, rounder */
+#dlg[open]:not(:modal) .db>.fg,.card,.quick,.fig1,.gsr{border-color:transparent!important;box-shadow:var(--soft-sh)}
+#dlg[open]:not(:modal) .db>.fg{padding:26px 28px 28px}
+#dlg[open]:not(:modal) .db>.fg+.fg{margin-top:18px}
+#dlg[open]:not(:modal) .dh{border-bottom-color:transparent;box-shadow:0 10px 24px -22px rgba(0,0,0,.5)}
+#dlg[data-kind] .dh{box-shadow:0 10px 24px -22px rgba(0,0,0,.5)}
+#dlg[open]:not(:modal) .df{border-top-color:transparent}
+.files{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--kc,var(--sky)) 7%,var(--card));box-shadow:var(--soft-sh)}
+.notice{border-color:transparent}
+.empty{border:0;background:color-mix(in srgb,var(--oak) 6%,var(--card));box-shadow:var(--soft-sh)}
+dialog:modal{border-radius:28px}
+/* menu and bar: one calm surface, no dividing lines */
+.bar,body>header.bar{border-bottom-color:transparent;box-shadow:0 8px 24px -22px rgba(0,0,0,.45)}
+body>header.bar::after{display:none}
+nav.tabs.side{border-inline-end-color:transparent;background:var(--bg)!important}
+@media(min-width:901px){nav.tabs.side .nh::after{display:none}}
+nav.tabs.side a[aria-current=page]::before{display:none}
+nav.tabs.side a[aria-current=page]{background:var(--card);box-shadow:var(--soft-sh)}
+/* title block: soft daylight only, no drawing grid or rule */
+.hero:not(.hp-on){border-bottom:0;background:
+ radial-gradient(55% 130% at 100% 0%,color-mix(in srgb,var(--sky) 14%,transparent),transparent 70%),
+ radial-gradient(45% 120% at 0% 100%,color-mix(in srgb,var(--oak) 11%,transparent),transparent 72%)}
+/* figure tiles: a soft wash of their colour instead of a hard top line */
+.fig1{border-radius:22px;background:linear-gradient(160deg,color-mix(in srgb,var(--fc) 13%,var(--card)),var(--card) 70%)!important}
+.fig1::before{display:none}
+.fig1.hot{box-shadow:var(--soft-sh),0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.hero.hp-on .fig1{background:rgba(14,15,18,.5)!important}
+/* section headings: a soft dot instead of a bar */
+.sh h2::before{width:10px;height:10px;border-radius:50%;background:var(--oak);box-shadow:0 0 0 5px var(--oaksoft)}
+/* buttons: filled and borderless */
+.btn{border-color:transparent;box-shadow:none}
+:root[data-theme=light] .btn:not(.pri):not(.warn){background:var(--fill);border-color:transparent}
+:root[data-theme=light] .btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--sky) 10%,var(--fill));border-color:transparent}
+.btn:not(.pri):not(.warn){background:var(--fill)}
+.btn.warn{background:color-mix(in srgb,var(--acc) 8%,transparent);border-color:transparent}
+.btn.pri{box-shadow:0 8px 20px -10px color-mix(in srgb,var(--accs) 90%,transparent)}
+.seg button,.subnav a{border-color:transparent;background:var(--fill)}
+.seg button[aria-pressed=true],.subnav a[aria-current=page]{background:var(--card);border-color:transparent;box-shadow:var(--soft-sh)}
+.x{border-color:transparent;background:var(--fill)}
+/* tables: no ruled header, airy rows */
+thead th{background:transparent;border-bottom-color:var(--line)}
+td{border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
+tr.go td:first-child{border-radius:14px 0 0 14px}tr.go td:last-child{border-radius:0 14px 14px 0}
+tr.go:hover td:first-child{box-shadow:none}
+.chip{border-color:transparent}
+.card .card,.card .fig1,.recon .fig1{box-shadow:none}
+.pselt{border-color:transparent!important;background:var(--fill)!important}
+.pselw:hover .pselt{background:var(--fillh)!important}
+
+/* ---------- colour and fun (Dec 17, round 3): subtle dividers, squarer buttons, a colour per section ---------- */
+:root{--blue:#6fa8f5;--r-btn:10px;--r-field:11px;--r-card:20px}
+:root[data-theme=light]{--blue:#2f73d0}
+/* subtle dividers */
+.bar,body>header.bar{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+body>header.bar::after{display:block;height:2px;opacity:.55;background:linear-gradient(90deg,var(--blue),var(--teal) 25%,var(--leaf) 45%,var(--sun) 65%,var(--coral) 82%,var(--plum))}
+nav.tabs.side{border-inline-end:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+@media(min-width:901px){nav.tabs.side .nh::after{display:block;background:linear-gradient(90deg,color-mix(in srgb,var(--line) 80%,transparent),transparent)}}
+.hero:not(.hp-on){border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#dlg[open]:not(:modal) .dh{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#dlg[open]:not(:modal) .df{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.db h4::after{display:block;background:linear-gradient(90deg,color-mix(in srgb,var(--kc,var(--sky)) 30%,transparent),transparent)}
+/* buttons and controls: softer squares instead of pills */
+.btn,.btn.sm,.dback,.hero.hp-on .btn{border-radius:var(--r-btn)}
+.seg button,.subnav a,.x{border-radius:var(--r-btn)}
+nav.tabs.side a{border-radius:12px}
+#dlg[data-kind] .dh h3::before{border-radius:8px}
+/* menu: every section has its own colour, shown as a soft icon tile */
+nav.tabs.side a{--nc:var(--blue)}
+nav.tabs.side a[href="#search"]{--nc:var(--plum)}nav.tabs.side a[href="#submittals"]{--nc:var(--teal)}nav.tabs.side a[href="#rfis"]{--nc:var(--blue)}
+nav.tabs.side a[href="#changes"]{--nc:var(--sun)}nav.tabs.side a[href="#payments"]{--nc:var(--leaf)}nav.tabs.side a[href="#drawings"]{--nc:var(--plum)}
+nav.tabs.side a[href="#fsrs"]{--nc:var(--teal)}nav.tabs.side a[href="#minutes"]{--nc:var(--coral)}nav.tabs.side a[href="#deficiencies"]{--nc:var(--coral)}
+nav.tabs.side a[href="#actions"]{--nc:var(--leaf)}nav.tabs.side a[href="#specs"]{--nc:var(--oak)}nav.tabs.side a[href="#schedule"]{--nc:var(--sun)}
+nav.tabs.side a[href="#closeout"]{--nc:var(--leaf)}nav.tabs.side a[href="#om"]{--nc:var(--teal)}nav.tabs.side a[href="#contract"]{--nc:var(--plum)}
+nav.tabs.side a[href="#codes"]{--nc:var(--oak)}nav.tabs.side a[href="#project"]{--nc:var(--blue)}nav.tabs.side a[href="#admin"]{--nc:var(--coral)}
+nav.tabs.side a .ni{color:var(--nc);box-sizing:content-box;padding:5px;margin:-5px 0;border-radius:9px;background:color-mix(in srgb,var(--nc) 14%,transparent)}
+nav.tabs.side a:hover .ni{color:var(--nc);transform:rotate(-6deg) scale(1.06)}
+nav.tabs.side a:hover{background:color-mix(in srgb,var(--nc) 8%,transparent)}
+nav.tabs.side a[aria-current=page]{background:color-mix(in srgb,var(--nc) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nc) 22%,transparent)}
+nav.tabs.side a[aria-current=page] .ni{color:#fff;background:var(--nc)}
+nav.tabs.side a[aria-current=page] .nc{background:var(--nc);color:#fff}
+/* title block: brighter daylight in several colours */
+.hero:not(.hp-on){background:
+ radial-gradient(40% 120% at 100% 0%,color-mix(in srgb,var(--blue) 20%,transparent),transparent 70%),
+ radial-gradient(30% 90% at 70% 110%,color-mix(in srgb,var(--teal) 14%,transparent),transparent 70%),
+ radial-gradient(35% 120% at 0% 100%,color-mix(in srgb,var(--oak) 16%,transparent),transparent 72%),
+ radial-gradient(25% 70% at 45% -10%,color-mix(in srgb,var(--plum) 10%,transparent),transparent 70%)}
+/* figure tiles: a stronger wash and a coloured corner dot */
+.fig1{background:linear-gradient(150deg,color-mix(in srgb,var(--fc) 22%,var(--card)),var(--card) 75%)!important;border:1px solid color-mix(in srgb,var(--fc) 22%,transparent)!important}
+.fig1::after{content:"";position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--fc);box-shadow:0 0 0 4px color-mix(in srgb,var(--fc) 20%,transparent)}
+.fig1:nth-child(5n+1){--fc:var(--blue)}
+.fig1 .v{color:color-mix(in srgb,var(--fc) 55%,var(--ink))}
+.fig1.hot .v{color:var(--acc)}
+.hero.hp-on .fig1::after{opacity:.9}
+/* section headings: a little three-colour mark */
+.sh h2::before{width:18px;height:8px;border-radius:99px;box-shadow:none;background:linear-gradient(90deg,var(--blue) 0 33%,var(--sun) 33% 66%,var(--teal) 66%)}
+/* forms: the document colour runs along the top of each card */
+#dlg[open]:not(:modal) .db>.fg{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+#dlg[open]:not(:modal) .db>.fg::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--kc,var(--sky)),color-mix(in srgb,var(--kc,var(--sky)) 25%,transparent))}
+#dlg[data-kind] .dh{background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 12%,var(--bg)),color-mix(in srgb,var(--bg) 86%,transparent) 55%)!important}
+.files{background:color-mix(in srgb,var(--kc,var(--sky)) 10%,var(--card))}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:color-mix(in srgb,var(--kc,var(--sky)) 60%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--kc,var(--sky)) 16%,transparent)}
+.fg label.cb:has(input:checked){background:color-mix(in srgb,var(--kc,var(--sky)) 14%,transparent);border-color:color-mix(in srgb,var(--kc,var(--sky)) 40%,transparent)}
+/* register tabs, chips and tables */
+.subnav a[aria-current=page],.seg button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 14%,var(--card));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 30%,transparent)}
+.chip{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+tr.go:hover td{background:color-mix(in srgb,var(--sun) 9%,transparent)}
+td{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+/* empty states and buttons */
+.empty{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 8%,var(--card)),color-mix(in srgb,var(--oak) 8%,var(--card)))}
+.empty::before{background:color-mix(in srgb,var(--teal) 18%,transparent);box-shadow:none;transform:rotate(-6deg)}
+.empty::after{background:var(--teal)}
+.btn.pri{background:linear-gradient(135deg,#2f73d0,#215aa8 60%,#1f4f97)}
+.btn:not(.pri):not(.warn):hover{background:color-mix(in srgb,var(--blue) 12%,var(--fill))!important}
+
+/* ---------- fewer colours (Dec 17, round 4): LM-ESP blue throughout, red for deficiencies and destructive actions, green for approvals ---------- */
+:root{--blue:#6fa8f5;--lmblue:#215aa8;--red:#e5534b;--grn:#2ea043}
+:root[data-theme=light]{--blue:#215aa8;--red:#c93c37;--grn:#1f883d}
+/* one family of blues instead of the rainbow */
+:root{--teal:var(--blue);--plum:var(--blue);--sun:var(--blue);--coral:var(--blue);--leaf:var(--blue)}
+:root[data-theme=light]{--teal:var(--blue);--plum:var(--blue);--sun:var(--blue);--coral:var(--blue);--leaf:var(--blue)}
+body>header.bar::after{opacity:.7;background:linear-gradient(90deg,#215aa8,#2ea3f2 60%,transparent)}
+nav.tabs.side a{--nc:var(--blue)!important}
+nav.tabs.side a[href="#deficiencies"]{--nc:var(--red)!important}
+@media(min-width:901px){nav.tabs.side .nh::before{background:var(--blue)!important}}
+.hero:not(.hp-on){background:
+ radial-gradient(45% 130% at 100% 0%,color-mix(in srgb,#2ea3f2 18%,transparent),transparent 70%),
+ radial-gradient(40% 120% at 0% 100%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 72%)}
+.fig1,.fig1:nth-child(n){--fc:var(--blue)}
+.fig1.hot{--fc:var(--red)}
+.fig1.hot .v{color:var(--red)}
+.sh h2::before{background:linear-gradient(90deg,var(--blue),#2ea3f2)}
+#dlg[data-kind],#dlg[data-kind=SUB],#dlg[data-kind=SI],#dlg[data-kind=PCN],#dlg[data-kind=PC],#dlg[data-kind=CD],#dlg[data-kind=CO],#dlg[data-kind=Q],#dlg[data-kind=FSR]{--kc:var(--blue)}
+:root[data-theme=light] #dlg[data-kind] .dh h3::before{background:#215aa8}
+tr.go:hover td{background:color-mix(in srgb,var(--blue) 7%,transparent)}
+tr.go:hover td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.empty{background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.empty::before{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+.empty::after{background:var(--blue)}
+nav.tabs.side a[aria-current=page]::before{display:none}
+/* red: delete, reject, remove and deficiencies */
+.btn.warn,.btn.danger,.btn[data-a=delitem],.btn[data-a=delclaim],.btn[data-a=del],.btn[data-a=deldef],.btn[data-a=delp],.btn[data-sx=del],.btn[data-sx=clear],.btn[data-om=del],.btn[data-ad=udel],.btn[data-ct=edel],.btn[data-bc=edel],.btn[data-x=qreject],
+.btn[data-a=fsradd][data-v=def],.btn[data-a=fsrdefs],.btn[data-a=newdef],.mkb[data-m=del]{background:var(--red)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 16px -10px var(--red)}
+.btn.warn:hover,.btn.danger:hover,.btn[data-a=delitem]:hover,.btn[data-a=delclaim]:hover,.btn[data-a=del]:hover,.btn[data-x=qreject]:hover,.btn[data-a=fsradd][data-v=def]:hover,.btn[data-a=fsrdefs]:hover,.btn[data-a=newdef]:hover{background:color-mix(in srgb,var(--red) 88%,#000)!important}
+/* green: approve, accept, certify, close out */
+.btn.ok,.btn[data-x=qapprove],.btn[data-x=qapprovego],.btn[data-x=pcappr],.btn[data-x=pcacc],.btn[data-sai=acc],.btn[data-sai=accall]{background:var(--grn)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 16px -10px var(--grn)}
+.btn.ok:hover,.btn[data-x=qapprove]:hover,.btn[data-x=qapprovego]:hover,.btn[data-x=pcappr]:hover,.btn[data-x=pcacc]:hover,.btn[data-sai=acc]:hover,.btn[data-sai=accall]:hover{background:color-mix(in srgb,var(--grn) 88%,#000)!important}
+label.btn{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;line-height:1.2}
 </style>
 </body>
 </html>
