@@ -1823,7 +1823,10 @@ const saveErr=err=>{const c=err&&err.code;if(c==='invalid_argument')return CAN?'
 const thaw=d=>d==null?d:JSON.parse(JSON.stringify(d));
 const DOCV={rfis:'RFI',submittals:'SUB',instructions:'SI','proposed-changes':'PC',directives:'CD','change-orders':'CO','field-reviews':'FSR',minutes:'MIN'};
 const VOFT=Object.fromEntries(Object.entries(DOCV).map(([v,t])=>[t,v]));
-const RESULTS=['','Reviewed','Reviewed as noted','Revise and resubmit','Rejected','For information only'];
+const RESULTS=['','Reviewed','Not Reviewed','Reviewed as Modified','Revise and Resubmit','Information Only'];
+/* earlier result names, read as the LM-ESP stamp's (Dec 17) */
+const RES_OLD={'reviewed':'Reviewed','not reviewed':'Not Reviewed','reviewed as noted':'Reviewed as Modified','reviewed as modified':'Reviewed as Modified','revise and resubmit':'Revise and Resubmit','for information only':'Information Only','information only':'Information Only'};
+const resNorm=v=>RES_OLD[String(v||'').trim().toLowerCase()]||String(v||'');
 const DISC=['Architectural','Structural','Mechanical','Electrical','Civil','Landscape','Interior','Fire protection','Envelope','Other'];
 const CLOSE=[
  ['app','Contractor’s application for substantial performance received'],
@@ -4364,8 +4367,12 @@ async function rfiIssue(btn){
 }
 
 /* ---------- submittal markup: review comments drawn on the contractor's PDF ---------- */
-const SUB_STAMP='Review is for general conformance with the design concept and general compliance with the information given in the Contract Documents. It does not relieve the Contractor of responsibility for errors or omissions, for confirming and correlating dimensions and quantities, for fabrication processes and techniques of construction, for coordinating the Work of all trades, and for compliance with the Contract Documents.';
-const subStamp=p=>({t:SUB_STAMP,ok:false,...(p.subStamp||{})});
+const SUB_STAMP_OLD='Review is for general conformance with the design concept and general compliance with the information given in the Contract Documents. It does not relieve the Contractor of responsibility for errors or omissions, for confirming and correlating dimensions and quantities, for fabrication processes and techniques of construction, for coordinating the Work of all trades, and for compliance with the Contract Documents.';
+/* the LM-ESP stamp (Dec 17): its disclaimer, the LM part of the logo traced from the stamp (412 px wide artwork), the date as MM/DD/YYYY */
+const SUB_STAMP='This review by LM-ESP is for the sole purpose of ascertaining conformance with the general design concept. This review shall not mean that LM-ESP approves the detailed design inherent in the shop drawings, responsibility for which shall remain with the Contractor submitting same and such review shall not relieve the Contractor of the responsibility for errors or omissions in the shop drawings or of the responsibility for dimensions to be confirmed and correlated at the job site, for information that pertains solely to fabrication processes or to techniques of construction and installation and for coordination of the work of all trades.';
+const subStamp=p=>{const s=p.subStamp||{},t=String(s.t||'').trim();return {t:!t||t===SUB_STAMP_OLD?SUB_STAMP:s.t,ok:true}};
+const STAMP_LM=[[[14,19],[34,19],[34,81],[60,82],[52,93],[48,99],[14,99]],[[109,19],[129,19],[130,63],[161,19],[181,19],[181,99],[161,99],[161,52],[126,99],[109,99],[108,52],[77,99],[54,99]]];
+const stampDate=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[2]+'/'+m[3]+'/'+m[1]:''};
 const MKRES=RESULTS.filter(Boolean);
 const MKCOL=[['#d92d20','Red'],['#215aa8','Blue'],['#1f8a3b','Green'],['#111111','Black']];
 const MKTOOLS=[['sel','Select','Select, move or edit (V)'],['pen','Pen','Freehand pen (P)'],['hl','Highlight','Highlighter (H)'],['arrow','Arrow','Arrow (A)'],['rect','Box','Box (B)'],['cloud','Cloud','Revision cloud (C)'],['note','Comment','Numbered comment (N)'],['text','Text','Text (T)'],['stamp','Stamp','Review stamp (S)']];
@@ -4399,13 +4406,14 @@ function mkPrims(sh){
   L.forEach((l,i)=>P.push({k:'text',x:bx+5,y:by+12+i*10,t:l,s:8,c:'#111111'}));
   P.push({k:'circ',x:sh.x,y:sh.y,r:8,fill:c});const ns=String(sh.n);P.push({k:'text',x:sh.x-mkTW(ns,8,1)/2,y:sh.y+2.9,t:ns,s:8,b:1,c:'#ffffff'})}
  else if(sh.k==='text'){mkWrap(sh.t||'',sh.tw||240,sh.s||11).forEach((l,i)=>P.push({k:'text',x:sh.x,y:sh.y+(i+1)*(sh.s||11)*1.2,t:l,s:sh.s||11,c}))}
- else if(sh.k==='stamp'){const x=sh.x,y=sh.y,W=216,BL='#215aa8',G='#4b4d4f',disc=mkWrap(sh.disc||'',W-14,5.2);let yy=y;const H=118+disc.length*6.4;
-  P.push({k:'rect',x,y,w:W,h:H,c:BL,lw:1.2,fill:'#ffffff',fop:0.95});
-  P.push({k:'text',x:x+8,y:y+16,t:'LM-ESP',s:12,b:1,c:BL});P.push({k:'text',x:x+64,y:y+15,t:'SHOP DRAWING / SUBMITTAL REVIEW',s:6.4,b:1,c:G});
-  P.push({k:'poly',pts:[[x+6,y+22],[x+W-6,y+22]],c:BL,w:0.6});yy=y+31;
-  MKRES.forEach(r=>{P.push({k:'rect',x:x+9,y:yy-6.2,w:7,h:7,c:'#111111',lw:0.7});if(r===sh.res){P.push({k:'poly',pts:[[x+9.8,yy-5.4],[x+15.2,yy]],c:'#d92d20',w:1.3});P.push({k:'poly',pts:[[x+15.2,yy-5.4],[x+9.8,yy]],c:'#d92d20',w:1.3})}P.push({k:'text',x:x+21,y:yy,t:r,s:7.6,b:r===sh.res?1:0,c:'#111111'});yy+=10.5});
-  yy+=3;P.push({k:'text',x:x+9,y:yy,t:'Reviewed by: '+(sh.by||''),s:7,c:'#111111'});yy+=9.5;P.push({k:'text',x:x+9,y:yy,t:'Date: '+(sh.date?fdLong(sh.date):''),s:7,c:'#111111'});P.push({k:'text',x:x+120,y:yy,t:'Ref: '+(sh.ref||''),s:7,c:'#111111'});yy+=6;
-  P.push({k:'poly',pts:[[x+6,yy],[x+W-6,yy]],c:'#bbbbbb',w:0.4});yy+=7.5;disc.forEach(l=>{P.push({k:'text',x:x+7,y:yy,t:l,s:5.2,c:G});yy+=6.4})}
+ else if(sh.k==='stamp'){const k=216/412,x=sh.x,y=sh.y,X=v=>x+v*k,Yp=v=>y+v*k,BL='#215aa8',res=resNorm(sh.res),disc=mkWrap(String(sh.disc||'').toUpperCase(),384*k,6.1);
+  const oy=136,ol=21.3,dy0=oy+ol*(MKRES.length-1)+27,dl=14.6,dtY=dy0+(disc.length-1)*dl+34,byY=dtY+30,H=byY+16;
+  P.push({k:'rect',x,y,w:216,h:H*k,c:BL,lw:1.3,fill:'#ffffff',fop:0.96});
+  STAMP_LM.forEach(g=>P.push({k:'poly',close:1,pts:g.map(([a,b])=>[X(a),Yp(b)]),c:BL,w:0.2,fill:BL}));
+  P.push({k:'rect',x:X(205),y:Yp(19),w:192*k,h:80*k,c:BL,lw:0.2,fill:BL});P.push({k:'text',x:X(231),y:Yp(76),t:'esp',s:88*k,c:'#ffffff'});
+  MKRES.forEach((r,i)=>{const by=Yp(oy+i*ol),on=r===res;P.push({k:'rect',x:X(14),y:by-14*k,w:14*k,h:14*k,c:BL,lw:0.9});if(on){P.push({k:'poly',pts:[[X(16),by-12*k],[X(26),by-2*k]],c:BL,w:1.5});P.push({k:'poly',pts:[[X(26),by-12*k],[X(16),by-2*k]],c:BL,w:1.5})}P.push({k:'text',x:X(40),y:by,t:r.toUpperCase(),s:10,b:on?1:0,c:BL})});
+  disc.forEach((l,i)=>P.push({k:'text',x:X(14),y:Yp(dy0+i*dl),t:l,s:6.1,c:BL}));
+  [['DATE:',stampDate(sh.date),dtY],['BY:',sh.by||'',byY]].forEach(([lab,v,yy])=>{P.push({k:'text',x:X(14),y:Yp(yy),t:lab,s:6.6,c:BL});if(v)P.push({k:'text',x:X(222)-mkTW(v,9)/2,y:Yp(yy-2),t:v,s:9,c:BL});P.push({k:'poly',pts:[[X(60),Yp(yy+3)],[X(385),Yp(yy+3)]],c:BL,w:0.6})})}
  return P;
 }
 function mkBox(sh){let a=1e9,b=1e9,c=-1e9,d=-1e9;const ad=(x,y)=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)};
@@ -4482,7 +4490,7 @@ async function mkOpen(fi,key){
  const it=D.data,rfi=it.type==='RFI',all=rfi?[...(it.rfiDoc||[]),...(it.ratt||[])]:(it.files||[]),files=all.filter(f=>isPdfF(f)||isImgF(f));if(!files.length){toast(rfi?'Attach the RFI PDF first.':'Attach the submittal PDF first.');return}
  const pick=(it[key||(rfi?'rfiDoc':'files')]||[])[fi],idx=Math.max(0,files.indexOf(pick));
  const p=P(),st=subStamp(p);
- MK={rfi:rfi||it.type==='QT',pid:S.pid,id:D.id,it,files,fi:idx,docs:{},marks:{},tool:CAN?'pen':'sel',col:MKCOL[0][0],z:1,sel:null,undo:[],dirty:false,draw:null,ed:null,res:it.result||'Reviewed as noted',by:it.rby||'',date:today(),stamp:st,side:innerWidth>900};
+ MK={rfi:rfi||it.type==='QT',pid:S.pid,id:D.id,it,files,fi:idx,docs:{},marks:{},tool:CAN?'pen':'sel',col:MKCOL[0][0],z:1,sel:null,undo:[],dirty:false,draw:null,ed:null,res:resNorm(it.result)||'Reviewed as Modified',by:'',date:today(),stamp:st,side:innerWidth>900};
  const el=mkShell();MK.el=el;el.innerHTML=mkUI();try{el.showModal()}catch(e){el.setAttribute('open','')}
  mkWire();mkStat('Opening…');
  if(!MK.by&&user&&ME)user.profiles([ME]).then(ps=>{if(MK&&!MK.by&&ps[ME]?.name){MK.by=ps[ME].name;const e=MK.el.querySelector('#mk_by');if(e&&!e.value)e.value=MK.by}}).catch(()=>{});
@@ -4703,7 +4711,7 @@ async function subReviewSheet(it,notes,res,by,date){
  return docPdf({eyebrow:'Shop drawing / submittal review',title:ref(it,p)+(it.title?' – '+it.title:''),sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:`${p.name||''} — ${ref(it,p)} review · Comm. ${p.no||''}`,
   tiles:[['Submittal',ref(it,p)],['Received',fdLong(it.issued)],['Reviewed',fdLong(date)],['Result',res]],
   fields:[['Owner',p.owner],['Contractor',p.contractor],['From',it.from],['Spec section',it.spec],['Discipline',it.disc],['Reviewed by',by],['Files reviewed',(it.files||[]).map(f=>f.name).join(', ')]],
-  notice:`Result: ${res}. `+subStamp(p).t,
+  notice:`Result: ${resNorm(res)}. `+subStamp(p).t,
   blocks:[rtText(it.resp).trim()?{h:'Review comments',html:it.resp}:null,
    notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:{h:'Comments on the submittal',text:'No comments marked on the submittal.',col:[92,94,97]}],
   sigs:[[by||'LM-ESP','Consultant, LM-ESP']]});
@@ -9350,7 +9358,7 @@ Rules:
 - In "submitted", say what the submittal shows (quote it where you can) and the submittal page number (p-number), or "Not provided".
 - Only report real differences. Do not list items that comply as deviations. Do not repeat the same issue under several clauses: cite the governing one.
 - When you cannot read something clearly in an image, make it a point to clarify rather than a deviation.
-- Suggest a review result from: "Reviewed", "Reviewed as noted", "Revise and resubmit", "Rejected". This is a suggestion only.
+- Suggest a review result from: "Reviewed", "Reviewed as Modified", "Revise and Resubmit", "Information Only". This is a suggestion only.
 - Write each "comment" as the review comment the reviewer could send to the contractor: one or two plain sentences, imperative, no mention of AI.
 - Canadian spelling.${opt.focus?`\n- The reviewer asks you to pay attention to: ${opt.focus}`:''}
 
@@ -9364,7 +9372,7 @@ ${subTxt}
 
 ${imgs.length?`IMAGES ATTACHED, IN ORDER:\n${imgList}\n`:'No images are attached: review from the text only, and say in not_checked what needs the drawings or pictures.\n'}
 Reply with only this JSON:
-{"what":"one line: what is submitted","summary":"two to four sentences: overall, the most important deviations, and what could not be checked","result":"Reviewed | Reviewed as noted | Revise and resubmit | Rejected","findings":[{"kind":"deviation | missing | clarify","severity":"major | minor","topic":"a few words","submitted":"what the submittal shows, with the p-number","page":3,"required":"the requirement, quoted","source":{"type":"spec","section":"08 71 00","clause":"2.3.1"} or {"type":"drawing","sheet":"A5.5","detail":"4"} or {"type":"schedule","name":"Door schedule","item":"1:04"},"comment":"review comment to the contractor"}],"complies":[{"item":"a key requirement the submittal meets","ref":"08 71 00 2.3.1"}],"not_checked":["what you could not check and why"]}`};
+{"what":"one line: what is submitted","summary":"two to four sentences: overall, the most important deviations, and what could not be checked","result":"Reviewed | Reviewed as Modified | Revise and Resubmit | Information Only","findings":[{"kind":"deviation | missing | clarify","severity":"major | minor","topic":"a few words","submitted":"what the submittal shows, with the p-number","page":3,"required":"the requirement, quoted","source":{"type":"spec","section":"08 71 00","clause":"2.3.1"} or {"type":"drawing","sheet":"A5.5","detail":"4"} or {"type":"schedule","name":"Door schedule","item":"1:04"},"comment":"review comment to the contractor"}],"complies":[{"item":"a key requirement the submittal meets","ref":"08 71 00 2.3.1"}],"not_checked":["what you could not check and why"]}`};
   let perSec=60000,perPage=4000,prompt=build(perSec,perPage);
   const bytes=s=>new Blob([s]).size;
   for(let k=0;k<6&&bytes(prompt)>maxBytes-8000;k++){perSec=Math.round(perSec*0.7);perPage=Math.round(perPage*0.75);prompt=build(perSec,perPage)}
@@ -9375,7 +9383,7 @@ Reply with only this JSON:
    return {id:'f'+(++n),kind:SAI_KMAP[String(x.kind||'').toLowerCase()]||'dev',sev:/major/i.test(x.severity)?'major':'minor',topic:String(x.topic||'').slice(0,160),submitted:String(x.submitted||'').slice(0,1200),page:+x.page||0,required:String(x.required||'').slice(0,1500),
     src:{t:String(s.type||'').toLowerCase().slice(0,12),sec:String(s.section||'').slice(0,20),cl:String(s.clause||'').slice(0,30),sheet:String(s.sheet||'').slice(0,20),det:String(s.detail||'').slice(0,12),name:String(s.name||'').slice(0,60),item:String(s.item||'').slice(0,40)},
     comment:String(x.comment||'').slice(0,1200),st:''}});
-  const ai={v:1,at:new Date().toISOString(),by:ME||'',tier:opt.deep?'complex':'default',focus:opt.focus,what:String(o.what||pick.what||'').slice(0,300),summary:String(o.summary||'').slice(0,2000),result:RESULTS.includes(String(o.result||'').trim())?String(o.result).trim():'',
+  const ai={v:1,at:new Date().toISOString(),by:ME||'',tier:opt.deep?'complex':'default',focus:opt.focus,what:String(o.what||pick.what||'').slice(0,300),summary:String(o.summary||'').slice(0,2000),result:RESULTS.includes(resNorm(o.result))?resNorm(o.result):'',
    findings:F,complies:(Array.isArray(o.complies)?o.complies:[]).slice(0,30).map(c=>({item:String(c&&c.item||'').slice(0,300),ref:String(c&&c.ref||'').slice(0,40)})).filter(c=>c.item),
    gaps:(Array.isArray(o.not_checked)?o.not_checked:[]).slice(0,12).map(x=>String(x).slice(0,400)),
    checked:{secs:useSecs.map(s=>s.n+(s.t?' '+s.t:'')),dwg:[...new Set(dwgImgs.map(x=>x.ref.type==='ap'?x.ref.n:x.ref.det?x.ref.sheet+' detail '+x.ref.det:x.ref.sheet))],pages:pages.length,seen:subImgs.map(x=>x.n),sched:sched?(pick.schedules||['doors','hardware']):[],files:files.map(f=>f.name||'File')},
@@ -9421,7 +9429,7 @@ function saiResult(it,ai){
  if(ai.status==='confirmed'&&ai.conf)h+=`<p class="sub" style="margin:0 0 8px">Confirmed by <span data-uid="${esc(ai.conf.by||'')}">a reviewer</span> on ${esc(fd(String(ai.conf.at||'').slice(0,10)))}: ${esc(String(ai.conf.n||0))} comment${ai.conf.n===1?'':'s'} added to the review comments.</p>`;
  if(ai.what)h+=`<p class="saisum"><b>${esc(ai.what)}</b></p>`;
  if(ai.summary)h+=`<p class="saisum">${esc(ai.summary)}</p>`;
- if(ai.result)h+=`<div class="saires"><span class="sub">Suggested result:</span> <span class="chip">${esc(ai.result)}</span>${!ro&&it.result!==ai.result?'<button class="btn sm" data-sai="result">Use this result</button>':''}</div>`;
+ if(ai.result)h+=`<div class="saires"><span class="sub">Suggested result:</span> <span class="chip">${esc(ai.result)}</span>${!ro&&resNorm(it.result)!==resNorm(ai.result)?'<button class="btn sm" data-sai="result">Use this result</button>':''}</div>`;
  if(!F.length)h+=`<p class="sub">No deviations found in what Claude could check. Confirm against the documents before returning it.</p>`;
  for(const k of ['dev','miss','clar']){const L=F.filter(f=>f.kind===k);if(!L.length)continue;
   h+=`<div class="saig">${esc(SAI_KIND[k])}${L.length>1?'s':''} · ${L.length}</div>`+L.map(f=>saiItem(f,ro)).join('')}
@@ -9496,7 +9504,7 @@ document.addEventListener('click',async e=>{
   case 'acc':case 'dis':if(!f)return;{const v=a==='acc'?'acc':'dis';f.st=f.st===v?'':v;const card=b.closest('.saif'),el=document.getElementById('sai'),y=card&&card.getBoundingClientRect().top;saiPaint();const n=el&&el.querySelector(`[data-fid="${CSS.escape(f.id)}"]`);if(n&&y!=null)dlg.scrollTop+=n.getBoundingClientRect().top-y;saiSaveSoon()}break;
   case 'accall':(ai.findings||[]).forEach(x=>{if(!x.st)x.st='acc'});saiPaint();saiSaveSoon();break;
   case 'apply':saiApply();break;
-  case 'result':readF();it.result=ai.result;{const s=dlg.querySelector('#f_result');if(s){s.value=ai.result;s.dispatchEvent(new Event('change',{bubbles:true}))}}toast('Review result set to '+ai.result+'. Save to keep it.');saiPaint();break;
+  case 'result':readF();it.result=resNorm(ai.result);{const s=dlg.querySelector('#f_result');if(s){s.value=it.result;s.dispatchEvent(new Event('change',{bubbles:true}))}}toast('Review result set to '+ai.result+'. Save to keep it.');saiPaint();break;
   case 'discard':if(!await ask('Discard Claude\'s draft review? Comments already added to the review comments stay.','Discard'))return;it.ai=null;saiPaint();if(D.id){try{await db.doc('items/'+D.id).update({ai:null});if(S.items[D.id])S.items[D.id].ai=null}catch(err){toast(saveErr(err))}}break;
  }
 },true);
@@ -9652,7 +9660,7 @@ document.addEventListener('keydown',e=>{if(!SCMP||e.target.closest('textarea,inp
 /* ---------- the submittal form's footer: result buttons, Return and PDF ---------- */
 function subFoot(it,extra){
  const ex=String(extra||'').replace('<button class="btn sm" data-x="dlpdf">Download PDF</button>','');
- const r=it.result||'';
+ const r=resNorm(it.result);
  const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${it.status==='Returned'&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
  return `<div class="df subft">${res}<div class="subft2">${ex}<span class="sp"></span><button class="btn" data-subx="pdf" title="The review sheet with the comments, then the submittal with its markups">PDF</button>${CAN?'<button class="btn" data-subx="ret" title="Return the reviewed submittal to the contractor">Return</button>':''}<button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-a="save">Save</button>':''}</div></div>`;
 }
@@ -9669,12 +9677,12 @@ async function subReviewBytes(it,res,by,date){
 async function subWho(it){if(it.rby)return it.rby;try{if(user&&ME){const ps=await user.profiles([ME]);return ps[ME]?.name||''}}catch(e){}return ''}
 async function subPdf(){
  syncRows();readF();const it=D.data;
- toast('Building the PDF…');const {bytes}=await subReviewBytes(it,it.result||'Not reviewed yet',await subWho(it),today());
+ toast('Building the PDF…');const {bytes}=await subReviewBytes(it,resNorm(it.result)||'Not Reviewed',await subWho(it),today());
  await save(`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -'),pdfBlob(bytes));
 }
 async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
- if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as noted, Revise and resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
+ if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
  if(!await ask(`Return ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this returns it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Return'))return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');
