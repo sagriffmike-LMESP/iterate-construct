@@ -2885,7 +2885,7 @@ function vClose(){
 function vProject(){
  const p=P(),team=p.team||[];
  return `<section class="sec"><div class="sh"><h2>Project settings</h2>${CAN?'<button class="btn pri sm" data-a="editp">Edit settings</button>':''}</div>
- <div class="grid2"><div class="card"><table><tbody>${[['Project no.',p.no],['Owner / client',p.owner],['Contractor',p.contractor],['Address',p.address],['Contract form',p.form],['Jurisdiction',PROV[p.prov]?.n],['Original contract sum',money(num(p.sum))],['Owner contingency',money(num(p.cont))]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`).join('')}</tbody></table></div>
+ <div class="grid2"><div class="card"><table><tbody>${[['Project no.',p.no],['Owner / client',p.owner],['Contractor',p.contractor],['Address',p.address],['Contract form',p.form],['Jurisdiction',PROV[p.prov]?.n],['Building codes',(L=>L?bcDocs('p:'+S.pid).map(d=>d.title||d.name).join('; ')||L.length+' assigned, not in the library':'None assigned: the whole '+BC_EDM[bcProjEd(S.pid)].short+' edition is searched')(bcAssigned(S.pid))],['Original contract sum',money(num(p.sum))],['Owner contingency',money(num(p.cont))]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`).join('')}</tbody></table></div>
  <div class="card"><table><tbody>${[[terms(p).hb,p.hb+'%'],['Lien period',p.lien+' days after substantial performance'],['Tax on certificates',p.tax+'%'],['RFI response',p.rfiDays+' days'],['Submittal review',p.subDays+' days'],['Pricing requests',p.pcDays+' days'],['Quote review',(p.qDays??5)+' days'],['Consultant turnaround',p.consultDays+' days'],['Payment comments / notice of non-payment','10 / 14 calendar days after proper invoice'],['Day count',p.work?'Working days':'Calendar days'],['Target substantial performance',fd(p.spTarget)]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>${frCard(p)}</div></section>
  <section class="sec"><div class="sh"><h2>Project team</h2>${CAN?'<button class="btn sm pri" data-x="tmopen">Import from communication matrix</button><button class="btn sm" data-a="editp">Edit team</button>':''}<span class="note">Consultants listed here appear as reviewers and as “ball in court” choices.</span></div>
  ${team.length?`<table class="stack"><thead><tr><th>Role</th><th>Discipline</th><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th></tr></thead><tbody>${team.map(m=>`<tr><td>${esc(m.role)}</td><td>${esc(m.disc)}</td><td>${esc(m.co)}</td><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No team members yet.${CAN?' <button class="btn sm pri" data-x="tmopen">Import from a communication matrix</button>':''}</div>`}</section>
@@ -6995,13 +6995,14 @@ async function saveItem(){
 /* project dialog */
 function openProject(isNew){
  const p=isNew?{...PDEF,team:[{role:'Owner',disc:'',co:'',name:'',email:'',phone:''},{role:'Contractor',disc:'',co:'',name:'',email:'',phone:''}]}:JSON.parse(JSON.stringify(P()));
- D={kind:'proj',isNew,data:p,rows:{team:p.team||[]}};drawProject();
+ D={kind:'proj',isNew,data:p,rows:{team:p.team||[]},codes:new Set(p.codeDocs||[])};drawProject();
 }
 function drawProject(){
  const p=D.data,o=Object.keys(PROV).map(k=>[k,PROV[k].n]);setTimeout(()=>dlg.classList.add('wide'),0);
  openDlg(`<div class="dh"><h3>${D.isNew?'New project':'Project settings'}</h3></div><div class="db"><div class="fg">${F('no','Project no.')}${F('name','Project name',{w:1})}${F('owner','Owner / client')}${F('contractor','Contractor')}${F('address','Site address',{w:1})}${F('ownerAddr','Owner’s address (for notices)',{w:1})}${F('conAddr','Contractor’s address (for notices)',{w:1})}${F('cdate','Date the contract was signed',{t:'date'})}${F('form','Contract form',{t:'sel',opts:Object.keys(FORMS)})}${F('prov','Jurisdiction',{t:'sel',opts:o})}</div>
  <p class="sub" id="provnote">${esc(PROV[p.prov]?.act||'')} Changing the jurisdiction fills in its usual ${esc(TERMS[FORMS[p.form]||'ccdc'].hb.toLowerCase())}, lien period and tax; adjust them to the contract.</p>
  <div class="fg">${F('sum','Original contract sum ($, excl. tax)',{t:'number'})}${F('cont','Owner contingency ($)',{t:'number'})}${F('hb',TERMS[FORMS[p.form]||'ccdc'].hb+' (%)',{t:'number'})}${F('lien','Lien period (days)',{t:'number'})}${F('tax','Tax on certificates (%)',{t:'number'})}</div>
+ <h4>Building codes</h4>${bcPick()}
  <h4>Response times</h4><div class="fg">${F('rfiDays','RFI response (days)',{t:'number'})+F('qDays','Quote review (days)',{t:'number'})}${F('subDays','Submittal review (days)',{t:'number'})}${F('pcDays','Pricing requests (days)',{t:'number'})}${F('consultDays','Consultant turnaround (days)',{t:'number'})}${F('work','Count working days (skip weekends)',{t:'cb'})}</div>
  <h4>Key dates</h4><div class="fg">${['start','spTarget','sp','takeover','total'].map((k,i)=>F(k,['Construction start','Target substantial performance','Substantial performance certified','Takeover / occupancy','Total performance'][i],{t:'date'})).join('')}</div>
  <h4>Team</h4>${rowsEd('team',[{k:'role',l:'Role',t:'sel',opts:['Owner','Contractor','Consultant','LM-ESP','Other'],w:'9em'},{k:'disc',l:'Discipline / title'},{k:'co',l:'Company'},{k:'name',l:'Contact'},{k:'email',l:'Email'},{k:'phone',l:'Phone',w:'9em'}])}</div>${foot()}`);
@@ -7010,6 +7011,7 @@ async function saveProject(){
  readF();const p=D.data;p.team=(D.rows.team||[]).filter(m=>m.co||m.name||m.disc);
  ['sum','cont','hb','lien','tax','rfiDays','subDays','pcDays','qDays','consultDays','certDays'].forEach(k=>p[k]=num(p[k]));
  if(!p.name.trim()){toast('Give the project a name.');return false}
+ p.codeDocs=D.codes.size?[...D.codes]:null;if(!D.isNew&&JSON.stringify(p.codeDocs)!==JSON.stringify(P().codeDocs||null))bcReset();
  p.updated=new Date().toISOString();
  if(D.isNew){const r=db.collection('projects').doc();await r.set(JSON.parse(JSON.stringify(p)));S.pid=r.id;ls.set('ca.pid',r.id);S.projects[r.id]=JSON.parse(JSON.stringify(p));setTimeout(()=>{if(!dlg.open)openLink(false)},350)}
  else{const {sov,closeout,...rest}=p;await db.doc('projects/'+S.pid).update(JSON.parse(JSON.stringify(rest)))}
@@ -8441,7 +8443,10 @@ document.addEventListener('click',e=>{
    Division, Part, Section n.n., Subsection n.n.n., Article n.n.n.n., Notes A-…, Sentences n), Tables, and
    amendment regulation subsections 2(14). Search is ctSearch (the platform search's matching); the viewer reuses
    ctPdfPage / ctMarks. "Ask Claude" sends the best-matching articles plus the Manitoba amendments and bulletins that
-   name them, and links article numbers in the answer back to the code. */
+   name them, and links article numbers in the answer back to the code.
+   A project can be assigned its codes (projects/{id}.codeDocs, document ids from any edition), in the New project
+   dialog, Project settings or on the Building code page. Then only those are read, searched, asked and linked for
+   that project: bcEd() is 'p:<project id>' instead of an edition. With none assigned, the project's edition is used. */
 const NRC_PUBS='https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-canada-publications';
 const NRC_P=s=>NRC_PUBS+'/'+s;
 const MB_REG=s=>'https://web2.gov.mb.ca/laws/regs/current/'+s+'.php';
@@ -8476,9 +8481,14 @@ const BC_KINDS=[['nat','National code'],['mba','Manitoba amendments'],['bul','Bu
 const BC_KL=Object.fromEntries(BC_KINDS),BC_KO=Object.fromEntries(BC_KINDS.map(([k],i)=>[k,i]));
 const BC_BUDGET=90000;
 S.bc={ed:null,pid:null,q:'',qd:'',doc:'',hit:0,want:null,ans:null,ctl:null,tab:'',more:0};S.bcx={};S.bcp={};S.bcl=null;
-const bcEd=()=>{const b=S.bc;if(b.pid!==S.pid){b.pid=S.pid;b.ed=null}
- if(!b.ed){const p=P();b.ed=(p&&BC_EDM[p.codeEd]&&p.codeEd)||(BC_EDM[ls.get('ca.bced')]&&ls.get('ca.bced'))||'mb2020'}return b.ed};
-const bcProjEd=pid=>{const p=pid&&S.projects[pid];return p&&BC_EDM[p.codeEd]?p.codeEd:'mb2020'};
+const bcAssigned=pid=>{const p=pid&&S.projects[pid];return p&&Array.isArray(p.codeDocs)&&p.codeDocs.length?p.codeDocs:null};
+const bcE=ed=>{if(BC_EDM[ed])return BC_EDM[ed];const p=S.projects[String(ed).slice(2)]||{};
+ return {id:ed,st:'proj',short:(p.no||'Project')+' codes',opt:'the codes assigned to this project',note:'',fams:[]}};
+const bcLibEd=()=>{const b=S.bc;if(!BC_EDM[b.led]){const p=P();b.led=(p&&BC_EDM[p.codeEd]&&p.codeEd)||(BC_EDM[ls.get('ca.bced')]&&ls.get('ca.bced'))||'mb2020'}return b.led};
+const bcEd=()=>{const b=S.bc;if(b.pid!==S.pid){b.pid=S.pid;b.ed=null;b.led=null}
+ if(bcAssigned(S.pid))return 'p:'+S.pid;
+ if(!BC_EDM[b.ed]){const p=P();b.ed=(p&&BC_EDM[p.codeEd]&&p.codeEd)||(BC_EDM[ls.get('ca.bced')]&&ls.get('ca.bced'))||'mb2020'}return b.ed};
+const bcProjEd=pid=>{if(bcAssigned(pid))return 'p:'+pid;const p=pid&&S.projects[pid];return p&&BC_EDM[p.codeEd]?p.codeEd:'mb2020'};
 
 /* ---------- this computer's own copies (IndexedDB) ---------- */
 let BCDB=null;
@@ -8493,7 +8503,8 @@ function bcLocalUrl(id){if(!BCURL[id])BCURL[id]=bcIo('pdf','readonly',s=>s.get(i
 
 /* ---------- the library ---------- */
 const bcShared=ed=>((S.codes||{})[ed]||{}).docs||[];
-const bcDocs=ed=>[...bcShared(ed).map(d=>({...d,ed})),...(S.bcl||[]).filter(d=>d.ed===ed).map(d=>({...d,loc:1}))]
+const bcAll=()=>BC_ED.flatMap(e=>bcDocs(e.id));
+const bcDocs=ed=>String(ed).startsWith('p:')?bcAll().filter(d=>(bcAssigned(ed.slice(2))||[]).includes(d.id)):[...bcShared(ed).map(d=>({...d,ed})),...(S.bcl||[]).filter(d=>d.ed===ed).map(d=>({...d,loc:1}))]
  .sort((a,b)=>(BC_FO[a.fam]??9)-(BC_FO[b.fam]??9)||(BC_KO[a.kind]??9)-(BC_KO[b.kind]??9)||(+a.o||0)-(+b.o||0)||String(a.at||'').localeCompare(String(b.at||'')));
 const bcKey=d=>d.loc?'L:'+d.id:d.tx;
 let bcQ=Promise.resolve();
@@ -8516,7 +8527,10 @@ function bcGuessEd(path,dflt){const n=String(path||'');
  if(/\b(2010|2011|2013)\b|31[\/_-]2011|155[\/_-]2011|213[\/_-]2013/.test(n))return 'mb2010';
  if(/\b(2020|2023|2024|2026)\b|(78|79|80|82)[\/_-]2023/.test(n))return 'mb2020';
  return dflt||'mb2020'}
-const bcShort=d=>{const e=BC_EDM[d.ed],f=e&&e.fams.find(x=>x.f===d.fam);if(d.kind==='nat'&&f)return f.natS;if(d.kind==='mba')return 'MB '+(BC_FL[d.fam]||'')+' amendments';return d.title||d.name};
+const BC_PROVX=/alberta|\bAB\b|\bABC\b|ontario|\bOBC\b|sask|\bSK\b|british columbia|\bBC\b|qu[eé]bec|nova scotia|new brunswick|newfoundland|yukon|nunavut/i;
+const bcKindL=d=>d.kind==='mba'&&BC_PROVX.test(d.title||d.name||'')?'Provincial code or amendments':BC_KL[d.kind]||'document';
+const bcShort=d=>{const e=BC_EDM[d.ed],f=e&&e.fams.find(x=>x.f===d.fam),n=String(d.title||d.name||''),oth=BC_PROVX.test(n);
+ if(d.kind==='nat'&&f&&!oth&&(n.match(/(?<!\d)20\d\d(?!\d)/g)||[]).every(y=>f.natS.endsWith(y)))return f.natS;if(d.kind==='mba'&&!oth&&/amend|regulation|M\.?\s?R\.?\s?\d/i.test(n))return 'MB '+(BC_FL[d.fam]||'')+' amendments';return d.title||d.name};
 function bcGuess(name,first){
  const n=String(name||'')+' '+String(first||'').slice(0,800),fam=/fire|nfc/i.test(n)?'fire':/energy|necb|nec\b/i.test(n)?'nrg':/plumb|npc/i.test(n)?'plb':/building|nbc/i.test(n)?'bld':'oth';
  const kind=/\bM\.?\s?R\.?\s?\d|regulation|amend|manitoba/i.test(n)?'mba':/bulletin|interpret|advisory|standata/i.test(n)?'bul':/guide/i.test(name)?'gd':/national|\bN(BC|FC|ECB|PC)\b|code\s+of\s+canada/i.test(n)?'nat':'oth';
@@ -8576,17 +8590,19 @@ function bcUnitNums(E,u){if(u._n)return u._n;const s=new Set,t=E.P.all.slice(u.s
 
 /* ---------- the view ---------- */
 function vCodes(){
- const ed=bcEd(),E0=BC_EDM[ed],b=S.bc,p=P(),X=bcData(ed);
- if(!b.tab)b.tab=X.n?'search':'lib';
+ const asg=bcAssigned(S.pid),b=S.bc,p=P();if(!b.tab&&S.codes&&S.bcl)b.tab=asg||bcDocs(bcEd()).length?'search':'lib';
+ const mine=asg&&b.tab!=='lib',ed=asg&&!mine?bcLibEd():bcEd(),E0=bcE(ed),X=asg&&!mine?{docs:[],loading:0,n:bcDocs(ed).length}:bcData(ed);
  const pe=p&&BC_EDM[p.codeEd]?p.codeEd:'';
  const sel=`<label class="bced"><span>Code edition</span><select data-bc="ed" aria-label="Code edition">${BC_ED.map(e=>`<option value="${e.id}"${e.id===ed?' selected':''}>${esc(e.opt)}</option>`).join('')}</select></label>`;
- const projBtn=p&&CAN?(pe===ed?`<span class="sub bcpe">This project’s code</span>`:`<button class="btn sm" data-bc="setp">Use for ${esc(p.no||'this project')}</button>`):'';
+ const projBtn=p&&CAN&&!asg?(pe===ed?`<span class="sub bcpe">This project’s code</span>`:`<button class="btn sm" data-bc="setp">Use for ${esc(p.no||'this project')}</button>`):'';
  const up=`<button class="btn sm" data-bc="up">Add code documents…</button>`;
  const head=`<div class="sh"><h2>Building code</h2><span class="note">The building, fire and energy codes with the Manitoba amendments. Search them, or ask a question and get an answer with the article numbers.</span><span class="sp"></span>${up}</div>
- <div class="bcedrow">${sel}${projBtn}<span class="bcst ${E0.st}">${E0.st==='ok'?'In force in Manitoba':E0.st==='old'?'Superseded Jan 1, 2024':'Not adopted in Manitoba'}</span></div>
- <p class="bcnote${E0.st==='future'?' warn':''}">${esc(E0.note)} <a href="${esc(E0.src)}" target="_blank" rel="noopener">Source ↗</a>${pe&&pe!==ed?` <b>This project is set to ${esc(BC_EDM[pe].short)}.</b>`:''}</p>
- <div class="seg bctabs" role="tablist"><button data-bc="tab" data-v="search" aria-pressed="${b.tab==='search'}">Search and ask</button><button data-bc="tab" data-v="lib" aria-pressed="${b.tab==='lib'}">Library <span class="cnt">${X.n}</span></button></div>`;
+ ${mine?`<div class="bcedrow"><b>Codes assigned to ${esc(p.no||'this project')}</b><span class="sub">${X.n} ${X.n===1?'document':'documents'}. Only these are searched and used in answers for this project.</span>${CAN?'<button class="btn sm" data-bc="pick">Change codes…</button>':''}</div>${asg.length>X.n?`<p class="bcnote warn">${asg.length-X.n} assigned ${asg.length-X.n===1?'document is':'documents are'} not available here: removed from the library, or kept on another computer only.</p>`:''}`:`<div class="bcedrow">${sel}${projBtn}<span class="bcst ${E0.st}">${E0.st==='ok'?'In force in Manitoba':E0.st==='old'?'Superseded Jan 1, 2024':'Not adopted in Manitoba'}</span></div>
+ <p class="bcnote${E0.st==='future'?' warn':''}">${esc(E0.note)} <a href="${esc(E0.src)}" target="_blank" rel="noopener">Source ↗</a>${pe&&pe!==ed&&!asg?` <b>This project is set to ${esc(BC_EDM[pe].short)}.</b>`:''}</p>
+ ${p&&!asg?`<div class="bcedrow"><span class="sub">No codes are assigned to ${esc(p.no||'this project')} yet, so every document in the edition is searched.</span>${CAN?'<button class="btn sm pri" data-bc="pick">Choose the project’s codes…</button>':''}</div>`:''}`}
+ <div class="seg bctabs" role="tablist"><button data-bc="tab" data-v="search" aria-pressed="${b.tab==='search'}">Search and ask</button><button data-bc="tab" data-v="lib" aria-pressed="${b.tab==='lib'}">Library <span class="cnt">${asg?bcAll().length:X.n}</span></button></div>`;
  if(b.tab==='lib')return `<section class="sec ctv bcv">${head}${bcLib(ed,X)}</section>`;
+ if(!X.n&&mine)return `<section class="sec ctv bcv">${head}<div class="empty"><p>None of the codes assigned to this project are in the library.</p>${CAN?'<button class="btn pri" data-bc="pick">Choose the project’s codes…</button>':''}</div></section>`;
  if(!X.n)return `<section class="sec ctv bcv">${head}<div class="empty"><p>No ${esc(E0.short)} code documents have been added yet.</p><p class="sub">Open the Library to see what this edition needs, where to download each code, and to add the PDFs.</p><button class="btn pri" data-bc="tab" data-v="lib">Open the library</button></div></section>`;
  const R=X.loading?null:ctSearch(X,b.q);
  if(!X.docs.find(E=>E.d.id===b.doc))b.doc=((X.docs.find(x=>x.d.kind==='nat'&&x.d.fam==='bld')||X.docs[0]||{d:{}}).d.id)||'';
@@ -8599,7 +8615,7 @@ function vCodes(){
  const ans=b.ans&&b.ans.ed===ed?`<div class="card gsans on ctans" id="bcans">${bcAnsBody(b.ans)}</div>`:'';
  let left='';
  if(X.loading)left=`<div class="shead">Reading the code…</div>`;
- else if(!R){X.docs.forEach(x=>{left+=`<div class="sdiv">${esc(BC_FL[x.d.fam]||'')} · ${esc(BC_KL[x.d.kind]||'')}</div><button data-bc="doc" data-v="${esc(x.d.id)}" aria-current="${x===E}" class="ctdn"><b>${esc(x.d.title||x.d.name)}</b> <span class="cnt">${x.T.pg.length} p.</span></button>`;
+ else if(!R){X.docs.forEach(x=>{left+=`<div class="sdiv">${esc(BC_FL[x.d.fam]||'')} · ${esc(bcKindL(x.d))}</div><button data-bc="doc" data-v="${esc(x.d.id)}" aria-current="${x===E}" class="ctdn"><b>${esc(x.d.title||x.d.name)}</b> <span class="cnt">${x.T.pg.length} p.</span></button>`;
    if(x===E){let us=x.P.units.filter(u=>!u.pre&&u.lv<=3);if(!us.length)us=x.P.units.filter(u=>!u.pre);us.slice(0,600).forEach(u=>{left+=`<button class="ctu l${Math.min(u.lv,3)} bcl${u.lv}" data-bc="unit" data-d="${esc(x.d.id)}" data-v="${u.i}"><b>${esc(u.ref)}</b> ${esc(ctTitleCase(u.t||''))}</button>`})}})}
  else{
   const cap=200+(b.more|0)*200;
@@ -8618,7 +8634,7 @@ function vCodes(){
  const pages=E?E.T.pg.map((t,i)=>{const z=E.T.sz[i]||[612,792];return `<div class="spgl">Page ${i+1}</div><div class="spp ctp${hasPdf?'':' ctt'}" data-pg="${i}" style="aspect-ratio:${z[0]}/${z[1]}"></div>`}).join(''):'';
  requestAnimationFrame(bcAfter);
  return `<section class="sec ctv bcv">${head}${bar}${ans}<div class="split"><div class="slist ctl" role="list">${left}</div>
- <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${E?esc(E.d.title||E.d.name):''}</h2><span class="note">${E?esc([BC_KL[E.d.kind],E.T.pg.length+(E.T.pg.length===1?' page':' pages'),E.d.loc?'on this computer only':'shared',hasPdf?'':'text only'].filter(Boolean).join(' · ')):''}</span></div><div class="sbr">${docSel}${nav}${tools}</div></div>
+ <div class="sdocw"><div class="sbar"><div class="sbt"><h2>${E?esc(E.d.title||E.d.name):''}</h2><span class="note">${E?esc([bcKindL(E.d),E.T.pg.length+(E.T.pg.length===1?' page':' pages'),E.d.loc?'on this computer only':'shared',hasPdf?'':'text only'].filter(Boolean).join(' · ')):''}</span></div><div class="sbr">${docSel}${nav}${tools}</div></div>
  <div class="sdoc sdpdf ctdoc" id="bcdoc" tabindex="0" data-d="${E?esc(E.d.id):''}" aria-label="Code pages">${X.loading?'<p class="sub" style="padding:20px;text-align:center">Reading the code…</p>':pages}</div></div></div></section>`;
 }
 function bcLib(ed,X){
@@ -8706,7 +8722,7 @@ function bcGoUnit(d,s,e){
 }
 
 /* ---------- adding and editing ---------- */
-function openBcUp(f,k){D={kind:'bcup',data:{},files:[],rows:{},ed:bcEd(),pf:f||'',pk:k||''};drawBcUp()}
+function openBcUp(f,k){D={kind:'bcup',data:{},files:[],rows:{},ed:bcAssigned(S.pid)?bcLibEd():bcEd(),pf:f||'',pk:k||''};drawBcUp()}
 function drawBcUp(){
  const x=D,shareOk=CAN&&!!assets;
  const lic='';
@@ -8754,12 +8770,12 @@ async function bcUpload(btn){
   }
   for(const ed of [...new Set(shared.map(r=>r.ed))]){say('Saving…');const doc=bcDocCopy(ed);doc.docs.push(...shared.filter(r=>r.ed===ed));await bcWrite(ed,doc)}
   if(local.length)S.bcl=[...(S.bcl||[]),...local];
-  const all=[...shared,...local];closeDlg();S.bc.ed=all[0].ed;S.bc.doc=all[0].id;S.bc.q='';S.bc.qd='';S.bc.st=0;S.bc.tab='search';render();toast(all.length===1?'Code document added.':all.length+' code documents added.');
+  const all=[...shared,...local];closeDlg();S.bc.ed=all[0].ed;S.bc.doc=all[0].id;S.bc.q='';S.bc.qd='';S.bc.st=0;const asg=bcAssigned(S.pid);S.bc.led=all[0].ed;S.bc.tab=asg?'lib':'search';render();toast((all.length===1?'Code document added.':all.length+' code documents added.')+(asg?' To use it on this project, add it with Change codes.':''));
  }catch(e){console.error(e);say('');toast(e&&e.message&&/library|browser/.test(e.message)?e.message:'The PDF could not be read. '+(e&&e.code?saveErr(e):'Is it a valid, unlocked PDF?'))}
  finally{btn.disabled=false}
 }
 function openBcEdit(id){
- const d=bcDocs(bcEd()).find(x=>x.id===id);if(!d)return;
+ const d=bcAll().find(x=>x.id===id);if(!d)return;
  const can=d.loc||CAN;
  D={kind:'bcedit',id,loc:!!d.loc,ed:d.ed,data:{},rows:{}};
  openDlg(`<div class="dh"><h3>${esc(d.title||d.name)}</h3></div><div class="db"><div class="fg">
@@ -8772,7 +8788,8 @@ function openBcEdit(id){
 }
 async function bcEditSave(del){
  const {id,loc,ed}=D;readF();const x=D.data;
- if(del&&!(await ask(loc?'Remove this code document from this computer?':'Remove this code document from the shared library?','Remove')))return;
+ const used=del?Object.values(S.projects).filter(p=>(p.codeDocs||[]).includes(id)).map(p=>p.no||p.name):[];
+ if(del&&!(await ask((loc?'Remove this code document from this computer?':'Remove this code document from the shared library?')+(used.length?' It is assigned to '+used.join(', ')+'.':''),'Remove')))return;
  const ch={title:String(x.title||'').trim(),fam:x.fam,kind:x.kind,o:parseInt(x.o)||0};
  try{
   if(loc){const i=(S.bcl||[]).findIndex(d=>d.id===id);if(i<0)return;
@@ -8781,6 +8798,22 @@ async function bcEditSave(del){
    if(del)doc.docs.splice(i,1);else Object.assign(doc.docs[i],ch,{title:ch.title||doc.docs[i].title});await bcWrite(ed,doc)}
   const dk=loc?'L:'+id:((bcShared(ed).find(d=>d.id===id)||{}).tx);if(dk)delete S.bcp[dk];
   closeDlg();if(del&&S.bc.doc===id)S.bc.doc='';render()}catch(e){toast(e&&e.code?saveErr(e):'Could not save. Try again.')}
+}
+/* the codes that apply to a project: ticked in the project dialog, or on their own from the Building code page */
+function bcPick(){// D.codes: Set of document ids
+ const all=bcAll(),miss=[...D.codes].filter(id=>!all.some(d=>d.id===id));
+ if(!all.length&&!miss.length)return '<p class="sub">The code library is empty. Add the code PDFs on the Building code page, then assign them here.</p>';
+ const row=(id,t,s)=>`<label class="bcpk"><input type="checkbox" data-bc="pc" value="${esc(id)}"${D.codes.has(id)?' checked':''}><span>${esc(t)} <span class="sub">${esc(s)}</span></span></label>`;
+ return `<p class="sub">Tick every code that applies. Only those are searched and used in answers for this project. With none ticked, the project’s whole code edition is searched. <b id="bcpn">${D.codes.size} ticked</b></p><div class="bcpks">${BC_FAMS.map(([f,l])=>{const L=all.filter(d=>d.fam===f).sort((a,b)=>String(a.title||a.name).localeCompare(String(b.title||b.name),undefined,{numeric:true}));
+  return L.length?`<div class="sdiv">${esc(l)}</div>`+L.map(d=>row(d.id,d.title||d.name,d.pages+' p.'+(d.loc?' · this computer only':''))).join(''):''}).join('')}${miss.length?`<div class="sdiv">Not available here</div>`+miss.map(id=>row(id,'Assigned document','removed from the library, or kept on another computer only')).join(''):''}</div>`;
+}
+function openBcPick(){const p=P();if(!p||!CAN)return;D={kind:'bcpick',data:{},rows:{},codes:new Set(p.codeDocs||[])};
+ openDlg(`<div class="dh"><h3>Building codes for ${esc(p.no||p.name||'this project')}</h3></div><div class="db">${bcPick()}</div><div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-bc="psave">Save</button></div>`)}
+function bcReset(){const b=S.bc;if(b.ctl)b.ctl.abort();b.ans=null;b.doc='';b.qd='';b.hit=0;b.want=null;b.flash=null;b.st=0;b.tab=''}
+async function bcPickSave(btn){
+ const v=D.codes.size?[...D.codes]:null;btn.disabled=true;
+ try{await db.doc('projects/'+S.pid).update({codeDocs:v});S.projects[S.pid].codeDocs=v;bcReset();closeDlg();render();toast(v?`${v.length} ${v.length===1?'code':'codes'} assigned to this project.`:'No codes assigned. The whole edition is searched.')}
+ catch(e){btn.disabled=false;toast(saveErr(e))}
 }
 async function bcSetProj(){const p=P(),ed=bcEd();if(!p||!CAN)return;
  try{await db.doc('projects/'+S.pid).update({codeEd:ed});p.codeEd=ed;render();toast(`${p.no||'This project'} now uses ${BC_EDM[ed].short}.`)}catch(e){toast(e?.code==='invalid_argument'?'You have view-only access, so it was not changed.':'Could not save. Try again.')}}
@@ -8803,7 +8836,7 @@ function bcSources(X,q){
  return {src:U.filter(x=>pick.has(x)),all:0};
 }
 async function bcAsk(){
- const ed=bcEd(),E0=BC_EDM[ed],q=S.bc.q.trim();if(q.length<3||!SMP)return;
+ const ed=bcEd(),E0=bcE(ed),pj0=E0.st==='proj',q=S.bc.q.trim();if(q.length<3||!SMP)return;
  const X=bcData(ed);if(X.loading){toast('Still reading the code. Try again in a moment.');return}
  if(!X.docs.length)return;
  const {src:L,all}=bcSources(X,q);
@@ -8812,12 +8845,12 @@ async function bcAsk(){
  if(S.bc.ctl)S.bc.ctl.abort();const ctl=S.bc.ctl=new AbortController();
  if(!document.getElementById('bcans'))render();else bcPaint();
  if(!src.length){a.busy='';a.err='Nothing in the code matched the question. Try other words, or search for an article number.';bcPaint();return}
- const list=X.docs.map(E=>`- ${E.d.title||E.d.name} (${BC_KL[E.d.kind]||'document'}, ${BC_FL[E.d.fam]||''})`).join('\n');
- const prompt=`You answer building code questions for a contract administrator at an architecture firm in Manitoba, Canada. The edition is: ${E0.opt}. ${E0.note}
+ const list=X.docs.map(E=>`- ${E.d.title||E.d.name} (${bcKindL(E.d)}, ${BC_FL[E.d.fam]||''})`).join('\n');
+ const prompt=`You answer building code questions for a contract administrator at an architecture firm in Manitoba, Canada. ${pj0?`The project is in ${PROV[P().prov]?.n||'Canada'}. The firm has assigned the codes listed below to it, and no other code applies to the answer.`:`The edition is: ${E0.opt}. ${E0.note}`}
 Use only the code text below. ${all?'It is the whole of the code documents in the library.':'It is the parts of the codes that best match the question, with any Manitoba amendments or bulletins that name those provisions.'} The documents in the library are:
 ${list}
 
-Answer the question in plain language: a few sentences, or a short bulleted list when there are several requirements. Cite every statement with the source number in square brackets, like [3] or [2, 7], and name the code and the provision in the sentence (for example NBC 2020 Sentence 3.2.2.20.(1), NECB 2020 Article 3.2.2.2., Manitoba Building Code s. 2(14)). Quote dimensions, ratings, areas, heights, occupancy groups and other values exactly as written. Where a Manitoba amendment changes a national code provision, give the requirement as amended for Manitoba and say which amendment changes it.${E0.st==='future'?' Say that this edition is not in force in Manitoba.':''}${E0.st==='old'?' Say that this edition was superseded in Manitoba on January 1, 2024.':''} Table text may have lost its layout when it was read from the PDF: when you rely on a table, name the table and suggest checking it on the page. If the text below does not answer the question, say so plainly and name the provisions that come closest. Do not fill gaps from memory or from other editions of the codes. Canadian spelling. No headings, no preamble, no disclaimers.
+Answer the question in plain language: a few sentences, or a short bulleted list when there are several requirements. Cite every statement with the source number in square brackets, like [3] or [2, 7], and name the code and the provision in the sentence (for example NBC 2020 Sentence 3.2.2.20.(1), NECB 2020 Article 3.2.2.2., Manitoba Building Code s. 2(14)). Quote dimensions, ratings, areas, heights, occupancy groups and other values exactly as written. Where a Manitoba amendment changes a national code provision, give the requirement as amended for Manitoba and say which amendment changes it.${pj0?' Do the same for amendments of another province that are in the list. If the question is about a code that is not in the list, say that it is not assigned to this project.':''}${E0.st==='future'?' Say that this edition is not in force in Manitoba.':''}${E0.st==='old'?' Say that this edition was superseded in Manitoba on January 1, 2024.':''} Table text may have lost its layout when it was read from the PDF: when you rely on a table, name the table and suggest checking it on the page. If the text below does not answer the question, say so plainly and name the provisions that come closest. Do not fill gaps from memory or from other editions of the codes. Canadian spelling. No headings, no preamble, no disclaimers.
 
 QUESTION: ${q}
 
@@ -8842,7 +8875,7 @@ function bcAnsBody(a){
   .replace(/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g,(m,g)=>g.split(/\s*,\s*/).map(n=>{const s=a.src[+n-1];if(!s)return '';cited.add(+n);return `<button class="gscite" data-bc="cite" data-n="${+n}" title="${esc(s.lab)}">${+n}</button>`}).join('')).split('\n');
   let o='',ul=0;L.forEach(l=>{const b=l.match(/^\s*(?:[-•*]|\d+\.)\s+(.*)$/);if(b){if(!ul){o+='<ul>';ul=1}o+='<li>'+b[1]+'</li>'}else{if(ul){o+='</ul>';ul=0}if(l.trim())o+='<p>'+l.replace(/^#+\s*/,'')+'</p>'}});return o+(ul?'</ul>':'')};
  const body=md(a.text||''),cs=[...cited].sort((x,y)=>x-y);
- return `<div class="gsah"><b>Answer from the code</b><span class="sub">${a.busy?esc(a.busy):a.err?'':`“${esc(a.q)}” · ${esc(BC_EDM[a.ed].short)} · written by Claude from ${a.all?'the whole library':a.src.length+' matching provisions'}. Check the provisions before relying on it.`}</span>${a.busy?'<button class="btn sm" data-bc="stop">Stop</button>':'<button class="btn sm" data-bc="ask">Ask again</button><button class="btn sm" data-bc="ansx" aria-label="Close the answer">×</button>'}</div>
+ return `<div class="gsah"><b>Answer from the code</b><span class="sub">${a.busy?esc(a.busy):a.err?'':`“${esc(a.q)}” · ${esc(bcE(a.ed).short)} · written by Claude from ${a.all?(BC_EDM[a.ed]?'the whole library':'all of the assigned codes'):a.src.length+' matching provisions'}. Check the provisions before relying on it.`}</span>${a.busy?'<button class="btn sm" data-bc="stop">Stop</button>':'<button class="btn sm" data-bc="ask">Ask again</button><button class="btn sm" data-bc="ansx" aria-label="Close the answer">×</button>'}</div>
  ${a.err?`<p class="warn">${esc(a.err)}</p>`:''}<div class="gsat">${body}</div>
  ${cs.length&&!a.busy?`<div class="gssrc">${cs.map(n=>`<button class="gscite" data-bc="cite" data-n="${n}">${n}</button><span>${esc(a.src[n-1].lab)}</span>`).join('')}</div>`:''}`;
 }
@@ -8879,6 +8912,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
  if(a==='fed'&&D&&D.files){const f=D.files[+t.dataset.i];if(f)f.ed=t.value;return}
  if(a==='ffam'&&D&&D.files){const f=D.files[+t.dataset.i];if(f)f.fam=t.value;return}
  if(a==='fsh'&&D&&D.files){const f=D.files[+t.dataset.i];if(f){f.sh=t.value==='1';drawBcUp()}return}
+ if(a==='pc'){e.stopPropagation();if(D&&D.codes){t.checked?D.codes.add(t.value):D.codes.delete(t.value);const n=document.getElementById('bcpn');if(n)n.textContent=D.codes.size+' ticked'}return}
+ if(a==='ed'&&bcAssigned(S.pid)){S.bc.led=t.value;render();return}
  if(a==='ed'){S.bc.ed=t.value;ls.set('ca.bced',t.value);S.bc.doc='';S.bc.qd='';S.bc.hit=0;S.bc.flash=null;S.bc.st=0;S.bc.tab='';render();return}
  if(a==='dsel'){S.bc.doc=t.value;S.bc.hit=0;S.bc.flash=null;S.bc.st=0;S.bc.want=S.bc.R?{hit:0}:null;render()}
 },true);
@@ -8894,6 +8929,8 @@ document.addEventListener('click',e=>{
   case 'esave':bcEditSave(false);break;
   case 'edel':bcEditSave(true);break;
   case 'setp':bcSetProj();break;
+  case 'pick':openBcPick();break;
+  case 'psave':bcPickSave(b);break;
   case 'tab':bc.tab=b.dataset.v;render();break;
   case 'more':bc.more=(bc.more|0)+1;render();break;
   case 'doc':bc.doc=b.dataset.v;bc.flash=null;bc.st=0;bc.want=null;render();{const d=document.getElementById('bcdoc');if(d)d.scrollTop=0}break;
@@ -9732,6 +9769,8 @@ h4{display:flex;align-items:center;gap:10px}
 </style>
 <style id="codes">
 /* building code library */
+.bcpks{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:0 12px 8px;margin:6px 0 14px}
+.bcpk{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;padding:6px 0;font-weight:400;cursor:pointer}.bcpk input{flex:none;width:18px;height:18px;margin:1px 0 0}
 .bcedrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 8px}
 .bced{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}.bced select{max-width:min(560px,80vw)}
 .bced span{white-space:nowrap}@media (max-width:600px){.bced{flex-wrap:wrap;width:100%;gap:4px}.bced select{width:100%;max-width:none}}
