@@ -7,10 +7,18 @@ It runs as a shared claude.ai artifact backed by the artifact's team database. T
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app (including Claude's preliminary submittal review against the specifications and drawings, drawing delete / update uploads for drawings and specifications, the Contract section, the Building code library (NBC/NFC/NECB with Manitoba amendments; 2010, in force, 2025) and the restricted Admin portal: staff workload from document tracking (items in each person’s court, overdue, response time against the company average), project health, fees and billing, staff utilization) (one page; jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs) |
+| `index.html` | The whole app in one page: Home page and project dashboards, RFIs, submittals (auto-fill from the contractor's PDF, preliminary review by Claude, comments compared with their sources, LM-ESP stamp), changes on the office templates with consultant PDFs attached, progress claims and certificates, drawings and specifications (background uploads, delete / update), Contract, Building code library, O&M review, and the restricted Admin portal. jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs |
 | `tools/align.py` | Lines up a revised sheet with its previous revision |
 | `tools/ca_import.py` | Finds revised architectural sheets in new PDFs (SIs, CDs, COs, reissues) and imports them |
 | `tools/revise.py` | Imports revised sheets into a project's drawing set (`p/<key>/`) |
 | [`DESIGN.md`](DESIGN.md) | Design notes: decisions, data model, build order, jurisdiction presets, next steps |
 
+**Deleting a project** needs an administrator (admin portal permission "Manage users") and that person's own portal
+passcode. The page does this check: the database still lets Contributors and Editors delete records directly, so it
+guards against mistakes and casual use, not against someone with technical access.
+
 Project data (drawing sheets, specs, the database) is not kept in this repository.
+
+**SharePoint address:** `index.html` here is the live page with the office's SharePoint address replaced by
+`OFFICE-TENANT`, `OFFICE-SITE` and `OFFICE-DRIVE-ID` (the `SPD` line and the site pattern in the PDF copy code), because
+this repository is public. Put the real values back before publishing from this copy, or start from the live page.
