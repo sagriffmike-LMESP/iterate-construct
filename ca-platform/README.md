@@ -13,4 +13,8 @@ It runs as a shared claude.ai artifact backed by the artifact's team database. T
 | `tools/revise.py` | Imports revised sheets into a project's drawing set (`p/<key>/`) |
 | [`DESIGN.md`](DESIGN.md) | Design notes: decisions, data model, build order, jurisdiction presets, next steps |
 
+**Deleting a project** needs an administrator (admin portal permission "Manage users") and that person's own portal
+passcode. The page does this check: the database still lets Contributors and Editors delete records directly, so it
+guards against mistakes and casual use, not against someone with technical access.
+
 Project data (drawing sheets, specs, the database) is not kept in this repository.

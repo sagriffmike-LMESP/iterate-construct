@@ -1763,6 +1763,7 @@ main:has(.sched){max-width:1640px}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="cf" style="width:min(440px,92vw)"><div class="db" id="cfm"></div><div class="df"><span class="sp"></span><button class="btn" id="cfn">Cancel</button><button class="btn pri" id="cfy">Confirm</button></div></dialog>
+<dialog id="ap" style="width:min(440px,92vw)" aria-labelledby="apm"><form id="apf"><div class="db"><div id="apm"></div><label style="display:block;margin-top:14px">Your admin portal passcode<input class="f" type="password" id="app" autocomplete="current-password" style="width:100%;margin-top:4px"></label><p class="sub" id="ape" role="alert" style="min-height:1.4em;margin:8px 0 0;color:var(--acci)"></p></div><div class="df"><span class="sp"></span><button class="btn" type="button" id="apn">Cancel</button><button class="btn warn" type="submit" id="apy">Delete</button></div></form></dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -2889,7 +2890,7 @@ function vProject(){
  <div class="card"><table><tbody>${[[terms(p).hb,p.hb+'%'],['Lien period',p.lien+' days after substantial performance'],['Tax on certificates',p.tax+'%'],['RFI response',p.rfiDays+' days'],['Submittal review',p.subDays+' days'],['Pricing requests',p.pcDays+' days'],['Quote review',(p.qDays??5)+' days'],['Consultant turnaround',p.consultDays+' days'],['Payment comments / notice of non-payment','10 / 14 calendar days after proper invoice'],['Day count',p.work?'Working days':'Calendar days'],['Target substantial performance',fd(p.spTarget)]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>${frCard(p)}</div></section>
  <section class="sec"><div class="sh"><h2>Project team</h2>${CAN?'<button class="btn sm pri" data-x="tmopen">Import from communication matrix</button><button class="btn sm" data-a="editp">Edit team</button>':''}<span class="note">Consultants listed here appear as reviewers and as “ball in court” choices.</span></div>
  ${team.length?`<table class="stack"><thead><tr><th>Role</th><th>Discipline</th><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th></tr></thead><tbody>${team.map(m=>`<tr><td>${esc(m.role)}</td><td>${esc(m.disc)}</td><td>${esc(m.co)}</td><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No team members yet.${CAN?' <button class="btn sm pri" data-x="tmopen">Import from a communication matrix</button>':''}</div>`}</section>
- ${CAN?`<section class="sec"><div class="sh"><h2>Project record</h2></div><div class="filters"><button class="btn" data-a="archive">${p.archived?'Restore project':'Archive project'}</button><button class="btn warn" data-a="delp">Delete project and all its records</button></div></section>`:''}`;
+ ${CAN?`<section class="sec"><div class="sh"><h2>Project record</h2></div><div class="filters"><button class="btn" data-a="archive">${p.archived?'Restore project':'Archive project'}</button><button class="btn warn" data-a="delp">Delete project and all its records</button></div><p class="sub" style="margin-top:8px">Deleting a project needs an administrator’s admin portal passcode.</p></section>`:''}`;
 }
 
 /* ---------- drawings, pins, action items, FSR drafts, specifications ---------- */
@@ -7163,7 +7164,7 @@ document.addEventListener('click',async e=>{
   case 'csvlog':csvLog(el.dataset.v);break;case 'csvdefs':csvDefs();break;case 'dldefs':dlDefs();break;
   case 'editp':openProject(false);break;
   case 'archive':await db.doc('projects/'+S.pid).update({archived:!P().archived});toast('Saved.');break;
-  case 'delp':{const p=P();if(!await ask(`Delete ${p.name} with its ${itemsOf(S.pid).length} log items, ${claimsOf(S.pid).length} claims and ${defsOf(S.pid).length} deficiencies? This cannot be undone.`,'Delete everything'))return;const pid=S.pid;toast('Deleting…');for(const i of itemsOf(pid))await db.doc('items/'+i.id).delete();for(const c of claimsOf(pid))await db.doc('claims/'+c.id).delete();for(const d of defsOf(pid))await db.doc('defs/'+d.id).delete();await db.doc('projects/'+pid).delete();S.pid='';location.hash='#dashboard';toast('Project deleted.');break}
+  case 'delp':{const p=P();if(!await askAdmin(`Delete ${p.name} with its ${itemsOf(S.pid).length} log items, ${claimsOf(S.pid).length} claims and ${defsOf(S.pid).length} deficiencies? This cannot be undone.`,'Delete everything'))return;const pid=S.pid;toast('Deleting…');for(const i of itemsOf(pid))await db.doc('items/'+i.id).delete();for(const c of claimsOf(pid))await db.doc('claims/'+c.id).delete();for(const d of defsOf(pid))await db.doc('defs/'+d.id).delete();await db.doc('projects/'+pid).delete();S.pid='';location.hash='#dashboard';adLog('Deleted project '+(p.no?p.no+' · ':'')+(p.name||'Untitled'));toast('Project deleted.');break}
  }
 });
 function syncRows(){dlg.querySelectorAll('[data-r][data-k]').forEach(e=>{const r=D.rows[e.dataset.r]?.[+e.dataset.i];if(r)r[e.dataset.k]=e.type==='checkbox'?e.checked:e.value})}
@@ -7288,13 +7289,46 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('form[data
    const {id,...rec}=u;await adWrite('u_'+ME,{...rec,pin:{s:salt,h,it,at:new Date().toISOString()},seen:new Date().toISOString()});
    A.unlocked=true;A.fails=0;A.last=Date.now();await adLog('Set their passcode and signed in');render();
   }else{
-   if(A.lockUntil>Date.now())return;
-   const u=adMe(),h=await adHash(p1,u.pin.s,u.pin.it||210000);
-   if(h!==u.pin.h){A.fails++;if(A.fails>=5){A.lockUntil=Date.now()+5*60000;A.fails=0;adLog('Portal locked after 5 wrong passcodes')}toast('That passcode is not right.');render();return}
-   A.unlocked=true;A.fails=0;A.last=Date.now();const {id,...rec}=u;await adWrite(id,{...rec,seen:new Date().toISOString()});adLog('Signed in');render();
+   if(adLocked())return;
+   const u=adMe();if(!await adCheckPass(p1)){toast('That passcode is not right.');render();return}
+   A.unlocked=true;const {id,...rec}=u;await adWrite(id,{...rec,seen:new Date().toISOString()});adLog('Signed in');render();
   }
  }catch(err){console.error(err);toast(saveErr(err))}finally{b.disabled=false}
 },true);
+
+/* Checks the signed-in person's own passcode; wrong tries count towards the same lock as the portal's sign-in. */
+const adLocked=()=>A.lockUntil>Date.now();
+const adLockMsg=()=>`Too many wrong passcodes. Try again in ${Math.ceil((A.lockUntil-Date.now())/60000)} min.`;
+async function adCheckPass(pass){
+ const u=adMe();if(adLocked()||!u||!u.pin||!u.pin.h)return false;
+ if(await adHash(pass,u.pin.s,u.pin.it||210000)===u.pin.h){A.fails=0;A.last=Date.now();return true}
+ A.fails++;if(A.fails>=5){A.lockUntil=Date.now()+5*60000;A.fails=0;adLog('Portal locked after 5 wrong passcodes')}
+ return false;
+}
+/* Confirms an action only an administrator may take (portal permission "Manage users"), with their passcode. Resolves true or false.
+   The page does this check: the database lets anyone who can edit records delete them, so it is not a server-side lock. */
+async function askAdmin(msg,yes){
+ if(A.ready===0){toast('Still checking your admin access. Try again in a moment.');return false}
+ if(A.ready!==1||!adCan('users')){toast('Only an administrator can delete a project. Ask your admin portal administrator.');return false}
+ const u=adMe();
+ if(!u||!u.pin||!u.pin.h){toast('Set your admin passcode first: open Office → Admin portal.');return false}
+ if(!window.crypto||!crypto.subtle){toast('This browser cannot check passcodes here.');return false}
+ return new Promise(r=>{
+  const c=$('#ap'),inp=$('#app'),err=$('#ape'),go=$('#apy');let over=false;
+  $('#apm').textContent=msg;go.textContent=yes||'Confirm';go.disabled=false;inp.value='';err.textContent=adLocked()?adLockMsg():'';
+  const done=v=>{if(over)return;over=true;inp.value='';try{c.close()}catch(e){c.removeAttribute('open')}r(v)};
+  $('#apn').onclick=()=>done(false);c.oncancel=()=>done(false);
+  $('#apf').onsubmit=async e=>{e.preventDefault();if(go.disabled)return;
+   if(adLocked()){err.textContent=adLockMsg();return}
+   if(!inp.value){err.textContent='Enter your passcode.';inp.focus();return}
+   go.disabled=true;err.textContent='';
+   try{const ok=await adCheckPass(inp.value);if(over)return;if(ok&&adCan('users')){done(true);return}err.textContent=adLocked()?adLockMsg():'That passcode is not right.';inp.value='';inp.focus()}
+   catch(x){console.error(x);err.textContent='The passcode could not be checked. Try again.'}
+   finally{go.disabled=false}};
+  try{c.showModal()}catch(e){c.setAttribute('open','')}
+  inp.focus();
+ });
+}
 
 /* ---------- weeks and commitments ---------- */
 const adMon=s=>{const d=pd(s||today())||new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
