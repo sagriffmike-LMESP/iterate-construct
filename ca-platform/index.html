@@ -2919,7 +2919,7 @@ function loadFRD(pid){
 }
 function loadSpecs(pid){
  const fr=pj(pid).fr;if(!fr||!fr.key)return null;const ver=String(fr.ver||'')+(fr.specsA||'');S.specd=S.specd||{};
- if(fr.src==='blob'&&!fr.specsA){S.specd[pid]={ver,sections:[],none:1};return S.specd[pid]}
+ if((fr.src==='blob'||fr.specsNone)&&!fr.specsA){S.specd[pid]={ver,sections:[],none:1};return S.specd[pid]}
  const cur=S.specd[pid];if(cur&&(cur.loading||cur.ver===ver))return cur;
  S.specd[pid]={loading:1,ver};
  fetch(fr.specsA?'/_blob/'+fr.specsA:'p/'+encodeURIComponent(fr.key)+'/specs.json?v='+encodeURIComponent(ver)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S.specd[pid]={ver,sections:j.sections||[]};queue()}).catch(()=>{S.specd[pid]={ver,sections:[],none:1};queue()});
@@ -3004,7 +3004,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x=frback]'
 function unmountFR(){if(FRI){try{FRI.destroy()}catch(e){}}FRI=null;if(FRH){FRH.remove();FRH=null}FRP=null;document.documentElement.classList.remove('fr-on')}
 function vDrawingsOff(){
  const p=P();
- if(p&&p.fr&&p.fr.key&&p.fr.sheets===0&&p.fr.dataA)return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">The drawing set is empty</h3><p>All drawings were deleted from ${esc(p.name||'this project')}${p.fr.undo?' ('+esc(fd(String(p.fr.undo.at).slice(0,10)))+')':''}. Upload drawings again, or undo the delete.</p>${CAN&&assets?`<div class="filters"><button class="btn pri" data-x="adsopen">Add drawing sets</button>${p.fr.undo?'<button class="btn" data-x="dwmopen">Undo the delete…</button>':''}</div>`:''}</div></section>`;
+ if(p&&p.fr&&p.fr.key&&p.fr.sheets===0&&p.fr.dataA)return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">The drawing set is empty</h3><p>All drawings were deleted from ${esc(p.name||'this project')}. Upload drawings again.</p>${CAN&&assets?`<div class="filters"><button class="btn pri" data-x="adsopen">Add drawing sets</button><button class="btn" data-x="storeopen">Storage…</button></div>`:''}</div></section>`;
  if(p&&p.fr&&p.fr.key&&!(p.fr.src==='blob'&&!p.fr.dataA))return `<div class="empty">The drawings need the shared register. Open this page signed in to claude.ai.</div>`;
  if(p&&p.fr&&p.fr.key)return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">No drawing set yet</h3><p>${esc(p.name||'This project')} is linked to ${esc(p.fr.path||p.fr.root||'its project folder')}, but no drawing set has been built.</p>${CAN?'<div class="filters"><button class="btn pri" data-x="lfopen">Choose the drawing set from the folder</button></div>':''}</div></section>`;
  return `<section class="sec"><div class="sh"><h2>Drawings</h2></div><div class="card" style="max-width:760px"><h3 style="font-size:18px;margin-bottom:10px">${esc(p?(p.no?p.no+' · ':'')+p.name:'This project')} is not linked to its project folder yet</h3>
@@ -3017,7 +3017,7 @@ function frCard(p){
  const fr=p.fr,f=S.frd[S.pid]||{};
  const waiting=itemsOf(S.pid).filter(i=>i.rdw&&rdwPending(i).length);
  if(!fr||!fr.key)return `<div class="card"><b>Drawings and specifications</b><p class="sub" style="margin:6px 0 10px">Not linked to a project folder yet.</p>${CAN?'<button class="btn sm pri" data-x="lfopen">Link the project folder</button>':''}</div>`;
- return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Disciplines',(f.sheets||[]).length?lfDiscSummary(f.sheets)+' · '+f.sheets.reduce((t,x)=>t+(x.nlk||0),0)+' callouts linked':'—'],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${assets?'<button class="btn sm" data-x="adsopen">Add drawing sets</button><button class="btn sm" data-x="adsupd" title="A new issue or revision: sheets with the same number are replaced by the new revision, not duplicated">Update upload</button>':''}${fr.dataA||fr.src!=='blob'?'<button class="btn sm" data-x="dwmopen">Manage or delete drawings</button>':''}${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
+ return `<div class="card"><b>Drawings and specifications</b><table style="margin-top:6px"><tbody>${[['Project folder',fr.path||'—'],['Drawing set',(fr.sheets||(f.sheets||[]).length||'—')+' sheets'+(fr.set?' · '+fr.set:'')],['Disciplines',(f.sheets||[]).length?lfDiscSummary(f.sheets)+' · '+f.sheets.reduce((t,x)=>t+(x.nlk||0),0)+' callouts linked':'—'],['Specifications',fr.specs?fr.specs+' sections':'—'],['Last updated',fr.updated?fd(fr.updated):'—'],['Folder last checked',fr.checked?fd(fr.checked):'—']].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${CAN?`<div class="filters" style="margin:10px 0 0"><button class="btn sm pri" data-x="lfcheck">Check the folder for new files</button>${assets?'<button class="btn sm" data-x="adsopen">Add drawing sets</button><button class="btn sm" data-x="adsupd" title="A new issue or revision: sheets with the same number are replaced by the new revision, not duplicated">Update upload</button>':''}${fr.dataA||fr.src!=='blob'?'<button class="btn sm" data-x="dwmopen">Manage or delete drawings</button>':''}${(fr.specs||fr.specsA)?'<button class="btn sm" data-x="spmopen">Manage or delete specifications</button>':''}<button class="btn sm" data-x="storeopen">Free up space…</button>${fr.src==='blob'?'<button class="btn sm" data-x="lfopen">Rebuild from the folder</button>':''}</div>`:''}
  ${waiting.length?`<p class="warn" style="margin:10px 0 0">Revised drawings waiting for import: ${waiting.map(i=>esc(ref(i,p))+' ('+esc(rdwPending(i).join(', '))+')').join('; ')}</p>`:''}</div>`;
 }
 /* revised drawings listed on an SI, PC, CD or CO */
@@ -3627,9 +3627,8 @@ async function specReread(list){
   for(const f of list)secs.push(...await lfSpecs({name:f.name,f},say));
   const all=specMerge(secs);if(!all.length)throw new Error('No specification sections could be read (the PDFs may have no searchable text).');
   say('Saving '+all.length+' sections…');
-  const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));
-  const fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()};
-  await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;
+  /* the previous specifications file and the PDFs only it used are deleted to free storage */
+  const was=await specLoadRaw(pid).catch(()=>[]);await specSave(pid,all,specPdfIds(was));
   const nap=all.filter(x=>/^AP\d/.test(x.n)).length;let extra='';
   if(SMP){try{const b=fdsBuild(await fdsRead(all,null,say)),msg=fdsSummary(b);if(msg.length){say('Saving the schedules…');await fdsSave(pid,b);extra=' '+msg.join(' ')}else extra=' No room finish schedule, door schedule or door hardware groups were found in them.'}catch(e){console.error(e);extra=' The schedules could not be read: '+(e.message||txSmpErr(e))}}
   S.spec.busy='';S.spec.mode={};toast(`Specifications: ${all.length} sections read, with their original pages${nap?`, including ${nap} project manual (AP) details`:''}.${extra}`);render();
@@ -3662,9 +3661,7 @@ async function specUpdate(list,label){
   if(!revd.length&&!added.length)throw new Error('No specification sections could be read (the PDFs may have no searchable text).');
   const all=[...map.values()].sort((a,b)=>a.n.localeCompare(b.n));
   say('Saving '+all.length+' sections…');
-  const up=await assets.upload(new Blob([JSON.stringify({sections:all})],{type:'application/json'}));
-  const fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()};
-  await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;
+  await specSave(pid,all,[]);
   const L=a=>a.length>8?a.slice(0,8).join(', ')+` and ${a.length-8} more`:a.join(', ');
   S.spec.busy='';S.spec.mode={};if(revd.length)S.spec.sel=revd[0];else if(added.length)S.spec.sel=added[0];
   toast(`Specifications updated: ${revd.length} ${revd.length===1?'section':'sections'} revised${revd.length?' ('+L(revd)+')':''}, ${added.length} added${added.length?' ('+L(added)+')':''}.${revd.some(n=>/^08 7|^09 06|^08 06/.test(n))?' Hardware or schedule sections changed: use Read the schedules from the specifications to update the drawings.':''}`);render();
@@ -3832,7 +3829,7 @@ function vSpecs(){
   body=ks.map(k=>{const g=G[k];return `<details class="card" style="margin-bottom:10px"><summary style="cursor:pointer;min-height:32px"><b>Group ${esc(k)}</b> <span class="sub">${(g.d||[]).length} doors</span></summary><p class="sub">${esc(g.p||'')}</p><table><tbody>${(g.i||[]).map(r=>`<tr><td class="n">${esc(r[0])} ${esc(r[1])}</td><td>${esc(r[2])}<div class="sub">${esc([r[3],r[4],r[5]].filter(Boolean).join(' · '))}${r[6]?' · electrified':''}</div></td></tr>`).join('')}</tbody></table>${(g.n||[]).length?`<p class="sub">${(g.n||[]).map(esc).join('<br>')}</p>`:''}<p class="sub">Doors: ${esc((g.d||[]).join(', '))}</p></details>`}).join('')||'<div class="empty">No hardware groups.</div>';
  }
  const back=S.specFrom&&S.specFrom.pid===S.pid?`<button class="btn sm pri" data-x="frback" title="Back to the drawing">‹ Back to ${esc(S.specFrom.num||'the drawing')}</button>`:'';
- return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t!=='sections'?`<span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">${S.spec.busy?`<span class="sub" id="spbusy">${esc(S.spec.busy)}</span>`:`<button class="btn sm" data-x="schread" title="Claude reads the room finish schedule, door schedule and door hardware groups from the specifications">Read the schedules from the specifications</button><label class="btn sm" title="Use a separate schedule file (PDF, Excel or CSV) for a schedule that is not in the specifications">From a schedule file…<input type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden data-schfile></label>`}</span>`:''}${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label><button class="btn sm" data-x="spuopen" title="An addendum or reissue: sections with the same number are replaced by the new revision, not duplicated"${S.spec.busy?' disabled':''}>Update upload (revised sections)…</button>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
+ return `<section class="sec"><div class="sh">${back}<h2>Specifications</h2><span class="note">Read from ${esc(p.fr.path||'the project folder')}${p.fr.updated?' · updated '+esc(fd(p.fr.updated)):''}.</span>${CAN&&assets&&t!=='sections'?`<span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">${S.spec.busy?`<span class="sub" id="spbusy">${esc(S.spec.busy)}</span>`:`<button class="btn sm" data-x="schread" title="Claude reads the room finish schedule, door schedule and door hardware groups from the specifications">Read the schedules from the specifications</button><label class="btn sm" title="Use a separate schedule file (PDF, Excel or CSV) for a schedule that is not in the specifications">From a schedule file…<input type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden data-schfile></label>`}</span>`:''}${CAN&&assets&&t==='sections'?`<label class="btn sm" style="margin-inline-start:auto" title="Choose the project manual PDF(s) from 04-CA\\00-Contract Documents. Every section keeps its original pages."${S.spec.busy?' aria-disabled="true"':''}>Read the project manual…<input type="file" accept="application/pdf,.pdf" multiple hidden data-specpdf${S.spec.busy?' disabled':''}></label><button class="btn sm" data-x="spuopen" title="An addendum or reissue: sections with the same number are replaced by the new revision, not duplicated"${S.spec.busy?' disabled':''}>Update upload (revised sections)…</button><button class="btn sm" data-x="spmopen" title="Delete one section, a selection or every section, and free their storage"${S.spec.busy?' disabled':''}>Manage or delete…</button>`:''}</div>${S.spec.busy?`<div class="card" style="margin-bottom:10px"><span class="sub" id="spbusy">${esc(S.spec.busy)}</span></div>`:''}
  <div class="filters"><div class="seg">${tabs.map(([k,l])=>`<button data-a="spectab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div><input class="q" type="search" placeholder="${t==='sections'?'Search all specification text, section numbers and titles':'Search this schedule'}" value="${esc(S.spec.q)}" data-a="sq" aria-label="Search specifications"></div>${body}</section>`;
 }
 
@@ -4898,6 +4895,82 @@ async function docxGrid(bytes){
  visit(body);
  return rows;
 }
+/* ---- Claude reads the matrix ----
+   Communication matrices come in many layouts: a contact table, a Newforma list grouped by company, a routing matrix with
+   one column per person and the names, titles and companies in header rows, contact blocks with the name and email in
+   side-by-side cells, or "Name email" in one cell. Rules can't cover them all, so the whole sheet (every cell with its
+   row and column, merged cells filled in) goes to Claude, which returns the people. The rule-based reader below is the
+   fallback when Claude isn't available (the page opened outside claude.ai) or the call fails. */
+const TM_AI_MAX=120000;
+const tmCol=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-1-m)/26}return s};
+/* routing rows of a distribution grid (RFI: TO, CC, FROM…) say nothing about who people are: two are kept as an example, the rest are left out */
+const TM_CODE=/^(to|cc|bcc|from|to\s*\/\s*from|[oraisc]|x|\u2713|\u2714|yes|no|-)$/i;
+const tmRowsText=rows=>{let codes=0;return rows.map((r,i)=>{const c=(r||[]).map((v,j)=>[j,clean(v)]).filter(([,v])=>v);if(!c.length)return '';
+ const k=c.filter(([,v])=>TM_CODE.test(v)||/^(to|cc)\b/i.test(v)).length;if(k>=4&&k>=c.length-3&&++codes>2)return '';
+ return `R${i+1}: `+c.map(([j,v])=>tmCol(j)+'='+v).join(' | ')}).filter(Boolean).join('\n')};
+async function tmText(file){
+ const b=new Uint8Array(await file.arrayBuffer());
+ if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return tmRowsText(await pdfGrid(b)); /* columns lined up under the header where there is one */
+ if(/\.docx$/i.test(file.name))return tmRowsText(await docxGrid(b));
+ const X=await loadXlsx(),wb=X.read(b,{type:'array'});
+ return wb.SheetNames.map(n=>{const ws=wb.Sheets[n];
+  /* a merged cell's value is repeated across its range, so a company heading over several people's columns reaches each of them */
+  (ws['!merges']||[]).forEach(m=>{const tl=ws[X.utils.encode_cell(m.s)];if(!tl)return;for(let r=m.s.r;r<=m.e.r;r++)for(let c=m.s.c;c<=m.e.c;c++){const a=X.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:'s',v:tl.v,w:tl.w}}});
+  const rows=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});return rows.some(r=>r.some(Boolean))?`=== Sheet "${n}" ===\n`+tmRowsText(rows):''}).filter(Boolean).join('\n\n');
+}
+async function tmAI(text,p,fname){
+ if(!SMP)throw Object.assign(new Error('Claude is not available here'),{code:'nosmp'});
+ const prompt=`You read a construction project's communication matrix / contact list and list the people in it, for the project team of a contract administration tool used by LM-ESP (the architect; also appears as LM Architectural Group, LM Architects or Environmental Space Planning / ESP).
+Project: ${[p.no,p.name].filter(Boolean).join(' ')||'unknown'}. Owner on file: ${p.owner||'unknown'}. Contractor on file: ${p.contractor||'unknown'}.
+File: ${fname}
+
+The file's cells are below, one line per row ("R12: C=…" is row 12, column C; " | " separates cells; empty cells are left out). For a PDF the rows are its text lines, with columns lined up under the header row where one was found. Layouts vary:
+- a table with a header row (name, company, title, email, phone…), sometimes grouped under headings such as "Consultant - Mechanical" or "Client";
+- a routing / distribution matrix with one COLUMN per person: the company (with the party in brackets, e.g. "SMS (Mechanical)", "Bockstael Construction (Construction Manager)") and the job title and name in header rows above the TO/CC/FROM grid; the emails are often in a separate contact block further down;
+- contact blocks where a name and its email sit in neighbouring cells, or "Name email" in one cell;
+- a project directory after a title block, flow chart and notes.
+Put together everything known about each person from all parts of the file (company and party from the column or group heading, title from the header rows, email and phone from the contact block). Match an email to a person by the name it sits beside, not by position alone; if the address plainly belongs to someone else, still give the email that sits beside the name.
+
+Rules:
+- One entry per real person. Skip placeholders ("[Insert Name]", "Name", "email address", "TBC", blank), routing codes (TO, CC, FROM) and document types.
+- A shared or role mailbox with no person (admin@, shopdrawings@, "Admin", "project manager@…") is an entry with shared true, name set to what it is for (e.g. "Admin", "Shop drawings"), and its company.
+- role is one of Owner, Contractor, Consultant, LM-ESP, Other. Owner includes the owner's representatives and project managers, and tenants or users. Contractor includes the general contractor and construction manager and their staff. Consultant is any design or engineering consultant, including envelope, code, commissioning, food service, hardware, security. Subcontractors, suppliers and authorities are Other.
+- discipline: for a consultant, the trade (Structural, Mechanical, Electrical, Civil, Landscape, Interior, Envelope, Sustainability, Fire protection, Geotechnical, Acoustics, Cost consultant, Commissioning, Food service, Survey, Security, or what the file says); for anyone else, "Tenant" for a tenant, otherwise empty.
+- title: the person's job title as written (Project Manager, Contract Administrator, Site Superintendent…).
+- Copy names, emails and phone numbers exactly; never invent one. Several phone numbers: "O: …, C: …". Use an empty string for anything not given.
+
+CELLS:
+<<<
+${text.slice(0,TM_AI_MAX)}
+>>>${text.length>TM_AI_MAX?'\n(The file continues; only the part above was sent.)':''}
+
+Reply with only this JSON:
+{"people":[{"name":"","company":"","party":"the group / column heading it sits under","role":"Owner|Contractor|Consultant|LM-ESP|Other","discipline":"","title":"","email":"","phone":"","shared":false}]}`;
+ let r;
+ for(let a=0;;a++){
+  try{r=await SMP.json(prompt,{modelTier:'complex'});break}
+  catch(e){if(e&&e.code==='rate_limited'&&e.reason!=='usage_limit'&&a<3){await new Promise(z=>setTimeout(z,15000*(a+1)));continue}
+   if(e&&(e.code==='invalid_json'||e.code==='empty_completion')&&a<1)continue;throw e}}
+ const ROLES=['Owner','Contractor','Consultant','LM-ESP','Other'],seen=new Set(),out=[];
+ (Array.isArray(r&&r.people)?r.people:[]).forEach(x=>{if(!x||typeof x!=='object')return;
+  const em=(clean(x.email).match(EMAIL_RE)||[''])[0],rec={name:clean(x.name),co:clean(x.company),disc:'',email:em,phone:clean(x.phone),grp:clean(x.party)};
+  if(/^\[|insert name|^name$|^email( address)?$|^tb[cd]$/i.test(rec.name))rec.name='';
+  if(!rec.name&&!rec.email)return;
+  const k=(rec.email||rec.name+'|'+rec.co).toLowerCase();if(seen.has(k))return;seen.add(k);
+  const g=tmGuess({...rec,disc:clean(x.discipline)||clean(x.title)},p);
+  let role=ROLES.includes(x.role)?x.role:clean(x.discipline)&&!/tenant/i.test(x.discipline)?'Consultant':g.role;if(g.role==='LM-ESP')role='LM-ESP';
+  const disc=role==='Consultant'?(clean(x.discipline)||g.disc):role==='Owner'&&/tenant/i.test(x.discipline||'')?'Tenant':(clean(x.title)||clean(x.discipline)||(role==='Contractor'?'General contractor':role==='Owner'?'Owner':''));
+  out.push({...rec,role,disc,on:!x.shared,shared:!!x.shared})});
+ return out;
+}
+/* read a matrix: Claude first, the rules if Claude can't */
+async function tmExtract(file,p,onStep){
+ let why='';
+ if(SMP){try{onStep&&onStep('Claude is reading the matrix…');const recs=await tmAI(await tmText(file),p,file.name);if(recs.length)return {recs,how:'ai'};why='Claude found no people in it'}
+  catch(e){console.error(e);why=e&&e.code==='nosmp'?'':'Claude could not read it ('+(e.message||e.code||e)+')'}}
+ const recs=tmRecords(await tmRead(file),p);
+ return {recs,how:'rules',why};
+}
 async function tmRead(file){
  const b=new Uint8Array(await file.arrayBuffer());
  if(/\.pdf$/i.test(file.name)||/pdf/.test(file.type))return pdfGrid(b);
@@ -4912,14 +4985,16 @@ function drawTeamImport(){
  const dup=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
  let body=`<p>Upload the project’s communication matrix (Word, PDF, Excel or CSV). Names, companies, roles, emails and phone numbers are read from it, and you check them before anything is added.</p>
  <label class="btn pri">Choose the file<input type="file" data-tmfile accept=".docx,.xlsx,.xls,.csv,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden></label>`;
+ if(t&&t.busy)body+=`<p class="sub" id="tm_busy" style="margin-top:12px">${esc(t.busy)}</p>`;
  if(t&&t.err)body+=`<p class="warn">${esc(t.err)}</p>`;
+ if(t&&t.rows&&t.how==='rules')body+=`<p class="sub" style="margin-top:10px">Read without Claude${t.why?' – '+esc(t.why):''}. Layouts other than a plain contact table may not come through; open the platform in claude.ai to have Claude read it.</p>`;
  if(t&&t.rows){
   t.rows.forEach(r=>{if(r.dup==null){r.dup=dup(r);if(r.dup)r.on=false}});
   const n=t.rows.filter(r=>r.on).length;
-  body+=`<p class="sub" style="margin-top:14px">${esc(t.file)}: ${t.rows.length} ${t.rows.length===1?'person':'people'} found${t.rows.some(r=>r.dup)?', some already on the team (unticked)':''}. Check the role and discipline – consultants’ disciplines become the review choices.</p>
+  body+=`<p class="sub" style="margin-top:14px">${esc(t.file)}: ${t.rows.length} ${t.rows.length===1?'person':'people'} found${t.how==='ai'?' by Claude':''}${t.rows.some(r=>r.dup)?', some already on the team (unticked)':''}${t.rows.some(r=>r.shared)?', shared mailboxes unticked':''}. Check the role and discipline – consultants’ disciplines become the review choices.</p>
   <div class="rows scroll tmrows"><table><thead><tr><th style="width:3em">Add</th><th>Role</th><th>Discipline / title</th><th>Company</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>${t.rows.map((r,i)=>`<tr${r.dup?' class="dupr"':''}><td style="width:3em"><input type="checkbox" data-tm="${i}" data-k="on"${r.on?' checked':''} aria-label="Add ${esc(r.name||r.email)}"></td>
    <td style="width:9em"><select data-tm="${i}" data-k="role" aria-label="Role">${['Owner','Contractor','Consultant','LM-ESP','Other'].map(o=>`<option${r.role===o?' selected':''}>${o}</option>`).join('')}</select></td>
-   ${['disc','co','name','email','phone'].map(k=>`<td><textarea class="one" rows="1" data-tm="${i}" data-k="${k}" aria-label="${k}">${esc(r[k])}</textarea>${k==='name'&&r.dup?'<div class="sub">Already on the team</div>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+   ${['disc','co','name','email','phone'].map(k=>`<td><textarea class="one" rows="1" data-tm="${i}" data-k="${k}" aria-label="${k}">${esc(r[k])}</textarea>${k==='name'&&r.dup?'<div class="sub">Already on the team</div>':''}${k==='name'&&r.shared?'<div class="sub">Shared mailbox</div>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="fg" style="margin-top:12px"><label class="cb"><input type="checkbox" id="tm_replace"> Replace the current team (${team.length} ${team.length===1?'person':'people'}) instead of adding</label></div>`;
   D.n=n;
  }
@@ -4928,8 +5003,10 @@ function drawTeamImport(){
 }
 function tmSync(){if(!D||D.kind!=='tm'||!D.tm||!D.tm.rows)return;dlg.querySelectorAll('[data-tm]').forEach(e=>{const r=D.tm.rows[+e.dataset.tm];if(r)r[e.dataset.k]=e.type==='checkbox'?e.checked:e.value})}
 async function tmFile(f){
- D.tm={file:f.name,busy:1};toast('Reading '+f.name+'…');
- try{const rows=await tmRead(f);const recs=tmRecords(rows,P());D.tm={file:f.name,rows:recs,err:recs.length?'':'No names or contact details were found. Check that the file has a table with names and emails.'}}
+ D.tm={file:f.name,busy:'Reading '+f.name+'…'};drawTeamImport();
+ try{const {recs,how,why}=await tmExtract(f,P(),m=>{if(D&&D.kind==='tm'&&D.tm&&D.tm.busy){D.tm.busy=m;const b=dlg.querySelector('#tm_busy');if(b)b.textContent=m}});
+  if(!D||D.kind!=='tm')return;
+  D.tm={file:f.name,rows:recs,how,why,err:recs.length?'':'No names or contact details were found. Check that the file has the project contacts in it.'}}
  catch(e){console.error(e);D.tm={file:f.name,err:'The file could not be read ('+(e.message||e)+').'}}
  drawTeamImport();
 }
@@ -5176,7 +5253,7 @@ async function lfGo(){
   }
   // 2. team
   if(L.matI>=0&&sc.matrix[L.matI]){const mf=sc.matrix[L.matI];lfLog('Reading the communication matrix '+mf.name+'…');
-   try{const recs=tmRecords(await tmRead(mf.f),P()),team=P().team||[],has=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
+   try{const recs=(await tmExtract(mf.f,P(),m=>lfLog(m))).recs.filter(r=>r.on),team=P().team||[],has=r=>team.some(m=>(r.email&&m.email&&m.email.toLowerCase()===r.email.toLowerCase())||(r.name&&m.name&&m.name.toLowerCase()===r.name.toLowerCase()));
     const add=recs.filter(r=>!has(r)).map(r=>({role:r.role,disc:r.disc,co:r.co,name:r.name,email:r.email,phone:r.phone}));
     if(add.length){const nt=[...team,...add];await db.doc('projects/'+pid).update({team:JSON.parse(JSON.stringify(nt))});S.projects[pid].team=nt}
     lfLog(`Team: ${add.length} added from ${mf.name}${recs.length-add.length?`, ${recs.length-add.length} already on the team`:''}. Check roles on Project & team.`,'ok')}catch(e){lfLog('The communication matrix could not be read: '+(e.message||e),'warn')}}
@@ -5814,10 +5891,32 @@ function drawAddSets(){
 const adsLog=(t,c)=>{const A=D&&D.kind==='ads'?D.ads:null;if(!A)return;const last=A.log[A.log.length-1];if(c==='prog'&&last&&last.c==='prog')last.t=t;else A.log.push({t,c});const ol=dlg.querySelector('.lflog');if(ol)ol.innerHTML=A.log.map(l=>`<li class="${l.c||''}">${esc(l.t)}</li>`).join('');else drawAddSets()};
 /* the drawing set as stored (before revisions are laid over it) */
 async function dwgLoadRaw(pid){const fr=pj(pid).fr||{};const r=await fetch(fr.dataA?'/_blob/'+fr.dataA:'p/'+encodeURIComponent(fr.key)+'/data.json',{cache:'no-cache'});if(!r.ok)throw new Error('the current drawing set could not be loaded');const d=await r.json();d.sheets=d.sheets||[];return d}
-async function dwgSaveRaw(pid,data,extra){
- const up=await assets.upload(new Blob([JSON.stringify(data)],{type:'application/json'}));
- const fr=S.projects[pid].fr||{},nfr={...fr,undo:null,...(extra||{}),src:fr.src||'blob',dataA:up.id,sheets:data.sheets.length,updated:today(),ver:String((+(fr.ver)||0)+1)};
- await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;return nfr;
+/* ---- storage: deleting drawings, revisions and specifications frees their files ----
+   Sheet pictures, section PDFs and the set / specification files are assets. A delete removes the references and then the
+   files themselves, so the space comes back. When storage is already full, the new set file can't be written first, so the
+   files being deleted are freed first and the write is tried again. Storage… finds files nothing points at any more
+   (older copies of the drawing set and specifications, pictures of sheets deleted before this) and deletes them. */
+const blobId=s=>{const m=String(s||'').match(/\/_blob\/([A-Za-z0-9_-]{8,})/);return m?m[1]:''};
+const isQuota=e=>!!e&&(e.code==='quota_or_state'||/quota|storage/i.test(String(e.message||'')));
+const fmtMB=b=>(b/1048576).toFixed(b<10485760?1:0)+' MB';
+async function assetFree(ids){let n=0;for(const id of new Set(ids)){if(!id)continue;try{const r=await assets.delete(id);if(r&&r.deleted)n++}catch(e){console.warn('asset delete',id,e)}}return n}
+/* free: the files the change takes out (deleted first when storage is full). last: for a delete only, the old copy of the file being
+   rewritten; the new copy is smaller, so once the old one is gone it fits even when nothing else could be freed */
+async function uploadOrFree(blob,opt,free,last){try{return await assets.upload(blob,opt)}catch(e){if(!isQuota(e)||!free)throw e}
+ await free();try{return await assets.upload(blob,opt)}catch(e){if(!isQuota(e)||!last)throw e}
+ await last();try{return await assets.upload(blob,opt)}catch(e){if(!isQuota(e))throw e;await new Promise(r=>setTimeout(r,1500));return await assets.upload(blob,opt)}}
+/* a file still pointed at by another project's drawing set or specifications record is kept */
+const frRefd=(id,pid)=>!!id&&Object.entries(S.projects||{}).some(([k,p])=>k!==pid&&JSON.stringify((p&&p.fr)||{}).includes(id));
+/* pictures a list of sheets uses, less those the remaining set (or another record) still uses */
+function dwgSheetIds(sheets,keepTxt){const ids=[];sheets.forEach(s=>{ids.push(blobId(s.img));(s.revs||[]).forEach(v=>ids.push(blobId(v.img)))});return [...new Set(ids)].filter(id=>id&&!keepTxt.includes(id))}
+async function assetUsage(){try{const r=await assets.list();return r&&r.usage}catch(e){return null}}
+async function dwgSaveRaw(pid,data,extra,free){
+ const old0=(S.projects[pid].fr||{}).dataA,up=await uploadOrFree(new Blob([JSON.stringify(data)],{type:'application/json'}),undefined,free,free&&old0&&!frRefd(old0,pid)?()=>assetFree([old0]):null);
+ const fr=S.projects[pid].fr||{},old=fr.dataA,nfr={...fr,undo:null,...(extra||{}),src:fr.src||'blob',dataA:up.id,sheets:data.sheets.length,updated:today(),ver:String((+(fr.ver)||0)+1)};
+ await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
+ /* the previous copy of the set file is no longer used */
+ if(old&&old!==up.id&&!frRefd(old,pid))await assetFree([old]);
+ return nfr;
 }
 /* base → current picture of a sheet: the revisions' offsets composed in order ([k,tx,ty]: current = k·base + t) */
 function dwgXfOf(pid,num){let K=1,X=0,Y=0;srevsOf(pid).filter(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase()).forEach(r=>{const [k,tx,ty]=r.xf||[1,0,0];K*=k;X=k*X+tx;Y=k*Y+ty});return [K,X,Y]}
@@ -5896,12 +5995,12 @@ if(n.title&&n.title.toUpperCase()!==String(o.title||'').toUpperCase())o.title=n.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsupd],[data-x=adsview]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else if(b.dataset.x==='adsupd')openAddSets('upd');else{closeDlg();location.hash='#drawings';render()}},true);
 document.addEventListener('change',e=>{const t=e.target;if(D&&D.kind==='ads'&&t.id==='f_mode'){readF();drawAddSets();return}if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
 /* ---- manage the drawing set: delete one sheet, a selection, an upload package, a discipline or every drawing ----
-   Each delete asks first and can be undone (fr.undo keeps the previous set file, the revision records and the pins' sheet positions)
-   until the drawing set is changed again. Pins point at sheets by position, so they are moved with their sheet; pins on a deleted
+   Each delete asks first and cannot be undone: the deleted sheets' pictures and the old set file are deleted from storage
+   (assets.delete), so a delete frees space even when storage is full. Pins point at sheets by position, so they are moved with their sheet; pins on a deleted
    sheet keep its number and stay in the trackers. */
 const dwgPkgOf=(s,data)=>s.pkg||(((s.revs||[])[0]||{}).by&&/\.pdf$/i.test(s.revs[0].by)?s.revs[0].by:'')||((data.src||{}).drawings?String(data.src.drawings).split(/[\\/]/).pop():'')||'Original drawing set';
 async function openDwgMgr(focus){
- const pid=S.pid;D={kind:'dwm',data:{},rows:{},dwm:{pid,loading:1,disc:'',pkg:'',q:focus||'',open:new Set(focus?[String(focus).toUpperCase()]:[]),sel:new Set()}};drawDwgMgr();
+ const pid=S.pid;D={kind:'dwm',data:{},rows:{},dwm:{pid,loading:1,disc:'',pkg:'',q:focus||'',open:new Set(focus?[String(focus).toUpperCase()]:[]),sel:new Set()}};drawDwgMgr();storeRefresh();
  try{const raw=await dwgLoadRaw(pid);if(!D||D.kind!=='dwm')return;D.dwm.raw=raw;D.dwm.loading=0;drawDwgMgr()}
  catch(e){if(D&&D.kind==='dwm'){D.dwm.loading=0;D.dwm.err=e.message||String(e);drawDwgMgr()}}
 }
@@ -5920,12 +6019,12 @@ function dwgMgrModel(){
  return {rows,vis,pk,dc};
 }
 function drawDwgMgr(){
- const M=D.dwm,p=P(),fr=p.fr||{},u=fr.undo;let body='';
+ const M=D.dwm,p=P();let body='';
  if(M.loading)body='<p class="sub">Loading the drawing set…</p>';
  else if(M.err)body=`<p class="warn">The drawing set could not be loaded: ${esc(M.err)}</p>`;
  else{const {rows,vis,pk,dc}=dwgMgrModel(),sel=[...M.sel].filter(k=>rows.some(r=>r.k===k)),pkI=M.pkg&&pk.get(M.pkg);
   const pkLab=x=>`${x.name} · ${[x.sheets.length?x.sheets.length+(x.sheets.length===1?' sheet':' sheets'):'',x.revs.length?x.revs.length+(x.revs.length===1?' revision':' revisions'):''].filter(Boolean).join(', ')}`;
-  body=`${u?`<div class="card dwmundo"><span>Last delete: <b>${esc(u.what)}</b> (${esc(fd(String(u.at).slice(0,10)))}).</span><button class="btn sm" data-x="dwmundo">Undo</button></div>`:''}
+  body=`${storeLine()}
   <p class="sub" style="margin:0 0 10px">${rows.length} ${rows.length===1?'sheet':'sheets'} in the set${rows.length?' ('+esc(lfDiscSummary(rows.map(r=>r.s)))+')':''}, from ${pk.size} upload ${pk.size===1?'package':'packages'}. Deleting takes the sheets and their revisions out of the drawings; notes and deficiencies logged on them stay in the trackers.</p>
   <div class="filters dwmf"><input type="search" class="f" data-dwm="q" placeholder="Find a sheet number or title" value="${esc(M.q)}" aria-label="Find a sheet">
    <select class="f" data-dwm="disc" aria-label="Discipline"><option value="">All disciplines</option>${Object.keys(dc).sort((a,b)=>dwgDiscRank(a)-dwgDiscRank(b)).map(d=>`<option value="${esc(d)}"${M.disc===d?' selected':''}>${esc(d)} (${dc[d]})</option>`).join('')}</select>
@@ -5944,15 +6043,19 @@ function drawDwgMgr(){
 const dwgImgUrl=img=>/^(\/|data:|https?:)/.test(img)?img:'p/'+encodeURIComponent((P().fr||{}).key||'')+'/'+img;
 /* delete one issue of a sheet: a revision record, or one of the issues stored with the set (the one before it becomes current) */
 async function dwgDeleteRev(pid,num,v,what){
- const fr=pj(pid).fr||{},undo={what,at:new Date().toISOString(),by:ME||'',dataA:fr.dataA||'',sheets:fr.sheets,srevs:[],pins:[]};
- if(v.kind==='srev'){const r=S.srevs[v.id];if(!r)throw new Error('that revision is no longer there');undo.srevs=[{id:v.id,r:{...r}}];
-  const nfr={...fr,undo};await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;
-  await db.doc('sheetrevs/'+v.id).delete();delete S.srevs[v.id]}
- else{const raw=await dwgLoadRaw(pid),sh=raw.sheets.find(s=>String(s.num).toUpperCase()===String(num).toUpperCase());if(!sh)throw new Error('the sheet is no longer in the set');
-  const V=sh.revs&&sh.revs.length?sh.revs:[{rev:sh.rev,img:sh.img}];if(V.length<2&&!srevsOf(pid).some(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase()))throw new Error('it is the only issue of the sheet');
-  if(V.length<2){/* the first issue goes and the first revision record becomes the sheet's own picture */const r0=srevsOf(pid).find(r=>String(r.sheet).toUpperCase()===String(num).toUpperCase());undo.srevs=[{id:r0.id,r:{...S.srevs[r0.id]}}];
-   sh.revs=[{rev:r0.rev,img:'/_blob/'+r0.img,date:r0.date||'',by:r0.by||''}];sh.img='/_blob/'+r0.img;sh.rev=r0.rev;await dwgSaveRaw(pid,raw,{undo});await db.doc('sheetrevs/'+r0.id).delete();delete S.srevs[r0.id]}
-  else{V.splice(v.j,1);sh.revs=V;const last=V[V.length-1];sh.img=last.img;sh.rev=last.rev;await dwgSaveRaw(pid,raw,{undo})}}
+ const K=String(num).toUpperCase();
+ if(v.kind==='srev'){const r=S.srevs[v.id];if(!r)throw new Error('that revision is no longer there');
+  await db.doc('sheetrevs/'+v.id).delete();delete S.srevs[v.id];
+  const raw=await dwgLoadRaw(pid).catch(()=>null),txt=(raw?JSON.stringify(raw):'')+JSON.stringify(S.srevs||{});if(r.img&&!txt.includes(r.img))await assetFree([r.img])}
+ else{const raw=await dwgLoadRaw(pid),sh=raw.sheets.find(s=>String(s.num).toUpperCase()===K);if(!sh)throw new Error('the sheet is no longer in the set');
+  const V=sh.revs&&sh.revs.length?sh.revs:[{rev:sh.rev,img:sh.img}];if(V.length<2&&!srevsOf(pid).some(r=>String(r.sheet).toUpperCase()===K))throw new Error('it is the only issue of the sheet');
+  let gone,r0=null;
+  if(V.length<2){/* the first issue goes and the first revision record becomes the sheet's own picture */r0=srevsOf(pid).find(r=>String(r.sheet).toUpperCase()===K);gone=V[0];
+   sh.revs=[{rev:r0.rev,img:'/_blob/'+r0.img,date:r0.date||'',by:r0.by||''}];sh.img='/_blob/'+r0.img;sh.rev=r0.rev}
+  else{gone=V.splice(v.j,1)[0];sh.revs=V;const last=V[V.length-1];sh.img=last.img;sh.rev=last.rev}
+  const ids=dwgSheetIds([{img:'',revs:[gone]}],JSON.stringify(raw)+JSON.stringify(S.srevs||{}));
+  await dwgSaveRaw(pid,raw,{},()=>assetFree(ids));if(r0){await db.doc('sheetrevs/'+r0.id).delete();delete S.srevs[r0.id]}
+  await assetFree(ids)}
  S.frd[pid]=null;unmountFR();
 }
 async function dwgDelete(pid,nums,revIds,what){
@@ -5965,40 +6068,33 @@ async function dwgDelete(pid,nums,revIds,what){
  data.seeds=(raw.seeds||[]).map(n=>n.s>=0?{...n,s:map.has(n.s)?map.get(n.s):-1}:n);
  const srevs=srevsOf(pid).filter(r=>revIds.has(r.id)||nums.has(String(r.sheet).toUpperCase()));
  const pins=Object.entries(S.pins||{}).filter(([,n])=>n.pid===pid&&n.s>=0&&old[n.s]&&(!map.has(n.s)||map.get(n.s)!==n.s));
- const fr=pj(pid).fr||{},undo={what,at:new Date().toISOString(),by:ME||'',dataA:fr.dataA||'',sheets:fr.sheets||old.length,srevs:srevs.map(({id,...r})=>({id,r})),pins:pins.map(([id,n])=>({id,s:n.s,sheet:n.sheet||''}))};
- await dwgSaveRaw(pid,data,{undo});
+ /* the pictures of the deleted sheets and revisions, unless something left still uses them */
+ const left=srevsOf(pid).filter(r=>!srevs.some(x=>x.id===r.id)),keepTxt=JSON.stringify(data)+JSON.stringify(left);
+ const ids=[...dwgSheetIds(old.filter((_,i)=>!map.has(i)),keepTxt),...srevs.map(r=>r.img).filter(id=>id&&!keepTxt.includes(id))];
+ await dwgSaveRaw(pid,data,{},()=>assetFree(ids));
  for(const r of srevs){await db.doc('sheetrevs/'+r.id).delete();if(S.srevs)delete S.srevs[r.id]}
  for(const [id,n] of pins){const ns=map.has(n.s)?map.get(n.s):-1,b={s:ns,sheet:n.sheet||old[n.s].num};await db.doc('pins/'+id).update(b);Object.assign(S.pins[id],b)}
- unmountFR();return {sheets:old.length-keep.length,revs:srevs.filter(r=>!nums.has(String(r.sheet).toUpperCase())).length};
-}
-async function dwgUndo(pid){
- const fr=pj(pid).fr||{},u=fr.undo;if(!u)return;
- const nfr={...fr,dataA:u.dataA,sheets:u.sheets,updated:today(),ver:String((+(fr.ver)||0)+1),undo:null};
- await db.doc('projects/'+pid).update({fr:JSON.parse(JSON.stringify(nfr))});S.projects[pid].fr=nfr;S.frd[pid]=null;
- for(const {id,r} of u.srevs||[]){await db.doc('sheetrevs/'+id).set(r);(S.srevs=S.srevs||{})[id]=r}
- for(const {id,s,sheet} of u.pins||[]){if(!S.pins[id])continue;const b={s,sheet};await db.doc('pins/'+id).update(b);Object.assign(S.pins[id],b)}
- unmountFR();
+ await assetFree(ids);
+ unmountFR();return {sheets:old.length-keep.length,revs:srevs.filter(r=>!nums.has(String(r.sheet).toUpperCase())).length,files:ids.length};
 }
 async function dwmRun(nums,revIds,what,msg,yes){
  if(!await ask(msg,yes||'Delete'))return;
  const M=D.dwm,pid=M.pid;dlg.querySelectorAll('.df button,.dwmbar button').forEach(b=>b.disabled=true);toast('Deleting '+what+'…');
  try{const r=await dwgDelete(pid,nums,revIds,what);M.sel.clear();M.raw=await dwgLoadRaw(pid);M.pkg='';if(M.disc&&!M.raw.sheets.some(s=>(s.disc||dwgDisc(s.num))===M.disc))M.disc='';
-  toast(`Deleted ${r.sheets} ${r.sheets===1?'sheet':'sheets'}${r.revs?` and ${r.revs} ${r.revs===1?'revision':'revisions'}`:''}. Undo is at the top of the list.`);if(D&&D.kind==='dwm')drawDwgMgr();render()}
- catch(e){console.error(e);toast('The drawings could not be deleted: '+(e.message||e));if(D&&D.kind==='dwm')drawDwgMgr()}
+  toast(`Deleted ${r.sheets} ${r.sheets===1?'sheet':'sheets'}${r.revs?` and ${r.revs} ${r.revs===1?'revision':'revisions'}`:''}. ${r.files?` ${r.files} ${r.files===1?'file':'files'} freed.`:''}`);storeRefresh();if(D&&D.kind==='dwm')drawDwgMgr();render()}
+ catch(e){console.error(e);toast(isQuota(e)?'Storage is full and these sheets free too little to save the change. Use Free up space…, or delete more sheets at once.':'The drawings could not be deleted: '+(e.message||e));if(D&&D.kind==='dwm')drawDwgMgr()}
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x^=dwm]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
  if(x==='dwmopen'){openDwgMgr();return}
- if(!D||D.kind!=='dwm'||!D.dwm.raw&&x!=='dwmundo')return;const M=D.dwm;
- if(x==='dwmundo'){const u=(pj(M.pid).fr||{}).undo;if(!u||!await ask(`Undo “${u.what}”? The drawing set goes back to how it was before that delete${(u.srevs||[]).length?`, with ${u.srevs.length} ${u.srevs.length===1?'revision':'revisions'}`:''}.`,'Undo'))return;
-  try{await dwgUndo(M.pid);M.raw=await dwgLoadRaw(M.pid);toast('Delete undone.');drawDwgMgr();render()}catch(err){console.error(err);toast('Could not undo: '+(err.message||err))}return}
+ if(!D||D.kind!=='dwm'||!D.dwm.raw)return;const M=D.dwm;
  const {rows,pk,dc}=dwgMgrModel(),nm=ks=>{const l=rows.filter(r=>ks.has(r.k)).map(r=>r.num);return l.length>6?l.slice(0,6).join(', ')+` and ${l.length-6} more`:l.join(', ')};
- const tail=' Notes and deficiencies logged on them stay in the trackers. You can undo this until the drawing set is changed again.';
+ const tail=' Their pictures are deleted to free storage, so this cannot be undone. Notes and deficiencies logged on them stay in the trackers.';
  if(x==='dwmrevs'){const k=b.dataset.k;M.open.has(k)?M.open.delete(k):M.open.add(k);drawDwgMgr();return}
  if(x==='dwmrev'){const r=rows.find(r=>r.k===b.dataset.k),v=r&&r.all[+b.dataset.r];if(!v)return;const cur=+b.dataset.r===r.all.length-1;
-  if(!await ask(`Delete ${v.rev}${v.date?' ('+fd(String(v.date).slice(0,10))+')':''} of sheet ${r.num}?${cur?` ${r.all[r.all.length-2].rev} becomes the current issue.`:' It is taken out of the sheet’s revision history.'} You can undo this until the drawing set is changed again.`,'Delete issue'))return;
+  if(!await ask(`Delete ${v.rev}${v.date?' ('+fd(String(v.date).slice(0,10))+')':''} of sheet ${r.num}?${cur?` ${r.all[r.all.length-2].rev} becomes the current issue.`:' It is taken out of the sheet’s revision history.'} Its picture is deleted to free storage, so this cannot be undone.`,'Delete issue'))return;
   dlg.querySelectorAll('.df button,.dwmbar button').forEach(e=>e.disabled=true);
-  try{await dwgDeleteRev(M.pid,r.num,v,`${v.rev} of ${r.num}`);M.raw=await dwgLoadRaw(M.pid);toast(`${v.rev} of ${r.num} deleted. Undo is at the top of the list.`);drawDwgMgr();render()}
-  catch(e){console.error(e);toast('Could not delete that issue: '+(e.message||e));drawDwgMgr()}return}
+  try{await dwgDeleteRev(M.pid,r.num,v,`${v.rev} of ${r.num}`);M.raw=await dwgLoadRaw(M.pid);toast(`${v.rev} of ${r.num} deleted.`);storeRefresh();drawDwgMgr();render()}
+  catch(e){console.error(e);toast(isQuota(e)?'Storage is full and this issue frees too little to save the change. Use Free up space… first.':'Could not delete that issue: '+(e.message||e));drawDwgMgr()}return}
  if(x==='dwmone'){const r=rows.find(r=>r.k===b.dataset.k);if(r)dwmRun(new Set([r.k]),new Set(),'sheet '+r.num,`Delete sheet ${r.num}${r.title?' '+r.title:''}${r.nrev?` and its ${r.nrev} ${r.nrev===1?'revision':'revisions'}`:''} from the drawings?`+tail)}
  else if(x==='dwmsel'){const ks=new Set([...M.sel].filter(k=>rows.some(r=>r.k===k)));if(ks.size)dwmRun(ks,new Set(),ks.size+' selected sheets',`Delete ${ks.size} ${ks.size===1?'sheet':'sheets'} (${nm(ks)}) from the drawings?`+tail)}
  else if(x==='dwmdisc'){const ks=new Set(rows.filter(r=>r.disc===M.disc).map(r=>r.k));dwmRun(ks,new Set(),'all '+M.disc.toLowerCase()+' drawings',`Delete all ${ks.size} ${M.disc.toLowerCase()} ${ks.size===1?'sheet':'sheets'} (${nm(ks)})?`+tail,`Delete ${ks.size} sheets`)}
@@ -6019,9 +6115,109 @@ document.head.insertAdjacentHTML('beforeend',`<style id="dwmcss">
 .dwmrv{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.dwmrv:hover .cnt{text-decoration:underline}
 .dwmt tr.dwmrevs>td{background:var(--s1);padding-top:6px;padding-bottom:10px}.dwmt tr.dwmrevs table td{border:0;padding:4px 8px}
 .dwmt tr.on td{background:color-mix(in srgb,var(--acc) 8%,transparent)}.dwmt .x{font-size:14px}
-.dwmundo{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px;padding:8px 12px}
+.store{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px;padding:8px 12px;font-size:13px}.store .sbar{flex:1;min-width:120px;height:6px;border-radius:3px;background:var(--s3);overflow:hidden}.store .sbar i{display:block;height:100%;background:var(--sky)}.store.full .sbar i{background:var(--acc)}
 .btn.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.btn.danger:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 </style>`);
+/* ---- storage meter, unused-file clean-up and the specifications manager ----
+   storeLine() shows how much of the artifact's file storage is used (assets.list().usage). Free up space reads every record
+   (all collections, the drawing set and specification files they point at, this page and the browser's saved data) and lists
+   the stored files nothing points at any more; files from the last two hours are left alone, in case an upload is mid-way.
+   If any record can't be read nothing is offered for deletion. */
+S.store=null;
+function storeLine(){if(!assets||!CAN)return '';const u=S.store,full=u&&u.maxBytes&&u.bytes>u.maxBytes*0.97,pct=u&&u.maxBytes?Math.min(100,u.bytes/u.maxBytes*100):0;
+ return `<div class="card store${full?' full':''}" data-store><span>${u?`File storage: <b>${fmtMB(u.bytes)}</b> of ${fmtMB(u.maxBytes)} used${full?'. <b>Storage is full</b>: delete what is no longer needed before uploading more.':'.'}`:'File storage: checking…'}</span>${u?`<span class="sbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<button class="btn sm" data-x="storeopen">Free up space…</button></div>`}
+async function storeRefresh(){const u=await assetUsage();if(!u)return;S.store=u;document.querySelectorAll('[data-store]').forEach(e=>{e.outerHTML=storeLine()})}
+const STORE_COLS=['projects','items','claims','defs','pins','pinphotos','acts','visits','sheetrevs','sched','subreqs','omr','contract','codes','marks','adm'];
+async function storeScan(say){
+ const L=await assets.list(),all=(L&&L.assets)||[];S.store=L&&L.usage||S.store;
+ const docs={};let txt='';
+ for(const c of STORE_COLS){say('Reading the '+c+' records…');let snap;
+  try{snap=await db.collection(c).get()}catch(e){throw new Error('the '+c+' records could not be read ('+(e.message||e)+'), so nothing can be checked safely')}
+  docs[c]=[];(snap.docs||[]).forEach(d=>{if(d.exists===false)return;let v=thaw(typeof d.data==='function'?d.data():d.data);if(c==='projects'&&v&&v.fr&&v.fr.undo)v={...v,fr:{...v.fr,undo:null}};docs[c].push({id:d.id,v});txt+=JSON.stringify(v)+'\n'})}
+ try{txt+=JSON.stringify(Object.assign({},localStorage))}catch(e){}
+ txt+=document.documentElement.outerHTML;
+ /* files the records point at that hold more pointers: the drawing set and specification files */
+ const isTxt=a=>/json|text|csv|markdown/.test(a.contentType||''),body=new Map();let more=true;
+ while(more){more=false;for(const a of all){if(body.has(a.id)||!isTxt(a)||!txt.includes(a.id))continue;more=true;say('Reading the drawing set and specification files ('+(body.size+1)+')…');
+  const r=await fetch('/_blob/'+a.id,{cache:'no-cache'});if(!r.ok)throw new Error('a drawing set or specification file could not be read, so nothing can be checked safely');const t=await r.text();body.set(a.id,t);txt+='\n'+t}}
+ const old=Date.now()-2*3600e3,unused=all.filter(a=>!txt.includes(a.id)),orphans=unused.filter(a=>!(Date.parse(a.createdAt)>old));
+ /* what each project's drawings and specifications take up */
+ const size=new Map(all.map(a=>[a.id,a.sizeBytes||0])),sum=t=>{let b=0;for(const [id,n] of size)if(t.includes(id))b+=n;return b};
+ const per=(docs.projects||[]).map(({id,v})=>{const fr=(v&&v.fr)||{},dt=(fr.dataA?(body.get(fr.dataA)||'')+fr.dataA:'')+JSON.stringify((docs.sheetrevs||[]).filter(d=>d.v&&d.v.pid===id)),st=fr.specsA?(body.get(fr.specsA)||'')+fr.specsA:'';
+  return {id,name:(v&&((v.no?v.no+' · ':'')+(v.name||'')))||id,dwg:sum(dt),spec:sum(st)}}).filter(x=>x.dwg||x.spec).sort((a,b)=>b.dwg+b.spec-a.dwg-a.spec);
+ return {orphans,recent:unused.length-orphans.length,bytes:orphans.reduce((n,a)=>n+(a.sizeBytes||0),0),per,undo:(docs.projects||[]).filter(({id})=>((S.projects[id]||{}).fr||{}).undo).map(d=>d.id)};
+}
+async function openStore(){D={kind:'sto',data:{},rows:{},sto:{step:'scan',msg:'Checking storage…'}};drawStore();
+ try{const r=await storeScan(t=>{if(D&&D.kind==='sto'){D.sto.msg=t;const e=dlg.querySelector('#stomsg');if(e)e.textContent=t}});if(!D||D.kind!=='sto')return;Object.assign(D.sto,{step:'ready',r})}
+ catch(e){console.error(e);if(D&&D.kind==='sto')Object.assign(D.sto,{step:'err',err:e.message||String(e)})}
+ if(D&&D.kind==='sto')drawStore()}
+function drawStore(){const T=D.sto;let body='';
+ const kind=a=>/^image\//.test(a.contentType)?'drawing and photo pictures':/pdf/.test(a.contentType)?'PDFs':/json|text/.test(a.contentType)?'old copies of drawing sets and specifications':'other files';
+ if(T.step==='scan'||T.step==='run')body=`<p id="stomsg">${esc(T.msg)}</p>`;
+ else if(T.step==='err')body=`<p class="warn">Storage could not be checked: ${esc(T.err)}</p>`;
+ else{const r=T.r,g={};r.orphans.forEach(a=>{const k=kind(a);g[k]=g[k]||{n:0,b:0};g[k].n++;g[k].b+=a.sizeBytes||0});
+  body=`${storeLine()}${T.done?`<p class="ok"><b>${T.done.n} unused ${T.done.n===1?'file':'files'} deleted (${fmtMB(T.done.b)} freed).</b></p>`:''}
+  ${r.orphans.length?`<p><b>${r.orphans.length} stored ${r.orphans.length===1?'file is':'files are'} not used by any project (${fmtMB(r.bytes)}).</b> They are left over from earlier uploads and deletes: older copies of drawing sets and specifications, and pictures of sheets that were deleted. Nothing in the app points at them, so deleting them changes nothing you can see.</p>
+   <ul class="sub">${Object.entries(g).map(([k,x])=>`<li>${x.n} ${esc(k)} · ${fmtMB(x.b)}</li>`).join('')}</ul>`:`<p>${T.done?'':'<b>Every stored file is in use.</b> '}To make more room, delete drawings, revisions or specifications that are no longer needed.</p>`}
+  ${r.recent?`<p class="sub">${r.recent} unused ${r.recent===1?'file was':'files were'} uploaded in the last two hours and ${r.recent===1?'is':'are'} kept in case an upload is still finishing. Check again later to free ${r.recent===1?'it':'them'}.</p>`:''}
+  ${r.per.length?`<h4 style="margin:14px 0 6px">What is using the space</h4><div class="dwmt" style="max-height:30vh"><table><thead><tr><th>Project</th><th>Drawings</th><th>Specifications</th></tr></thead><tbody>${r.per.map(x=>`<tr><td>${esc(x.name)}${x.id===S.pid?' <span class="sub">(this project)</span>':''}</td><td>${x.dwg?fmtMB(x.dwg):'·'}</td><td>${x.spec?fmtMB(x.spec):'·'}</td></tr>`).join('')}</tbody></table></div>`:''}`}
+ const p=P()||{},ready=T.step==='ready'&&T.r.orphans.length;
+ openDlg(`<div class="dh"><h3>Free up storage space</h3></div><div class="db">${body}</div><div class="df">${S.pid&&p.fr&&p.fr.key?'<button class="btn sm" data-x="dwmopen">Manage drawings…</button><button class="btn sm" data-x="spmopen">Manage specifications…</button>':''}<span class="sp"></span><button class="btn" data-a="close">Close</button>${ready?`<button class="btn pri danger" data-x="stofree">Delete ${T.r.orphans.length} unused ${T.r.orphans.length===1?'file':'files'} (${fmtMB(T.r.bytes)})</button>`:''}</div>`);
+}
+async function storeFree(){const T=D.sto,r=T.r;
+ if(!await ask(`Delete ${r.orphans.length} unused ${r.orphans.length===1?'file':'files'} (${fmtMB(r.bytes)})? No project, drawing, specification, photo or document uses them. This cannot be undone.`,'Delete unused files'))return;
+ T.step='run';T.msg='Deleting…';drawStore();let n=0,b=0;
+ try{for(const id of r.undo){const fr={...(S.projects[id].fr||{}),undo:null};await db.doc('projects/'+id).update({fr:JSON.parse(JSON.stringify(fr))});S.projects[id].fr=fr}
+  for(const a of r.orphans){try{const x=await assets.delete(a.id);if(x&&x.deleted){n++;b+=a.sizeBytes||0}}catch(e){console.warn('asset delete',a.id,e);if(e&&e.code==='rate_limited')break}
+   if(n%20===0){T.msg=`Deleting… ${n} of ${r.orphans.length}`;const e=dlg.querySelector('#stomsg');if(e)e.textContent=T.msg}}}
+ catch(e){console.error(e);toast('Stopped: '+(e.message||e))}
+ const u=await assetUsage();if(u)S.store=u;
+ if(D&&D.kind==='sto'){T.done={n,b};T.r={...r,orphans:r.orphans.slice(0,0),bytes:0,undo:[]};T.step='ready';drawStore()}
+ toast(`${n} unused ${n===1?'file':'files'} deleted, ${fmtMB(b)} freed.`);render()}
+/* ---- manage or delete specification sections: deleting frees each section's PDFs (and its earlier issues') ---- */
+async function specLoadRaw(pid){const fr=pj(pid).fr||{};if((fr.src==='blob'||fr.specsNone)&&!fr.specsA)return [];const r=await fetch(fr.specsA?'/_blob/'+fr.specsA:'p/'+encodeURIComponent(fr.key)+'/specs.json',{cache:'no-cache'});if(!r.ok)throw new Error('the specifications could not be loaded');return (await r.json()).sections||[]}
+const specPdfIds=secs=>{const ids=[];secs.forEach(s=>{(s.pdfs||[]).forEach(x=>ids.push(x));(s.prev||[]).forEach(v=>(v.pdfs||[]).forEach(x=>ids.push(x)))});return [...new Set(ids.filter(x=>x&&!String(x).includes('/')))]};
+/* write a new specifications file (freeing `free` first if storage is full), then delete the old file and the freed PDFs */
+async function specSave(pid,all,ids,shrink){
+ const fr0=S.projects[pid].fr||{},old=fr0.specsA,txt=JSON.stringify(all);ids=(ids||[]).filter(id=>!txt.includes(id)&&!frRefd(id,pid));
+ let fr;if(all.length){const up=await uploadOrFree(new Blob([JSON.stringify({sections:all})],{type:'application/json'}),undefined,()=>assetFree(ids),shrink&&old&&!frRefd(old,pid)?()=>assetFree([old]):null);fr={...(S.projects[pid].fr||{}),specsA:up.id,specs:all.length,updated:today()}}
+ else{fr={...(S.projects[pid].fr||{}),specs:0,updated:today()};delete fr.specsA;if(fr.src!=='blob')fr.specsNone=1}
+ await db.doc('projects/'+pid).update(JSON.parse(JSON.stringify({fr})));S.projects[pid].fr=fr;if(S.specd)delete S.specd[pid];
+ const n=await assetFree([...ids,...(old&&old!==fr.specsA&&!frRefd(old,pid)?[old]:[])]);return n}
+async function openSpecMgr(){const pid=S.pid;D={kind:'spm',data:{},rows:{},spm:{pid,loading:1,q:'',sel:new Set()}};drawSpecMgr();storeRefresh();
+ try{const secs=await specLoadRaw(pid);if(!D||D.kind!=='spm')return;D.spm.secs=secs}catch(e){if(D&&D.kind==='spm')D.spm.err=e.message||String(e)}
+ if(D&&D.kind==='spm'){D.spm.loading=0;drawSpecMgr()}}
+function drawSpecMgr(){const M=D.spm,p=P()||{};let body='';
+ if(M.loading)body='<p class="sub">Loading the specifications…</p>';
+ else if(M.err)body=`<p class="warn">${esc(M.err)}</p>`;
+ else{const secs=M.secs,q=M.q.trim().toLowerCase(),vis=secs.filter(s=>!q||(s.n+' '+(s.t||'')).toLowerCase().includes(q)),sel=[...M.sel].filter(n=>secs.some(s=>s.n===n));
+  body=`${storeLine()}<p class="sub" style="margin:0 0 10px">${secs.length} ${secs.length===1?'section':'sections'} in the specifications. Deleting a section takes it, its pages and its earlier issues out of the specifications and deletes their PDFs to free storage.</p>
+  <div class="filters dwmf"><input type="search" class="f" data-spm="q" placeholder="Find a section number or title" value="${esc(M.q)}" aria-label="Find a section"></div>
+  <div class="dwmbar"><span class="sub">${sel.length?`<b>${sel.length}</b> selected`:'Tick sections to delete several at once.'}</span><span class="sp"></span>${sel.length?`<button class="btn sm danger" data-x="spmsel">Delete ${sel.length} selected</button>`:''}${secs.length?'<button class="btn sm danger" data-x="spmall">Delete all specifications</button>':''}</div>
+  ${secs.length?`<div class="dwmt"><table><thead><tr><th style="width:34px"><input type="checkbox" data-spmall aria-label="Select all shown"${vis.length&&vis.every(s=>M.sel.has(s.n))?' checked':''}></th><th>Section</th><th>Title</th><th>Issue</th><th>Pages</th><th style="width:40px"></th></tr></thead><tbody>
+  ${vis.map(s=>`<tr${M.sel.has(s.n)?' class="on"':''}><td><input type="checkbox" data-spmk="${esc(s.n)}"${M.sel.has(s.n)?' checked':''} aria-label="Select ${esc(s.n)}"></td><td><b>${esc(s.n)}</b></td><td>${esc(s.t||'')}</td><td class="sub">${esc(s.upd&&s.rev?s.rev:'Original issue')}${(s.prev||[]).length?` <span class="cnt">+ ${s.prev.length} earlier</span>`:''}</td><td class="sub">${(s.pgs||[]).length||''}</td><td><button class="x" data-x="spmone" data-n="${esc(s.n)}" title="Delete section ${esc(s.n)}" aria-label="Delete section ${esc(s.n)}">🗑</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<p>There are no specifications in this project.</p>'}`}
+ openDlg(`<div class="dh"><h3>Manage or delete specifications</h3><span class="sub">${esc((p.no?p.no+' · ':'')+(p.name||''))}</span></div><div class="db">${body}</div><div class="df"><button class="btn sm" data-x="spuopen">Update upload (revised sections)</button><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`);dlg.classList.add('wide');
+}
+async function spmRun(ns,msg,yes){if(!await ask(msg,yes||'Delete'))return;const M=D.spm,pid=M.pid;dlg.querySelectorAll('.df button,.dwmbar button').forEach(b=>b.disabled=true);toast('Deleting…');
+ try{const secs=await specLoadRaw(pid),gone=secs.filter(s=>ns.has(s.n)),keep=secs.filter(s=>!ns.has(s.n));
+  const n=await specSave(pid,keep,specPdfIds(gone),true);M.secs=keep;M.sel.clear();S.spec.sel='';
+  toast(`Deleted ${gone.length} specification ${gone.length===1?'section':'sections'}.${n?` ${n} ${n===1?'file':'files'} freed.`:''}`);storeRefresh();if(D&&D.kind==='spm')drawSpecMgr();render()}
+ catch(e){console.error(e);toast(isQuota(e)?'Storage is full and these sections free too little to save the change. Use Free up space…, or delete drawings first.':'The specifications could not be deleted: '+(e.message||e));if(D&&D.kind==='spm')drawSpecMgr()}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-x=storeopen],[data-x=stofree],[data-x^=spm]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
+ if(x==='storeopen'){if(assets)openStore();return}
+ if(x==='stofree'){if(D&&D.kind==='sto'&&D.sto.r)storeFree();return}
+ if(x==='spmopen'){if(assets)openSpecMgr();return}
+ if(!D||D.kind!=='spm'||!D.spm.secs)return;const M=D.spm,secs=M.secs,nm=ns=>{const l=[...ns];return l.length>6?l.slice(0,6).join(', ')+` and ${l.length-6} more`:l.join(', ')};
+ const tail=' Their PDFs are deleted to free storage, so this cannot be undone. Submittals and log items that refer to them are kept.';
+ if(x==='spmone'){const s=secs.find(s=>s.n===b.dataset.n);if(s)spmRun(new Set([s.n]),`Delete section ${s.n}${s.t?' '+s.t:''}${(s.prev||[]).length?` and its ${s.prev.length} earlier ${s.prev.length===1?'issue':'issues'}`:''} from the specifications?`+tail)}
+ else if(x==='spmsel'){const ns=new Set([...M.sel].filter(n=>secs.some(s=>s.n===n)));if(ns.size)spmRun(ns,`Delete ${ns.size} specification ${ns.size===1?'section':'sections'} (${nm(ns)})?`+tail)}
+ else if(x==='spmall'){spmRun(new Set(secs.map(s=>s.n)),`Delete ALL ${secs.length} specification sections? The specifications page will be empty until the project manual is read again.`+tail,`Delete all ${secs.length} sections`)}
+},true);
+document.addEventListener('change',e=>{const t=e.target;if(!D||D.kind!=='spm'||!dlg.contains(t)||!D.spm.secs)return;const M=D.spm;
+ if(t.dataset.spmk!=null){t.checked?M.sel.add(t.dataset.spmk):M.sel.delete(t.dataset.spmk);drawSpecMgr()}
+ else if('spmall' in t.dataset){const q=M.q.trim().toLowerCase();M.secs.filter(s=>!q||(s.n+' '+(s.t||'')).toLowerCase().includes(q)).forEach(s=>t.checked?M.sel.add(s.n):M.sel.delete(s.n));drawSpecMgr()}},true);
+document.addEventListener('input',e=>{const t=e.target;if(!D||D.kind!=='spm'||t.dataset.spm!=='q')return;D.spm.q=t.value;const pos=t.selectionStart;drawSpecMgr();const n=dlg.querySelector('[data-spm=q]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},true);
 async function lfLoadFst(pid){S.fst=S.fst||{};const a=(pj(pid).fr||{}).fstA;if(!a||S.fst[pid])return;try{const r=await fetch('/_blob/'+a);if(r.ok)S.fst[pid]=await r.json()}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&'lfpick' in t.dataset&&t.files){e.stopPropagation();const list=[...t.files];t.value='';lfPicked(list)}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-x=lfopen],[data-x=lfcheck],[data-x=lfgo],[data-x=lfsave]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.x;
