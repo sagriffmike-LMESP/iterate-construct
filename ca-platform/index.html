@@ -1674,7 +1674,12 @@ async function connect(){
   SHEETS.forEach((s,i)=>{ const k=String(s.num||'').toUpperCase().replace(/[\s-]/g,''); if(k&&!NUMIDX.has(k)) NUMIDX.set(k,i); });
   showLk=ls.get('showLk',true); $('kLk').classList.toggle('on',showLk); world.classList.toggle('nolk',!showLk); sdisc=ls.get('sdisc','all');
   XF=data.xf||[]; DOORLOCS=SHEETS.map(()=>[]);
-  for(const d of DOORS){ const seen=new Set(); for(const l of d.locs){ for(const [si,q] of mirrors(l.s,l.x,l.y)){ if(seen.has(si)||SHEETS[si].ceil) continue; seen.add(si); DOORLOCS[si].push({d,x:q[0],y:q[1],r:Math.max(18,l.r*q[2])}); } } DOORSHEETS.set(d.id,[...seen]); }
+  // a door is shown on another sheet that overlaps its own only if that sheet has the door's number printed on it (its own door tags, not a room tag with the same number):
+  // a phased renovation draws the same rooms on each phase's plan, but tags only that phase's doors
+  const tagOn=(si,id)=>{ const s=SHEETS[si],L=s.lb||[]; if(!L.length) return true; const rt=s.rooms||[]; return L.some(([t,x,y])=>t===id&&!rt.some(r=>r[0]===t&&Math.abs(r[1]-x)<40&&Math.abs(r[2]-y)<40)); };
+  // a door placed only at its room's tag (its number was not found on the plans) is not shown on a set whose plans have their tags read
+  const lbSet=SHEETS.some(s=>s.floor&&(s.lb||[]).length);
+  for(const d of DOORS){ const seen=new Set(); if(d.fb==='room'&&lbSet) d.locs=[]; for(const l of d.locs){ for(const [si,q] of mirrors(l.s,l.x,l.y)){ if(seen.has(si)||SHEETS[si].ceil) continue; if(si!==l.s&&!tagOn(si,d.id)) continue; seen.add(si); DOORLOCS[si].push({d,x:q[0],y:q[1],r:Math.max(18,l.r*q[2])}); } } DOORSHEETS.set(d.id,[...seen]); }
   for(const d of DOORS){ DOORBY.set(d.id,d); const r=doorRoom(d.id); if(r){ if(!ROOMDOORS.has(r)) ROOMDOORS.set(r,[]); ROOMDOORS.get(r).push(d); } }
   tapAdd=ls.get('tapAdd',true); $('kTap').classList.toggle('on',tapAdd);
   ifilter={...ifilter,...ls.get('ifilter',{})};
@@ -5445,13 +5450,14 @@ function fdsApply(data,b){
  const seen=new Set(list.map(d=>d.id));Object.keys(listing).forEach(k=>{if(!seen.has(k)){seen.add(k);list.push({id:k,room:'',sched:Array(12).fill(''),shw:'',rm:'',adoSched:false,onlyHw:1})}});
  // door tags on the floor plans (sheet.lb, read when the set was built), else the door's room tag
  const sh=data.sheets||[],prim=sh.map((s,i)=>i).filter(i=>sh[i].floor),plans=prim.length?prim:sh.map((s,i)=>i).filter(i=>/PLAN/i.test(sh[i].title||'')&&!sh[i].ceil);
- const want=new Set(list.map(d=>d.id)),found={};
+ const want=new Set(list.map(d=>d.id)),found={},hasLb=plans.some(i=>(sh[i].lb||[]).length>0);
  plans.forEach(i=>{const s=sh[i],rt=s.rooms||[];(s.lb||[]).forEach(([t,x,y,w])=>{if(!want.has(t))return;if(rt.some(r=>r[0]===t&&Math.abs(r[1]-x)<40&&Math.abs(r[2]-y)<40))return;const L=(found[t]=found[t]||[]);if(L.some(o=>o.s===i&&Math.abs(o.x-x)<40&&Math.abs(o.y-y)<40))return;L.push({s:i,x,y,r:Math.max(28,Math.min(44,Math.round((w||20)*0.5+12)))})})});
  data.doors=list.map(d=>{const hs=listing[d.id]||[],gs=[...new Set([...hs,...(d.shw?[d.shw]:[])])],ado=[];if(d.adoSched)ado.push('door schedule remark ADO');
   gs.forEach(k=>{const G=groups[k];if(G&&(G.i||[]).some(it=>/OPERATOR|ACTUATOR/i.test(it[2])))ado.push('hardware group '+k)});
   let locs=found[d.id]||[],fb='';
   if(!locs.length&&d._keep&&(d._keep.locs||[]).length){locs=d._keep.locs;fb=d._keep.fb||''}
-  if(!locs.length){const rk=fdsDoorRoom(d.id,data.rooms||{});if(rk)for(const i of plans){const r=(sh[i].rooms||[]).find(r=>r[0]===rk);if(r){locs=[{s:i,x:r[1],y:r[2],r:32}];fb='room';break}}}
+  // a door whose number is not found on any plan is placed at its room's tag only on a set whose plans have no tags read (an older set); else it stays in the list as not placed
+  if(!locs.length&&!hasLb){const rk=fdsDoorRoom(d.id,data.rooms||{});if(rk)for(const i of plans){const r=(sh[i].rooms||[]).find(r=>r[0]===rk);if(r){locs=[{s:i,x:r[1],y:r[2],r:32}];fb='room';break}}}
   return {id:d.id,room:d.room,sched:d.onlyHw?null:d.sched,shw:d.shw,g:gs,ado:ado.join('; '),rm:d.rm,locs,soo:d.soo||'',hs,fb}});
  return data}
 function fdsSummary(b){const p=[];if(!b)return p;
@@ -5609,7 +5615,7 @@ async function lfPlanOcr(cv,W,H,own,title,plan,prog){
  const crop=p=>{const sw=p.w*s,sh=p.h*s,k=Math.min(1,1568/Math.max(sw,sh),Math.sqrt(1100000/(sw*sh))),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);p.cw=c.width;p.ch=c.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,p.x*s,p.y*s,sw,sh,0,0,c.width,c.height);return canvasBlob(c,'image/jpeg',0.85).finally(()=>{c.width=1;c.height=1})};
  const ask=(p,img)=>SMP.json(`This picture is one part (row ${p.r+1} of ${R}, column ${p.c+1} of ${C}) of the construction drawing sheet ${own}${title?' "'+title+'"':''}, enlarged so its small text can be read. Neighbouring parts overlap it a little. List what is on it, each with its place:
 1. rooms: every room tag, a room name with its room number (often in a small box under the name, such as "OFFICE" over "1G:08", "X-CORRIDOR" over "1G:52", or "CLASSROOM" over "105"). A room number printed alone in a room (as on ceiling plans) counts too, with name "". Number and name exactly as printed; the place is the middle of the number.
-2. doors: every door tag, a door number printed at a door or door swing, often turned 90° (such as "1G:63", "105A" or "1:01.1"), that is not part of a room tag. Number exactly as printed; the place is its middle.
+2. doors: every door tag, a door number printed at a door or door swing, often turned 90° (such as "1G:63", "105A" or "1:01.1"), that is not part of a room tag. Number exactly as printed; the place is its middle. Only list a door number you can read printed in this picture: many doors have no number on this sheet (for example doors in areas outside this phase's work), and a number is never made up from the room number or from the numbering of other doors.
 3. callouts, symbols that point to another drawing: detail and section bubbles (a circle split by a line with the detail number above and the sheet number below, such as "3" over "A5.1", sometimes with a pointer or section line), elevation markers (a square, circle or diamond with a sheet number such as "1.5" or "A8.1" in the middle and elevation numbers around it), and detail title tags (a bubble with a detail number, a drawing title beside it, sometimes with the sheet number in the bubble). For each: kind ("detail", "section", "elevation" or "title"), id (the detail number; for an elevation marker the elevation numbers, comma separated), sheet (the sheet number exactly as printed, "" if there is none), title (for a title tag), its place (the middle of the symbol) and size (its width as a fraction of this picture's width).
 Leave out wall type tags (hexagons such as 9S2), keynote and note symbols, column grid bubbles (such as x1 or C), equipment and furniture labels, dimensions, and anything cut off at the edge of the picture.
 This picture is ${p.cw} pixels wide and ${p.ch} pixels high. Places are pixel positions in it: x from 0 at the left edge to ${p.cw} at the right edge, y from 0 at the top edge to ${p.ch} at the bottom edge. Be exact: the place must be on the printed number or symbol itself. Keep the reply short: no spaces, one entry per thing.
@@ -5620,15 +5626,16 @@ Reply with only this JSON (r: rooms as [number, name, x, y]; d: doors as [number
  const P_=(v,m)=>{const n=+v;return isFinite(n)&&m>0&&n>=-m*0.02&&n<=m*1.02?Math.min(1,Math.max(0,n/m)):null};
  // how far a place lies inside its part (0 at the edge, 0.5 in the middle): of two readings of one tag in overlapping parts the one further inside is kept
  const ctr=(p,x,y)=>Math.min((x-p.x)/p.w,(p.x+p.w-x)/p.w,(y-p.y)/p.h,(p.y+p.h-y)/p.h);
- const put=(k,x,y,c_)=>{const q=lb.find(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*6);if(!q)lb.push([k,x,y,Math.round(W*0.008),c_]);else if(c_>q[4]){q[1]=x;q[2]=y;q[4]=c_}};
+ // a door often has its room's number (door 1G:55 into room 1G:55): a door tag is only merged with another reading of a door tag, a room tag with a room tag
+ const put=(k,x,y,c_,kd)=>{const q=lb.find(q=>q[0]===k&&q[5]===kd&&Math.hypot(q[1]-x,q[2]-y)<near*6);if(!q)lb.push([k,x,y,Math.round(W*0.008),c_,kd]);else if(c_>q[4]){q[1]=x;q[2]=y;q[4]=c_}};
  const take=(p,r)=>{if(!r||typeof r!=='object')return;const A=k=>Array.isArray(r[k])?r[k]:[];
   A('r').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[2],p.cw),fy=P_(o[3],p.ch);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});if(x>W*0.86&&y>H*0.7)return;
    const c_=ctr(p,x,y),nm=String(o[1]||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,60),q=rooms.find(q=>q[0]===k&&Math.hypot(q[1]-x,q[2]-y)<near*6);
    if(!q)rooms.push([k,x,y,nm,c_]);else if(c_>q[4]){q[1]=x;q[2]=y;q[3]=nm||q[3];q[4]=c_}
-   put(k,x,y,c_)});
+   put(k,x,y,c_,'r')});
   A('d').forEach(o=>{if(!Array.isArray(o))return;const k=String(o[0]||'').toUpperCase().replace(/\s+/g,''),fx=P_(o[1],p.cw),fy=P_(o[2],p.ch);if(!TAG.test(k)||!/\d/.test(k)||fx==null||fy==null)return;const [x,y]=at(p,{x:fx,y:fy});
    // the same door read twice where two parts overlap
-   put(k,x,y,ctr(p,x,y))});
+   put(k,x,y,ctr(p,x,y),'d')});
   A('c').forEach(o=>{if(!Array.isArray(o))return;const fx=P_(o[4],p.cw),fy=P_(o[5],p.ch);if(fx==null||fy==null)return;const kind=String(o[0]||'').toLowerCase(),ref=String(o[2]||'').toUpperCase().replace(/\s+/g,''),ids=String(o[1]||'').toUpperCase().replace(/\s+/g,'');
    const [x,y]=at(p,{x:fx,y:fy}),d=Math.round(Math.max(W*0.005,Math.min(W*0.02,((+o[6]||p.cw*0.03)/p.cw)*p.w/2)));
    const k=kind[0]==='t'?'t':kind[0]==='e'?'e':'b',r_=k==='t'&&!ref?String(own).toUpperCase():ref;if(!r_||(k!=='t'&&r_===String(own).toUpperCase()&&!ids))return;if(!/^[A-Z]{0,3}-?\d{1,3}(?:\.\d{1,3}){0,2}[A-Z]?$/.test(r_))return;
@@ -5640,7 +5647,17 @@ Reply with only this JSON (r: rooms as [number, name, x, y]; d: doors as [number
   take(p,r);done++;prog(done,parts.length)}};
  await Promise.all([run(),run(),run()]);
  if(fails===parts.length)return null;
- return {rooms:rooms.map(q=>q.slice(0,4)),lb:lb.map(q=>q.slice(0,4)),cx}}
+ /* each door number (a tag that is not a room tag at that place) is checked on a close-up of its place: Claude lists what is printed there without being told
+    what to look for, and a door number it does not find again is dropped. This keeps out door numbers guessed for doors that have none on this sheet (another phase's doors). */
+ const norm=t=>String(t||'').toUpperCase().replace(/\s+/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');
+ // a door reading on a room tag itself is that room tag read twice
+ const drop=new Set(lb.filter(q=>q[5]==='d'&&rooms.some(r=>r[0]===q[0]&&Math.hypot(r[1]-q[1],r[2]-q[2])<near))),chk=lb.filter(q=>q[5]==='d'&&!drop.has(q)).slice(0,80);
+ const close=q=>{const V=W*0.05,sx=Math.max(0,(q[1]-V/2)*s),sy=Math.max(0,(q[2]-V/2)*s),sw=Math.min(cv.width-sx,V*s),sh=Math.min(cv.height-sy,V*s),k=Math.min(3,640/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(cv,sx,sy,sw,sh,0,0,c.width,c.height);return canvasBlob(c,'image/png').finally(()=>{c.width=1;c.height=1})};
+ let j=0,vd=0;const ver=async()=>{while(j<chk.length){const q=chk[j++];let r=null;
+  for(let t=0;t<2&&!r;t++){try{r=await SMP.json(`This is a small piece of the construction drawing sheet ${own}, enlarged. List every door number, room number and other short number tag printed in it, exactly as printed (some are turned 90°). Only what is printed here: do not guess. Reply with only this JSON: {"t":["1G:63"]}, or {"t":[]} if there is none.`,{modelTier:'default',images:[await close(q)]})}catch(e){if(e&&e.code==='not_granted')throw e;if(e&&e.code==='rate_limited')await new Promise(z=>setTimeout(z,15000))}}
+  if(r&&Array.isArray(r.t)&&!r.t.some(t=>norm(t)===norm(q[0])))drop.add(q);vd++;prog(parts.length+vd,parts.length+chk.length)}};
+ if(chk.length){prog(parts.length,parts.length+chk.length);await Promise.all([ver(),ver(),ver()])}
+ return {rooms:rooms.map(q=>q.slice(0,4)),lb:lb.filter(q=>!drop.has(q)).map(q=>q.slice(0,4)),cx}}
 /* where a callout points: {sp:'AP1.03'} for a project manual detail, {s:sheet index, id} for a sheet, or null */
 function dwgTarget(c,own,idx){
  const id=String(c[5]||''),r=String(c[6]||'').toUpperCase().replace(/[\s-]/g,'');if(!r)return null;
@@ -5703,7 +5720,7 @@ async function lfBuildSet(f,archOnly,prog){
   const disc=dwgDisc(num),ceil=/REFLECTED|CEILING|\bRCP\b/.test(T);let isPlan=LF_PLAN.test(T)&&!/\bELEVATIONS?\b|\bSECTIONS?\b/.test(T.replace(/PLAN.*$/,''));
   // a drawing with no searchable text in it (outlined, as in a sealed PDF, or scanned): Claude reads room tags, door tags and callouts from enlarged parts of the sheet
   const noRead=!isPlan&&/SCHEDULE|DIAGRAM|RISER|LEGEND|GENERAL NOTES|FRONT PAGE|COVER|TITLE SHEET|DRAWING LIST|SPECIFICATION/.test(T);
-  let tl=null;if(SMP&&!f.noOcr&&!noRead&&its.filter(t=>t.x<W*0.86).length<15&&(f.tileN=(f.tileN||0)+1)<=60){try{if(!cv0)cv0=await renderPage(pg,W,H);tl=await lfPlanOcr(cv0,W,H,num,title,isPlan,(d,n)=>prog(`Drawing set: Claude is reading room tags, door tags and callouts on ${num} (part ${d} of ${n}, sheet ${i} of ${N})…`))}catch(e){console.warn('drawing OCR',num,e)}}
+  let tl=null;if(SMP&&!f.noOcr&&!noRead&&its.filter(t=>t.x<W*0.86).length<15&&(f.tileN=(f.tileN||0)+1)<=60){try{if(!cv0)cv0=await renderPage(pg,W,H);tl=await lfPlanOcr(cv0,W,H,num,title,isPlan,(d,n)=>prog(`Drawing set: Claude is reading room tags, door tags and callouts on ${num} (step ${d} of ${n}, sheet ${i} of ${N})…`))}catch(e){console.warn('drawing OCR',num,e)}}
   let primary=disc==='Architectural'&&/FLOOR PLAN|LEVEL\s*\w+\s*PLAN|\b(MAIN|GROUND|FIRST|SECOND|THIRD|UPPER|LOWER|BASEMENT|MEZZANINE)\b.*PLAN/.test(T)&&!/REFLECTED|CEILING|ENLARGED|FINISH|FURNITURE|DEMOLITION|ROOF|SITE|KEY PLAN|LIFE SAFETY|DETAIL/.test(T);
   // room tags: a room number with a name printed just above it
   // (also in wings drawn at an angle: each text angle is read in its own turned frame)
