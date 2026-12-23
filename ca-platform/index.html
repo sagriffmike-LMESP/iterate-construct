@@ -474,6 +474,10 @@ body>header.bar .top{padding-left:max(20px,env(safe-area-inset-left));padding-ri
 </style>
 <style>
 .chtabs{margin:6px 0 18px}
+.attdrop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:92px;margin-top:10px;padding:14px;border:1.5px dashed var(--mute);border-radius:12px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.attdrop:hover,.files.dropon .attdrop{border-color:var(--sky);background:var(--accsoft)}.attdrop:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.files.dropon{border-color:var(--sky);box-shadow:0 0 0 2px var(--sky)}.files.dropon *{pointer-events:none}
+.attst{margin:8px 0 0}.attst:empty{display:none}.atterr{margin:8px 0 0;padding-left:18px;font-size:14px}
 .thsort{all:unset;cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;min-height:32px}
 .thsort:focus-visible{outline:2px solid var(--sky);outline-offset:2px;border-radius:4px}
 th[aria-sort=ascending] .thsort::after{content:"\25B2";font-size:9px;color:var(--sky)}
@@ -4261,7 +4265,7 @@ async function itemPdf(it){
  return docPdf(o);
 }
 const itemFile=it=>{const p=P();return `${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''}.pdf`.replace(/\s+\.pdf$/,'.pdf')};
-async function dlItemPdf(){syncRows();readF();keepLinks();const it=D.data;['rev','num'].forEach(k=>it[k]=parseInt(it[k])||0);{const w=offMissing(it);if(w.length&&!await ask(`Before you issue ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nMake the PDF anyway?`,'Make the PDF'))return}toast('Building the PDF…');let b=await itemPdf(it);if(it.type==='QT'&&D.id&&(it.files||[]).length){const mk=await marksFor(D.id,it.files);const fs=it.files.filter(f=>isPdfF(f)||mk[f.id]);if(fs.length)b=await pdfAppend(b,fs,mk)}await save(itemFile(it),pdfBlob(b))}
+async function dlItemPdf(){const d=D;await attWait(d);if(D!==d)return;syncRows();readF();keepLinks();const it=D.data;['rev','num'].forEach(k=>it[k]=parseInt(it[k])||0);{const w=offMissing(it);if(w.length&&!await ask(`Before you issue ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nMake the PDF anyway?`,'Make the PDF'))return}toast('Building the PDF…');let b=await itemPdf(it);if(it.type==='QT'&&D.id&&(it.files||[]).length){const mk=await marksFor(D.id,it.files);const fs=it.files.filter(f=>isPdfF(f)||mk[f.id]);if(fs.length)b=await pdfAppend(b,fs,mk)}if(ATT_T.includes(it.type)&&(it.catt||[]).length){toast('Adding the attachments…');b=await attAppend(b,it.catt);if(!b)return}await save(itemFile(it),pdfBlob(b))}
 
 /* ---------- office standard templates ----------
    Page style (offHead, docPdf off mode) from the issued CO-1.0 and Certificate For Payment 13 (2025-26), wording of the SI, PCN and CD from the
@@ -4300,7 +4304,7 @@ function offSigFill(){
  [['pcred',s.c],['ppos',s.p]].forEach(([k,v])=>{const e=dlg.querySelector('#f_'+k);if(e&&!e.value&&v){e.value=v;D.data[k]=v}});
 }
 document.addEventListener('change',e=>{if(e.target.id==='f_from'||e.target.id==='f_rby')offSigFill()});
-const offAtt=it=>{const t=String(it.att||'').trim();if(t)return t;const L=[];if(it.rdw)L.push('Revised drawings: '+it.rdw);(it.rdwf||[]).forEach(f=>f.name&&L.push(f.name));return L.join('\n')};
+const offAtt=it=>{const t=String(it.att||'').trim(),L=[];if(t)L.push(t);else{if(it.rdw)L.push('Revised drawings: '+it.rdw);(it.rdwf||[]).forEach(f=>f.name&&L.push(f.name))}(it.catt||[]).forEach(f=>f.name&&L.push(f.name+(f.pg?` (${attPg(f)})`:'')));return L.join('\n')};
 
 /* first page down to the notice. rows run down the left half, so an owner's stamp fits beside them; grid is two columns, as on the certificate */
 const offHead=o=>async({doc,M,W,BLUE,LINE,INK,txt,wrap,font})=>{
@@ -4381,7 +4385,7 @@ function offCo(it){
  offEnd(no),
  offSign([['Issued By:','LM-ESP',it.from||''],['Approved By:',p.contractor||'Contractor',con.name||''],['',p.owner||'Owner',own.name||'']]),
  offDist(it)];
- return offPdf({proj:p,name:tname(p,'CO'),no,rows:[offTo(p),['Reason:',reason],['Date:',offDay(it.issued),'bold']],blocks:B});
+ return offPdf({proj:p,name:tname(p,'CO'),no,rows:[offTo(p),['Reason:',reason],['Date:',offDay(it.issued),'bold'],(it.catt||[]).length?['Attachments:',offAtt(it)]:null],blocks:B});
 }
 function offSub(it,notes,res,by,date){
  const p=P(),no=offNo(it,p),R=offRes(res),s=sigFor({},by);
@@ -4688,6 +4692,113 @@ async function delFile(key,i){
  if(D.id){try{await db.doc('items/'+D.id).update({[key]:JSON.parse(JSON.stringify(D.data[key]))})}catch(e){}}
  drawItem();
 }
+
+/* ---------- attachments on SIs, PCNs, CDs and COs: PDFs from consultants ----------
+   it.catt = [{id, a (asset id), name, type, size, pg (pages), at, by}], listed under Attachments on the document and added behind it when its
+   PDF is made (attAppend). Files are chosen or dropped on the form. Uploads keep going while the form is filled in; saving and
+   Download PDF wait for them. Removing a file also deletes it from storage, unless another record uses it. */
+const ATT_T=['SI','PC','CD','CO'];
+const attPg=f=>f.pg?`${f.pg} page${f.pg===1?'':'s'}`:'';
+function attBox(it){
+ const fs=it.catt||[],up=D.attUp,ed=CAN&&assets;
+ return `<div class="files attbox" data-fk="catt"><div class="fh"><b>Attachments</b><span class="sub">PDFs from consultants. They are added behind this document when you download its PDF.</span></div>
+ ${fs.length?`<ul class="flist">${fs.map(f=>`<li><span class="fi" aria-hidden="true">PDF</span><a href="/_blob/${esc(f.a)}" target="_blank" rel="noopener">${esc(f.name||'File')}</a><span class="sub">${esc([attPg(f),fsize(f.size||0)].filter(Boolean).join(' · '))}</span>${CAN?`<button type="button" class="x" data-x="attdel" data-id="${esc(f.id)}" aria-label="Remove ${esc(f.name||'file')}">×</button>`:''}</li>`).join('')}</ul>`:ed?'':'<p class="sub" style="margin:4px 0 0">No files attached.</p>'}
+ ${ed?`<button type="button" class="attdrop" data-x="attpick"><b>Drag PDFs here, or choose files</b><span class="sub">PDF only, up to 20 MB each</span></button><input type="file" data-attin accept="application/pdf,.pdf" multiple hidden>`:''}
+ <p class="sub attst" role="status">${up?esc(up.msg):''}</p>
+ ${D.attErr&&D.attErr.length?`<ul class="atterr warn" role="alert">${D.attErr.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:''}
+ ${CAN&&!assets?'<p class="sub">Attaching files needs Editor access to this page.</p>':''}</div>`;
+}
+/* only the box is drawn again, so what is being typed on the form stays */
+function attDraw(d){if(D!==d)return;const e=dlg.querySelector('.attbox');if(e)e.outerHTML=attBox(d.data)}
+const attSay=(d,m)=>{if(d.attUp)d.attUp.msg=m;if(D!==d)return;const e=dlg.querySelector('.attst');if(e)e.textContent=m};
+/* write the list to the saved record, starting from the record as it is now, so a colleague's attachment is kept */
+async function attStore(d,change){
+ const L=change(((d.id&&S.items[d.id])||d.data).catt||[]);
+ if(d.id){await db.doc('items/'+d.id).update({catt:JSON.parse(JSON.stringify(L))});if(S.items[d.id])S.items[d.id].catt=JSON.parse(JSON.stringify(L))}
+ d.data.catt=L;
+}
+function attAdd(list){
+ const d=D;if(!d||!CAN)return;if(!assets){toast('Attaching files needs Editor access.');return}
+ d.attUp=d.attUp||{msg:'',q:Promise.resolve(),n:0};const u=d.attUp;u.n++;
+ u.q=u.q.then(()=>attRun(d,list)).catch(e=>{console.error(e);toast('The files could not be attached. Try again.')}).then(()=>{if(!--u.n){d.attUp=null;attDraw(d)}});
+}
+async function attRun(d,list){
+ const bad=[];let n=0,i=0;d.attErr=null;attDraw(d);
+ for(const f of list){
+  i++;const no=m=>bad.push(`${f.name}: ${m}`);
+  if(!isPdfF(f)){no('only PDFs can be attached.');continue}
+  if(f.size>MAXUP){no('over 20 MB. Split or compress it first.');continue}
+  if((d.data.catt||[]).some(x=>x.name===f.name&&x.size===f.size)){no('already attached.');continue}
+  attSay(d,`Uploading ${f.name}${list.length>1?` (${i} of ${list.length})`:''}…`);
+  let pg=0,L=null;try{L=await loadPdfJs()}catch(e){}
+  if(L)try{const pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;pg=pdf.numPages;pdf.destroy()}
+  catch(e){no(e&&e.name==='PasswordException'?'needs a password to open. Ask for an unlocked copy.':'could not be read as a PDF.');continue}
+  let up;try{up=await assets.upload(f.slice(0,f.size,'application/pdf'),{type:'application/pdf'})}
+  catch(e){console.warn(e);no(isQuota(e)?'the platform’s file storage is full. In Manage drawings, press “Free up space”, then try again.':e&&e.code==='unsupported_type'&&e.message?e.message:'could not be uploaded. Try again.');continue}
+  const rec={id:Math.random().toString(36).slice(2,10),a:up.id,name:f.name,type:'application/pdf',size:f.size,pg,at:new Date().toISOString(),by:ME||''};
+  try{await attStore(d,L=>[...L,rec])}catch(e){console.warn(e);if(D!==d){no('uploaded, but the document could not be saved.');continue}d.data.catt=[...(d.data.catt||[]),rec];d.attLoose=[...(d.attLoose||[]),rec.id];toast('Uploaded, but not saved yet. Press Save.')}
+  n++;attDraw(d);
+ }
+ if(bad.length){d.attErr=[...(d.attErr||[]),...bad];toast(bad.length===1?'One file was not attached.':bad.length+' files were not attached.')}else if(n)toast(`${n} PDF${n===1?'':'s'} attached.`);
+}
+async function attWait(d){if(d&&d.attUp){toast('Waiting for the attachments to finish uploading…');while(d.attUp)await d.attUp.q}}
+async function attDel(id){
+ const d=D,f=(d.data.catt||[]).find(x=>x.id===id);if(!f)return;
+ if(!await ask(`Remove ${f.name||'this file'} from ${d.id?ref(d.data,P()):'this document'}?`,'Remove'))return;
+ await attStore(d,L=>L.filter(x=>x.id!==id));attDraw(d);
+ if(assets&&!JSON.stringify(S.items).includes(f.a))await assetFree([f.a]);
+}
+/* Layers: a page copied to another PDF loses the list of layers that are switched off, so the layers go over with it */
+function attLayers(L,src,out,cp){
+ const N=L.PDFName.of,get=(d,k)=>d&&d.lookup(N(k)),arr=(d,k)=>{const a=get(d,k);return a instanceof L.PDFArray?a.asArray():[]};
+ const oc=get(src.catalog,'OCProperties');if(!(oc instanceof L.PDFDict))return;
+ const D0=get(oc,'D'),all=arr(oc,'OCGs'),on=new Set(arr(D0,'ON').map(String)),base=String(get(D0,'BaseState')||'');
+ const off=base==='/OFF'?all.filter(r=>!on.has(String(r))):arr(D0,'OFF');
+ let to=get(out.catalog,'OCProperties');if(!to){to=out.context.obj({OCGs:[],D:{ON:[],OFF:[],Order:[]}});out.catalog.set(N('OCProperties'),to)}
+ let T=get(to,'D');if(!T){T=out.context.obj({});to.set(N('D'),T)}
+ const add=(d,k,v)=>{let a=get(d,k);if(!(a instanceof L.PDFArray)){a=out.context.obj([]);d.set(N(k),a)}v.forEach(r=>a.push(cp.copy(r)))};
+ add(to,'OCGs',all);add(T,'Order',all);add(T,'OFF',off);
+}
+/* a PDF that can't be copied page by page (locked against changes, or damaged) is added as pictures of its pages */
+async function attPictures(L,out,b){
+ const J=await loadPdfJs(),pdf=await J.getDocument({data:b.slice(),isEvalSupported:false,cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise,P_=[];
+ try{for(let i=1;i<=pdf.numPages;i++){const g=await pdf.getPage(i),v1=g.getViewport({scale:1}),v=g.getViewport({scale:Math.min(200/72,Math.sqrt(24e6/(v1.width*v1.height)))}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+  await g.render({canvasContext:c.getContext('2d'),viewport:v,intent:'print'}).promise;const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));c.width=1;if(!bl)throw new Error('page picture');P_.push([await out.embedJpg(await bl.arrayBuffer()),v1.width,v1.height])}}
+ finally{pdf.destroy()}
+ P_.forEach(([im,w,h])=>out.addPage([w,h]).drawImage(im,{x:0,y:0,width:w,height:h}));
+}
+/* the document's PDF with its attachments behind it, in the order listed; null when a file can't be added and the user stops */
+async function attAppend(bytes,files){
+ const L=await loadPdfLib(),out=await L.PDFDocument.load(bytes),miss=[];
+ for(const f of files){
+  let b;try{b=await blobBytes(f.a)}catch(e){console.warn('attachment',f.name,e);miss.push(f.name);continue}
+  try{
+   let src=await L.PDFDocument.load(b,{updateMetadata:false});
+   /* filled-in form fields become part of the page; without this they are lost with the form */
+   try{const fm=src.getForm();if(fm.getFields().length)fm.flatten()}catch(e){console.warn('form fields',f.name,e);src=await L.PDFDocument.load(b,{updateMetadata:false})}
+   await src.flush();const pages=src.getPages();if(!pages.length||(f.pg&&pages.length!==f.pg))throw new Error('page count');
+   const cp=L.PDFObjectCopier.for(src.context,out.context),nw=pages.map(p=>{const n=cp.copy(p.node);return L.PDFPage.of(n,out.context.register(n),out)});
+   attLayers(L,src,out,cp);nw.forEach(p=>out.addPage(p));
+  }catch(e){console.warn('attachment copied as pictures',f.name,e);const n0=out.getPageCount();
+   try{await attPictures(L,out,b)}catch(e2){console.warn('attachment',f.name,e2);while(out.getPageCount()>n0)out.removePage(out.getPageCount()-1);miss.push(f.name)}}
+ }
+ if(miss.length&&!await ask(`Could not be added behind the document: ${miss.join(', ')}.\n\nMake the PDF without ${miss.length===1?'it':'them'}? ${miss.length===1?'It is':'They are'} still listed under Attachments, so send ${miss.length===1?'it':'them'} separately.`,'Make the PDF'))return null;
+ return out.save();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-x=attpick],[data-x=attdel]');if(!b||!D)return;
+ if(b.dataset.x==='attpick'){const i=b.parentNode.querySelector('[data-attin]');if(i)i.click()}else attDel(b.dataset.id).catch(err=>{console.error(err);toast('The file could not be removed. Try again.')})},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-attin]')||!t.files.length)return;e.stopPropagation();const L=[...t.files];t.value='';attAdd(L)},true);
+/* dropping files on a change document: on the attachments, the reissued sheets or a quote's files. Anywhere else on the form a drop
+   does nothing, so a near miss doesn't open the PDF in place of the platform. */
+{let hot=null;const mark=x=>{if(hot!==x){if(hot)hot.classList.remove('dropon');if(x)x.classList.add('dropon');hot=x}};
+ const on=e=>dlg.open&&D&&D.kind==='item'&&D.data&&[...ATT_T,'QT'].includes(D.data.type)&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+ const at=e=>CAN&&assets&&e.target.closest?e.target.closest('#dlg .files[data-fk]'):null;
+ ['dragenter','dragover'].forEach(n=>document.addEventListener(n,e=>{if(!on(e))return;e.preventDefault();const x=at(e);e.dataTransfer.dropEffect=x?'copy':'none';mark(x)},true));
+ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)mark(null)},true);
+ document.addEventListener('drop',e=>{if(!on(e))return;e.preventDefault();e.stopPropagation();const x=at(e);mark(null);if(!x)return;let L=[...e.dataTransfer.files];if(!L.length)return;
+  const k=x.dataset.fk;if(k==='catt'){attAdd(L);return}
+  if(k==='rdwf'){const n=L.length;L=L.filter(isPdfF);if(L.length<n)toast('Reissued sheets must be PDFs.');if(!L.length)return}
+  upFiles(k,L).catch(err=>{console.error(err);toast('The files could not be attached. Try again.')})},true)}
 
 /* ---------- RFIs: log plus the LM-ESP response ---------- */
 const RFI_IMP=[['','Not stated'],['none','No change in Contract Price or Contract Time is anticipated'],['quote','May involve a change: submit a quotation before proceeding'],['cd','A Change Directive will be issued']];
@@ -7285,11 +7396,12 @@ function drawItem(){
  if(t==='FSR'&&it.rday)return drawFsr();
  const pcs=itemsOf(S.pid).filter(i=>(['PC','CD'].includes(i.type)&&['Approved','Recommended to owner','Quote received'].includes(i.status))||(it.linked||[]).includes(i.id)).sort((a,b)=>a.type.localeCompare(b.type)||a.num-b.num);
  let body=`<div class="fg">${F('title','Title',{w:1})}${F('status','Status',{t:'sel',opts:stOpts(it)})}${T.open.length?F('ball','Ball in court',{t:'sel',opts:[['','Automatic from status'],...parties(p)]}):''}
- ${F('issued',t==='FSR'?'Review date':t==='MIN'?'Meeting date':t==='SUB'?'Received':'Issued',{t:'date'})}${T.open.length?F('due','Response due',{t:'date'}):''}${T.rev?F('rev','Revision',{t:'number'}):''}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${['SI','PC','CD','CO'].includes(t)?F('reason','Reason',{t:'sel',opts:[['','Choose a reason'],...new Set([...OFF_REASONS,it.reason].filter(Boolean))]}):''}${F('from',t==='SUB'||t==='RFI'?'From (contractor / trade)':'Prepared by')}${['SI','PC','CD'].includes(t)?F('pcred','Certifications (e.g. CET CT(Arch))')+F('ppos','Position / title'):''}${t==='CO'?F('pend','Project end date (with this change)',{t:'date'}):''}${t==='CD'?F('cdmax','Maximum cost to proceed ($, incl. markups)',{t:'number'}):''}${['SI','PC','CD'].includes(t)?F('att','Attachments',{t:'ta',rows:2}):''}</div>`;
+ ${F('issued',t==='FSR'?'Review date':t==='MIN'?'Meeting date':t==='SUB'?'Received':'Issued',{t:'date'})}${T.open.length?F('due','Response due',{t:'date'}):''}${T.rev?F('rev','Revision',{t:'number'}):''}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${['SI','PC','CD','CO'].includes(t)?F('reason','Reason',{t:'sel',opts:[['','Choose a reason'],...new Set([...OFF_REASONS,it.reason].filter(Boolean))]}):''}${F('from',t==='SUB'||t==='RFI'?'From (contractor / trade)':'Prepared by')}${['SI','PC','CD'].includes(t)?F('pcred','Certifications (e.g. CET CT(Arch))')+F('ppos','Position / title'):''}${t==='CO'?F('pend','Project end date (with this change)',{t:'date'}):''}${t==='CD'?F('cdmax','Maximum cost to proceed ($, incl. markups)',{t:'number'}):''}${['SI','PC','CD'].includes(t)&&String(it.att||'').trim()?F('att','Other attachments to list (not added to the PDF)',{t:'ta',rows:2}):''}</div>`;
  body+=`<div class="fg" style="margin-top:12px"><label class="pick">Assigned at LM-ESP<input id="asg" type="search" autocomplete="off" placeholder="Search people" ${CAN?'':'disabled'}><ul id="asgl" hidden></ul></label></div>`;
  if(t==='SUB')body+=srBox(it);
  const tx={RFI:[['desc','Question'],['resp','Response']],SUB:[['desc','Description'],['resp','Review comments']],SI:[['desc','Instruction']],PC:[['desc','Description of proposed change']],CO:[['desc','Description of change']],CD:[['desc','Description of change'],['resp','Basis for valuation']],FSR:[['desc','Observations'],['resp','Instructions and actions required']],MIN:[['desc','Minutes']]}[t]||[];
  body+=`<div class="fg" style="margin-top:12px">${t==='SUB'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
+ if(ATT_T.includes(t))body+=attBox(it);
  const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
  if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here.'})+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
@@ -7319,8 +7431,11 @@ async function setAsg(id){const e=$('#asg');if(!e)return;if(!id||!user){e.value=
 async function fillNames(root){if(!user)return;const els=[...root.querySelectorAll('[data-uid]')].filter(e=>e.dataset.uid);if(!els.length)return;const ps=await user.profiles([...new Set(els.map(e=>e.dataset.uid))]);els.forEach(e=>e.textContent=ps[e.dataset.uid]?.name||'Someone')}
 
 async function saveItem(){
+ {const d=D;await attWait(d);if(D!==d)return false}
  readF();const it=D.data,old=D.id?S.items[D.id]:null;
  if(old&&(it.rdwf||[]).length){const ix=new Map((old.rdwf||[]).filter(f=>f.imp).map(f=>[f.id,f.imp]));it.rdwf=it.rdwf.map(f=>!f.imp&&ix.has(f.id)?{...f,imp:ix.get(f.id)}:f);if(old.rdw&&!it.rdw)it.rdw=old.rdw}
+ /* attachments are saved as they are added and removed, so the saved list is the current one */
+ if(old&&ATT_T.includes(it.type)&&(old.catt||it.catt))it.catt=[...(old.catt||[]),...(it.catt||[]).filter(f=>(D.attLoose||[]).includes(f.id)&&!(old.catt||[]).some(x=>x.id===f.id))];
  if(it.type==='FSR'&&it.rday)await saveFsrPins();
  it.reviews=(D.rows.reviews||[]).filter(r=>r.d);it.actions=(D.rows.actions||[]).filter(a=>a.t);
  {const shown=new Set([...dlg.querySelectorAll('[data-a=link]')].map(e=>e.value));it.linked=[...new Set([...(it.linked||[]).filter(x=>!shown.has(x)),...[...dlg.querySelectorAll('[data-a=link]:checked')].map(e=>e.value)])]}
