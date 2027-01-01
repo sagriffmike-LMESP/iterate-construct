@@ -219,6 +219,8 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - The copy button names the project. A PDF whose name starts with another project's number is stopped, with an offer to copy it to that project's folder.
 - `SPD` holds the site address and drive id; they are placeholders in this repository.
 
+- **Issuing closes the record (Jan 1).** An RFI or submittal is set to Closed with today's date, unless it is Void. An RFI or submittal that is Answered, Returned or Closed no longer counts as out with a consultant (`openRev`), so it leaves With consultants on the dashboard. The consultant's row keeps its dates as entered, and comes back if the record is reopened.
+
 ## Signatures (Jan 1)
 - **Everyone adds their own**, with the pen button in the header or the first time they issue: drawn in the box with a finger, pen or mouse (a pen's pressure sets the line width, and a resting palm is ignored while a pen is in use), or uploaded as a picture. A photo or scan is turned into ink on a clear background and cut to size. It is stored in `data/users/<id>/signature`, which nobody else can read, the owner included.
 - **Issue asks the signed-in person to sign**: their signature, name, position and date, and a box to tick before **Sign and issue** works. The signature and date are then drawn on the PDF as it is made, before it is stored and emailed. Cancel leaves the document as it was.

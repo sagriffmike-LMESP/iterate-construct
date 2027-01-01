@@ -1892,7 +1892,9 @@ const claimsOf=pid=>Object.entries(S.claims).filter(([,c])=>c.pid===pid).map(([i
 const defsOf=pid=>Object.entries(S.defs).filter(([,d])=>d.pid===pid).map(([id,d])=>({id,...d}));
 const consultants=p=>[...new Set((p.team||[]).filter(t=>t.role==='Consultant'&&t.disc).map(t=>t.disc))];
 const parties=p=>['LM-ESP','Contractor','Owner',...consultants(p)];
-const openRev=it=>(it.reviews||[]).filter(r=>r.d&&!r.back);
+/* consultant reviews still out; an RFI or submittal that has been answered, returned or closed waits on nobody */
+const rvDone=it=>['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status);
+const openRev=it=>rvDone(it)?[]:(it.reviews||[]).filter(r=>r.d&&!r.back);
 const ballOf=it=>{const o=openRev(it);if(o.length)return o[0].d;return it.ball||TYPES[it.type]?.ball?.[it.status]||''};
 const isOpen=it=>TYPES[it.type]?.open.includes(it.status);
 const isOurs=(it,p)=>{const b=ballOf(it);return (isOpen(it)&&(b==='LM-ESP'||consultants(p).includes(b)))||(TYPES[it.type].ours||[]).includes(it.status)};
@@ -5232,19 +5234,18 @@ async function rfiIssue(btn){
  if(!rtText(it.resp).trim())return need('resp','Write the response first.');
  if(!await rvGate(it,D.id))return;
  const w=[];if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
- const sg=await sgnAsk({ref:ref(it,P()),text:'This saves the RFI, signs the response and makes the PDF and the email.',warn:w,cur:it.rby});if(!sg)return;
+ const sg=await sgnAsk({ref:ref(it,P()),text:'This saves the RFI, signs the response, closes the RFI and makes the PDF and the email.',warn:w,cur:it.rby});if(!sg)return;
  const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
  set('rby',sg.name);set('pcred',sg.c);set('ppos',sg.p);it.sgn=sgnMark(sg);
- if(!it.rdate)set('rdate',today());if(['Draft','Open'].includes(it.status))set('status','Answered');if(!it.closed)set('closed',it.rdate);
+ if(!it.rdate)set('rdate',today());
  btn.disabled=true;
  try{
   const first=!it.rpdf;
   if(await saveItem()===false)return;
   toast('Building the response PDF…');
   const bytes=await rfiPdf({...D.data,_sig:sg}),a=await storePdf(bytes);
-  if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:(first?'Response signed and issued by ':'Response signed and issued again by ')+sg.name}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
-  else toast('PDF made, but it could not be stored with the RFI.');
-  const sent={...D.data,id:D.id};drawItem();await save(rfiFile(sent),pdfBlob(bytes));if(a)toast(first?'Response issued. The PDF is saved with the RFI.':'Response issued again with the current PDF.');
+  const u={...(D.data.status==='Void'?{}:{status:'Closed',closed:D.data.closed||D.data.rdate}),...(a?{rpdf:a,rpdfAt:new Date().toISOString()}:{}),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:(first?'Response signed and issued by ':'Response signed and issued again by ')+sg.name}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u);
+  const sent={...D.data,id:D.id};drawItem();await save(rfiFile(sent),pdfBlob(bytes));toast(!a?'Response issued and the RFI closed. The PDF could not be stored with it, so keep the download.':first?'Response issued and the RFI closed. The PDF is saved with it.':'Response issued again with the current PDF.');
   await mlIssued(sent,bytes,rfiFile(sent));
  }catch(e){console.error(e);toast(e&&e.message?e.message:'The response could not be issued.')}
  finally{btn.disabled=false}
@@ -5959,7 +5960,7 @@ async function subReviewSheet(it,notes,res,by,date){
 async function mkExport(finish){
  if(MK.ed)mkEdClose(true);const it=MK.it,p=P();
  if(finish){await mkSaveNow().catch(()=>{});if(!await rvGate({...it,result:MK.res},MK.id))return}
- let sg=null;if(finish){sg=await sgnAsk({ref:ref(it,p),as:MK.res,text:'This saves the markups, signs the review, sets the status to Returned and makes the returned PDF and the email.',warn:MK.stamp.ok?[]:['The stamp wording has not been confirmed yet.'],cur:MK.by});if(!sg)return;MK.by=sg.name}
+ let sg=null;if(finish){sg=await sgnAsk({ref:ref(it,p),as:MK.res,text:'This saves the markups, signs the review, closes the submittal and makes the returned PDF and the email.',warn:MK.stamp.ok?[]:['The stamp wording has not been confirmed yet.'],cur:MK.by});if(!sg)return;MK.by=sg.name}
  await mkSaveNow().catch(()=>{});
  mkStat('Building the PDF…');
  const L=await loadPdfLib(),out=await L.PDFDocument.create();
@@ -5969,9 +5970,9 @@ async function mkExport(finish){
  const bytes=await out.save(),name=`${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''} - ${finish?'reviewed':'markups'}.pdf`.replace(/\s+-/,' -');
  if(finish){
   const a=await storePdf(bytes),now=new Date().toISOString();
-  const u={status:'Returned',result:MK.res,rby:MK.by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
+  const u={status:'Closed',result:MK.res,rby:MK.by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
   try{await db.doc('items/'+MK.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[MK.id])Object.assign(S.items[MK.id],u)}catch(e){mkStat('The PDF was made but the submittal could not be updated.')}
-  mkStat(a?'Returned. PDF saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');mkSide();
+  mkStat(a?'Issued and closed. PDF saved with the submittal.':'Issued and closed. The PDF is over 20 MB, so only the download was kept.');mkSide();
  }else mkStat('PDF ready.');
  const sent={...it,id:MK.id};await save(name,pdfBlob(bytes));if(finish)await mlIssued(sent,bytes,name);
 }
@@ -11563,8 +11564,8 @@ document.addEventListener('keydown',e=>{if(!SCMP||e.target.closest('textarea,inp
 function subFoot(it,extra){
  const ex=String(extra||'').replace('<button class="btn sm" data-x="dlpdf">Download PDF</button>','');
  const r=resNorm(it.result);
- const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${it.status==='Returned'&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
- return `<div class="df subft">${res}<div class="subft2">${ex}${docBtns(it.status==='Returned'&&it.ret,'Issue the reviewed submittal to the contractor: saves it, marks it Returned and makes the PDF')}</div></div>`;
+ const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${['Returned','Closed'].includes(it.status)&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
+ return `<div class="df subft">${res}<div class="subft2">${ex}${docBtns(['Returned','Closed'].includes(it.status)&&it.ret,'Issue the reviewed submittal to the contractor: saves it, closes it and makes the PDF')}</div></div>`;
 }
 function subSetRes(v){
  if(!D||D.kind!=='item')return;const h=dlg.querySelector('#f_result');const cur=h?h.value:D.data.result;const nv=cur===v?'':v;
@@ -11656,16 +11657,16 @@ async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
  if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
  if(!await rvGate(it,D.id))return;
- const sg=await sgnAsk({ref:ref(it,p),as:it.result,text:`This saves the submittal, signs the review, sets the status to Returned and makes the returned PDF and the email.${it.status==='Returned'?' It was already returned; this issues it again with the current comments.':''}`,cur:it.rby});if(!sg)return;
+ const sg=await sgnAsk({ref:ref(it,p),as:it.result,text:`This saves the submittal, signs the review, closes the submittal and makes the returned PDF and the email.${it.ret?' It was already issued; this issues it again with the current comments.':''}`,cur:it.rby});if(!sg)return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');
  const by=sg.name,date=today(),{bytes,notes}=await subReviewBytes({...it,_sig:sg},it.result,by,date);
  const a=await storePdf(bytes),now=new Date().toISOString();
- const u={status:'Returned',result:it.result,rby:by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
+ const u={status:'Closed',result:it.result,rby:by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
  try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
  await save(retFile(it),pdfBlob(bytes));
  drawItem();try{render()}catch(e){}
- toast(a?'Issued. The PDF is saved with the submittal.':'Issued. The PDF is over 20 MB, so only the download was kept.');
+ toast(a?'Issued and closed. The PDF is saved with the submittal.':'Issued and closed. The PDF is over 20 MB, so only the download was kept.');
  await mlIssued({...it,id:D.id},bytes,retFile(it));
 }
 document.addEventListener('click',async e=>{
