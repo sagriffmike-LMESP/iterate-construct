@@ -3054,6 +3054,16 @@ function dgData(pid){
  return {p,its,rfis,rfiT,resp,ct,priced,pend,why,none,ball,open,multi,A,who};
 }
 
+/* several projects as one (Home): each record keeps its own project's target and working-day setting */
+function dgMerge(pids){
+ const L=pids.map(dgData),cat=f=>L.flatMap(f),sum=f=>L.reduce((t,x)=>t+f(x),0),avg=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:0;
+ const add=(k,o={})=>{L.forEach(x=>Object.entries(x[k]).forEach(([n,b])=>{const c=o[n]=o[n]||{on:0,late:0};c.on+=b.on;c.late+=b.late}));return o};
+ const why={};L.forEach(x=>Object.entries(x.why).forEach(([n,v])=>{why[n]=(why[n]||0)+v}));
+ const resp=(L[0]?.resp||[]).map((r,k)=>{const v=cat(x=>x.resp[k].v.map(y=>({...y,t:x.resp[k].t}))),ts=v.length?v.map(y=>y.t):L.map(x=>x.resp[k].t);return {l:r.l,t:Math.round(avg(ts)*10)/10,v,mix:new Set(ts).size>1}});
+ return {many:L.length,work:L.every(x=>x.p.work),its:cat(x=>x.its),rfis:cat(x=>x.rfis),rfiT:resp[0]?.v||[],resp,ct:{exec:cat(x=>x.ct.exec)},priced:cat(x=>x.priced),pend:sum(x=>x.pend),why,none:sum(x=>x.none),ball:add('ball'),open:cat(x=>x.open),multi:sum(x=>x.multi),A:cat(x=>x.A),who:add('who')};
+}
+const dgHome=()=>{const ids=Object.keys(S.projects).filter(id=>!S.projects[id].archived);return ids.length?dgDraw(dgMerge(ids)):''};
+
 /* pieces */
 const dgKey=L=>`<div class="dgk">${L.map(([c,t])=>`<span><i class="${c}"></i>${esc(t)}</span>`).join('')}</div>`;
 const dgCard=(k,t,sub,body,table)=>`<div class="card dgc" data-dgc="${k}"><h3>${t}</h3><p class="sub">${sub}</p>${body}${table?`<details class="dgt" data-dgt="${k}"${(S.dgo||{})[k]?' open':''}><summary>Show as a table</summary><table><thead><tr>${table[0].map((h,i)=>`<th${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${table[1].map(r=>`<tr>${r.map((c,i)=>`<td${i?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:''}</div>`;
@@ -3069,9 +3079,11 @@ function dgBars(rows,hasLate){
  return `<div class="dgb">${rows.map(([n,b])=>{const tip=`${n}: ${hasLate?`${b.on} not overdue, ${b.late} overdue`:b.on}`;return `<div class="dgr" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="l">${esc(n)}</span><span class="t">${b.on?`<i class="on" style="width:${b.on/mx*100}%"></i>`:''}${b.late?`<i class="late" style="width:${b.late/mx*100}%"></i>`:''}</span><b>${b.on+b.late}</b></div>`}).join('')}</div>`;
 }
 
-function dgDash(pid){
- const X=dgData(pid),{p}=X,unit=p.work?'working days':'days',out=[];
- if(!X.its.length&&!X.A.length)return `<section class="sec dg"><div class="sh"><h2>Trends</h2></div><div class="empty">Charts appear here once this project has RFIs, submittals, changes or action items.</div></section>`;
+const dgDash=pid=>dgDraw(dgData(pid));
+/* X is dgData (one project) or dgMerge (Home) */
+function dgDraw(X){
+ const many=X.many||0,unit=(many?X.work:X.p.work)?'working days':'days',out=[],rf=i=>{const q=X.p||pj(i.pid);return (many&&q.no?q.no+' ':'')+ref(i,q)};
+ if(!X.its.length&&!X.A.length)return `<section class="sec dg"><div class="sh"><h2>Trends</h2></div><div class="empty">Charts appear here once ${many?'a project':'this project'} has RFIs, submittals, changes or action items.</div></section>`;
  /* cost of changes */
  {const t='Cost of changes',bare=X.ct.exec.length-X.ct.exec.filter(i=>num(i.amount)).length,note=bare?` ${dgPl(bare,'executed change order')} ${bare===1?'has':'have'} no amount, so ${bare===1?'it is':'they are'} not counted.`:'';
   if(!X.priced.length&&!X.pend)out.push(dgNone('cost',t,'Executed change orders added up by month',X.ct.exec.length?note.trim()+' Enter the amounts to draw this chart.':'No changes with an amount yet.'));
@@ -3087,14 +3099,14 @@ function dgDash(pid){
    const body=dgPlot(tk,String,ms,y=>`<div class="dgcols">${ms.map((m,i)=>{const tip=`${dgMon(m,1)}: ${a[i]} received, ${b[i]} answered`;return `<div tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><i class="pale" style="height:${y(a[i])}%"></i><i class="on" style="height:${y(b[i])}%"></i></div>`}).join('')}</div>`);
    out.push(dgCard('rfi',t,`${X.rfis.length} received, ${X.rfis.length-op} answered, ${op} open.${n===12?' The chart shows the last 12 months.':''}${imp?` ${dgPl(imp,'imported RFI')} ${imp===1?'has':'have'} only one date, used for both.`:''}`,body+dgKey([['pale','Received'],['on','Answered']]),[['Month','Received','Answered'],ms.map((m,i)=>[dgMon(m,1),a[i],b[i]])]))}}
  /* each RFI's response time */
- {const t='RFI response time',tg=num(p.rfiDays),V=X.rfiT;
-  if(!V.length)out.push(dgNone('dots',t,`Target ${dgPl(tg,unit.replace(/s$/,''))}`,X.rfis.some(dgImported)?'The imported RFIs have only one date each, so there is no response time to show. Set “Answered on” on an RFI to add it here.':'Dots appear here as RFIs are answered.'));
-  else{const ms=dgMonths(V.map(v=>v.d.slice(0,7)).sort()[0]),n=ms.length,W=V.filter(v=>ms.includes(v.d.slice(0,7))),cap=Math.max(tg*4,10),top=Math.min(Math.max(tg*1.3,...W.map(v=>v.n)),cap),tk=dgTicks(0,top,1),hi=tk[tk.length-1],over=W.filter(v=>v.n>hi).length,ok=V.filter(v=>v.n<=tg).length;
-   const body=dgPlot(tk,String,ms,y=>`<div class="dgtar" style="bottom:${y(tg)}%"><span>Target ${tg}</span></div>${ms.map((m,i)=>{const L=W.filter(v=>v.d.slice(0,7)===m),seen={};return L.map(v=>{const h=Math.min(v.n,hi),same=L.filter(u=>Math.min(u.n,hi)===h).length,k=seen[h]=(seen[h]??-1)+1,w=Math.min(11,Math.floor(34/Math.max(1,same-1))),tip=`${ref(v.i,p)}: answered in ${v.n} ${unit}`;return `<button type="button" class="dgdot${v.n>tg?' late':''}" data-item="${esc(v.i.id)}" style="left:calc(${(i+.5)/n*100}% + ${((k-(same-1)/2)*w).toFixed(1)}px);bottom:${y(h)}%" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></button>`}).join('')}).join('')}`);
-   out.push(dgCard('dots',t,`Each dot is one RFI. ${ok} of ${V.length} answered within target, average ${dgN(dgAvg(V.map(v=>v.n)))} ${unit}.${over?` ${over} took longer than ${hi} and ${over===1?'sits':'sit'} on the top line.`:''}`,body+dgKey([['on','Within target'],['late','Over target']]),[['RFI','Answered','Days'],[...V].sort((a,b)=>b.d.localeCompare(a.d)).map(v=>[ref(v.i,p),fd(v.d),v.n])]))}}
+ {const t='RFI response time',R0=X.resp[0],tg=R0?R0.t:0,mix=!!(R0&&R0.mix),V=X.rfiT,tOf=v=>v.t??tg,mt=Math.max(tg,...V.map(tOf));
+  if(!V.length)out.push(dgNone('dots',t,mix?'Against each project’s target':`Target ${dgPl(tg,unit.replace(/s$/,''))}`,X.rfis.some(dgImported)?'The imported RFIs have only one date each, so there is no response time to show. Set “Answered on” on an RFI to add it here.':'Dots appear here as RFIs are answered.'));
+  else{const ms=dgMonths(V.map(v=>v.d.slice(0,7)).sort()[0]),n=ms.length,W=V.filter(v=>ms.includes(v.d.slice(0,7))),cap=Math.max(mt*4,10),top=Math.min(Math.max(mt*1.3,...W.map(v=>v.n)),cap),tk=dgTicks(0,top,1),hi=tk[tk.length-1],over=W.filter(v=>v.n>hi).length,ok=V.filter(v=>v.n<=tOf(v)).length;
+   const body=dgPlot(tk,String,ms,y=>`${mix?'':`<div class="dgtar" style="bottom:${y(tg)}%"><span>Target ${tg}</span></div>`}${ms.map((m,i)=>{const L=W.filter(v=>v.d.slice(0,7)===m),seen={};return L.map(v=>{const h=Math.min(v.n,hi),bd=u=>Math.round(Math.min(u.n,hi)/hi*180/11),same=L.filter(u=>bd(u)===bd(v)).length,k=seen[bd(v)]=(seen[bd(v)]??-1)+1,w=Math.min(11,Math.floor(34/Math.max(1,same-1))),tip=`${rf(v.i)}: answered in ${v.n} ${unit}${mix?`, target ${tOf(v)}`:''}`;return `<button type="button" class="dgdot${v.n>tOf(v)?' late':''}" data-item="${esc(v.i.id)}" style="left:calc(${(i+.5)/n*100}% + ${((k-(same-1)/2)*w).toFixed(1)}px);bottom:${y(h)}%" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></button>`}).join('')}).join('')}`);
+   out.push(dgCard('dots',t,`Each dot is one RFI. ${ok} of ${V.length} answered within ${mix?'its project’s target':'target'}, average ${dgN(dgAvg(V.map(v=>v.n)))} ${unit}.${over?` ${over} took longer than ${hi} and ${over===1?'sits':'sit'} on the top line.`:''}`,body+dgKey([['on','Within target'],['late','Over target']]),[['RFI','Answered','Days'],[...V].sort((a,b)=>b.d.localeCompare(a.d)).map(v=>[rf(v.i),fd(v.d),v.n])]))}}
  /* averages against the targets on Project & team */
  {const R=X.resp,mx=Math.max(...R.map(r=>Math.max(r.t*1.5,Math.min(r.v.length?dgAvg(r.v.map(v=>v.n)):0,r.t*3))),1);
-  out.push(dgCard('resp','Response times',`Average ${unit}. The upright line is the target set on Project &amp; team.`,`<div class="dgm">${R.map(r=>{const a=r.v.length?dgAvg(r.v.map(v=>v.n)):null,late=a!==null&&a>r.t,tip=a===null?`${r.l}: no dates recorded yet`:`${r.l}: average ${dgN(a)} ${unit} over ${dgPl(r.v.length,'record')}, target ${r.t}`;
+  out.push(dgCard('resp','Response times',`Average ${unit}. The upright line is the target set on Project &amp; team${R.some(r=>r.mix)?', averaged where projects differ':''}.`,`<div class="dgm">${R.map(r=>{const a=r.v.length?dgAvg(r.v.map(v=>v.n)):null,late=a!==null&&a>r.t,tip=a===null?`${r.l}: no dates recorded yet`:`${r.l}: average ${dgN(a)} ${unit} over ${dgPl(r.v.length,'record')}, target ${r.t}`;
    return `<div class="dgmr" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><div class="h"><span>${esc(r.l)}</span><span>${a===null?'<span class="sub">No dates yet</span>':`<b>${dgN(a)}</b> <span class="sub">of ${r.t} days</span>`}</span></div><div class="tr">${a===null?'':`<i class="${late?'late':'on'}" style="width:${Math.min(a/mx*100,100)}%"></i>`}<u style="left:${r.t/mx*100}%"></u></div></div>`}).join('')}</div>`+dgKey([['on','Within target'],['late','Over target']])))}
  /* why, who, actions */
  {const n=Object.values(X.why).reduce((a,b)=>a+b,0);
@@ -3103,7 +3115,7 @@ function dgDash(pid){
   out.push(B.length?dgCard('ball','Who has the ball',`${dgPl(X.open.length,'open item')}, ${lt} overdue.${X.multi?' An item out with several consultants counts once for each.':''}`,dgBars(B,1)+dgKey([['on','Not overdue'],['late','Overdue']])):dgNone('ball','Who has the ball','Open items by who has to act','No open items.'));
   const W=Object.entries(X.who),o=X.A.filter(r=>r.status!=='Done'),al=W.reduce((t,[,b])=>t+b.late,0);
   out.push(W.length?dgCard('acts','Action items',`${o.length} open, ${al} overdue, ${X.A.length-o.length} done`,dgBars(W,1)+dgKey([['on','Not overdue'],['late','Overdue']])):dgNone('acts','Action items','Open action items by person',X.A.length?`All ${X.A.length} are done.`:'No action items yet.'))}
- return `<section class="sec dg"><div class="sh"><h2>Trends</h2><span class="note">Drawn from this project’s own records.</span></div><div class="dg2">${out.slice(0,4).join('')}</div><div class="dg3">${out.slice(4).join('')}</div></section>`;
+ return `<section class="sec dg"><div class="sh"><h2>Trends</h2><span class="note">${many?`All ${dgPl(many,'active project')} together. Open a project for its own charts.`:'Drawn from this project’s own records.'}</span></div><div class="dg2">${out.slice(0,4).join('')}</div><div class="dg3">${out.slice(4).join('')}</div></section>`;
 }
 /* one tooltip for every mark, on hover, tap and keyboard focus */
 {let tip=null;const hide=()=>{if(tip)tip.hidden=true},show=e=>{const m=e.target.closest&&e.target.closest('.dg [data-tip]');if(!m){hide();return}
@@ -3112,7 +3124,7 @@ function dgDash(pid){
   tip.style.left=Math.max(8,Math.min(innerWidth-w-8,cx-w/2))+'px';tip.style.top=(top<8?r.bottom+8:top)+'px'};
  document.addEventListener('pointerover',show);document.addEventListener('focusin',show);document.addEventListener('focusout',hide);window.addEventListener('scroll',hide,true);window.addEventListener('hashchange',hide);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
- document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('button.dgdot');if(d&&S.items[d.dataset.item]){hide();openItem(d.dataset.item)}});
+ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('button.dgdot');const it=d&&S.items[d.dataset.item];if(it){hide();if(it.pid!==S.pid){S.pid=it.pid;ls.set('ca.pid',it.pid);render()}openItem(d.dataset.item)}});
  document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.dgt)(S.dgo=S.dgo||{})[d.dataset.dgt]=d.open},true)}
 
 /* ---------- dashboard ---------- */
@@ -3218,7 +3230,7 @@ function vHome(){
  const allBlock=`<section class="sec"><div class="sh"><h2>All projects</h2>${CAN?'<button class="btn pri sm" data-a="newp">New project</button>':''}<span class="note">${active.length} active${nArch?' · '+nArch+' archived':''} on iterate-construct.</span></div>
  <div class="filters"><div class="seg">${[['active','Active'],['archived','Archived'],['all','All']].map(([v,l])=>`<button data-hm="st" data-v="${v}" aria-pressed="${f.st===v}">${l}</button>`).join('')}</div><input class="q" type="search" data-hm="q" placeholder="Search project number, name, owner, contractor" value="${esc(f.q)}" aria-label="Search projects"></div>
  ${list.length?`<table class="stack hm-tbl"><thead><tr><th>No.</th><th>Project</th><th>You</th><th class="n">Open items</th><th class="n">On our desk</th><th class="n">Overdue</th><th class="n">Assigned to you</th></tr></thead><tbody>${list.map(row).join('')}</tbody>${list.length>1?`<tfoot><tr class="hm-tot"><td></td><td><b>Total · ${list.length} projects</b></td><td></td>${['open','desk','late','mine'].map(k=>{const t=list.reduce((x,id)=>x+st[id][k],0);return `<td class="n"><b${k==='late'&&t?' class="hm-late"':''}>${t}</b></td>`}).join('')}</tr></tfoot>`:''}</table>`:`<div class="empty">${q?'No project matches “'+esc(f.q)+'”.':'No projects here.'}</div>`}</section>`;
- return myBlock+allBlock;
+ return myBlock+dgHome()+allBlock;
 }
 let hmQT;
 document.addEventListener('click',e=>{const el=e.target.closest('[data-hm]');if(!el||el.tagName==='INPUT')return;const a=el.dataset.hm;
@@ -13287,7 +13299,7 @@ document.addEventListener('click',async e=>{
 .dgcols{position:absolute;inset:0;display:flex}.dgcols>div{flex:1 1 0;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-radius:6px}.dgcols i{width:min(18px,34%);border-radius:4px 4px 0 0}
 .dgh{position:absolute;top:0;bottom:0;border-radius:6px}.dgcols>div:hover,.dgh:hover{background:var(--dggrid)}
 .dgpend{position:absolute;width:16px;margin-left:-8px;border-radius:4px;background:var(--dgpale)}
-.dgdot{position:absolute;width:12px;height:12px;margin:0 0 -6px -6px;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--dgon);min-height:0;min-width:0}.dgdot.late{background:var(--dglate)}button.dgdot{cursor:pointer}button.dgdot::after{content:"";position:absolute;inset:-5px}button.dgdot:hover,button.dgdot:focus-visible{z-index:2;transform:scale(1.35)}
+.dgdot{position:absolute;width:12px;height:12px;margin:0 0 -6px -6px;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--dgon);min-height:0;min-width:0}.dgdot.late{background:var(--dglate)}button.dgdot{cursor:pointer}button.dgdot::after{content:"";position:absolute;inset:-3px}button.dgdot:hover,button.dgdot:focus-visible{z-index:2;transform:scale(1.35)}
 .dgtar{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mute)}.dgtar span{position:absolute;right:0;bottom:3px;font-size:12px;font-weight:600;color:var(--ink)}
 .dgb{display:flex;flex-direction:column;gap:2px}.dgr{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2em;gap:10px;align-items:center;font-size:14px;padding:4px 0;border-radius:6px}.dgr .l{overflow-wrap:anywhere;line-height:1.3}.dgr .t{display:flex;gap:2px;height:14px}.dgr .t i:last-child{border-radius:0 4px 4px 0}.dgr b{text-align:right;font-weight:600}
 .dgm{display:flex;flex-direction:column;gap:13px}.dgmr .h{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}.dgmr .h>span:last-child{white-space:nowrap}.dgmr .tr{position:relative;height:10px;border-radius:0 4px 4px 0;background:var(--dgtrack)}.dgmr .tr i{display:block;height:100%;border-radius:0 4px 4px 0}.dgmr u{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--ink)}
