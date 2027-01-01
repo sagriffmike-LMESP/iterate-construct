@@ -227,6 +227,11 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Owner forms**: place the Signature field on the form. If it isn't placed, the signature goes on an attached page.
 - Code: `sgnGet()` (own signature), `sgnAsk(q)` (prompt), `it._sig` on the copy passed to the PDF functions, `offSign(rows, sig)` (drawing).
 
+## Unnecessary RFIs (Jan 1)
+- **Answer already in the documents** is an on/off button in the Response part of the RFI form (`items.known`, `'1'` or empty; `rfiKnownBox`). It is saved with the form, can be changed after the response is issued, and each change is in the RFI's history.
+- **It never prints.** The response PDF, an owner's own form and the email each name the fields they use, and this is not one of them. It is not in the CSV export either.
+- **Unnecessary RFIs** on the project dashboard shows the number marked, out of every RFI logged on the project (void ones too), and lists the latest 12. With *Assigned to me* on, it counts only the person's own RFIs.
+
 ## The email that goes with an issued document (Jan 1)
 - **Issue starts an Outlook draft; the platform never sends it.** It covers RFI responses and submittal reviews, from the form, Preview, and the markup viewer. **Email** in the form's footer drafts it again with the issued PDF.
 - **Addresses come from the document's distribution list**, To and Cc as marked (`distOf`). RFIs and submittals now have that list; until one is saved it starts with the contractor's people. Anyone marked without an email address is named, not skipped silently.
