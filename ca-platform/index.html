@@ -3022,6 +3022,99 @@ function projSelect(){
  s.innerHTML=ids.map(id=>{const p=S.projects[id];return `<option value="${esc(id)}"${id===S.pid?' selected':''}>${esc((p.no?p.no+' · ':'')+(p.name||'Untitled'))}${p.archived?' (archived)':''}</option>`}).join('');if(st)st.textContent=s.selectedOptions[0]?s.selectedOptions[0].text:'';
 }
 
+/* ---------- project dashboard charts (Jan 2027): drawn from the project's own records, never from fee or staff data ----------
+   Every number is worked out at render time from items, acts, pins and minutes; nothing is stored. HTML and CSS marks, so the text keeps its size on a phone. */
+const dgDays=(a,b,work)=>{const x=pd(a),y=pd(b);if(!x||!y||y<x)return null;if(!work)return dd(a,b);let n=0;while(x<y){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w<6)n++}return n};
+const dgLogDay=(i,re)=>{const l=(i.log||[]).find(l=>re.test(l.m||''));return l&&l.t?ymd(new Date(l.t)):''};
+/* a record imported from the project folder carries the file's date twice, which says nothing about how long the answer took */
+const dgImported=i=>!!i.closed&&i.closed===i.issued&&/^Imported from the project folder/.test((i.log||[])[0]?.m||'');
+const dgShort=v=>{const a=Math.abs(v),f=n=>String(Math.round(n*10)/10);return (v<0?'−':'')+'$'+(a>=1e6?f(a/1e6)+'M':a>=1e3?f(a/1e3)+'K':f(a))};
+const dgTicks=(lo,hi,whole)=>{const r=(hi-lo)||1,p=Math.pow(10,Math.floor(Math.log10(r/3)));let st=[1,2,2.5,5,10].map(k=>k*p).find(s=>r/s<=4)||p*10;if(whole)st=Math.max(1,Math.ceil(st));const out=[];for(let v=Math.floor(lo/st)*st;;v+=st){out.push(Math.round(v*100)/100);if(v>=hi-st*1e-6)break}return out};
+const dgMonths=from=>{const t=today().slice(0,7);let m=from&&from<t?from:t;const out=[];for(;;){out.push(m);if(m>=t)break;const[y,k]=m.split('-').map(Number);m=k===12?(y+1)+'-01':y+'-'+pad(k+1)}while(out.length<4){const[y,k]=out[0].split('-').map(Number);out.unshift(k===1?(y-1)+'-12':y+'-'+pad(k-1))}return out.slice(-12)};
+const dgMon=(m,y)=>{const[a,b]=m.split('-').map(Number);return new Date(a,b-1,1).toLocaleDateString('en-CA',y?{month:'short',year:'numeric'}:{month:'short'})};
+const dgPl=(n,w)=>n+' '+w+(n===1?'':'s');
+const dgAvg=a=>a.reduce((t,x)=>t+x,0)/a.length;
+const dgN=v=>String(Math.round(v*10)/10);
+
+function dgData(pid){
+ const p=pj(pid),its=itemsOf(pid).filter(i=>i.status!=='Void'&&i.status!=='Not warranty'),T=today(),of=t=>its.filter(i=>i.type===t&&i.status!=='Draft');
+ const span=(i,a,b)=>{const n=dgDays(a,b,p.work);return n===null?null:{i,n,d:b}};
+ const done=(t,st)=>of(t).filter(i=>st.includes(i.status)&&i.closed&&!dgImported(i)).map(i=>span(i,i.issued,i.closed)).filter(Boolean);
+ const rfis=of('RFI'),qts=its.filter(i=>i.type==='QT'),rfiT=done('RFI',['Answered','Closed']);
+ const resp=[['RFIs',p.rfiDays,rfiT],['Submittals',p.subDays,done('SUB',['Returned','Closed'])],
+  ['Contractor pricing',p.pcDays,of('PC').map(i=>{const q=qts.filter(q=>q.for===i.id&&q.issued).map(q=>q.issued).sort()[0];return q?span(i,i.issued,q):null}).filter(Boolean)],
+  ['Quote review',p.qDays??5,qts.map(i=>{const d=dgLogDay(i,/^Status .*→ (Approved|Rejected|Revise and resubmit)/);return d?span(i,i.issued,d):null}).filter(Boolean)],
+  ['Consultant reviews',p.consultDays,its.flatMap(i=>(i.reviews||[]).filter(r=>r.d&&r.sent&&r.back).map(r=>span(i,r.sent,r.back))).filter(Boolean)]
+ ].map(([l,t,v])=>({l,t:num(t),v}));
+ const ct=changeTotals({...p,_id:pid}),priced=ct.exec.filter(i=>num(i.amount)&&pd(i.issued)),pend=ct.pendAmt+ct.cdAmt;
+ const why={};let none=0;its.filter(i=>['PC','CD'].includes(i.type)||(i.type==='CO'&&!(i.linked||[]).length)).forEach(i=>{const r=String(i.reason||'').trim();if(r)why[r]=(why[r]||0)+1;else none++});
+ const ball={},open=its.filter(isOpen);let multi=0;
+ open.forEach(i=>{const o=outTo(i),L=o.length?o.map(r=>[r.d,r.due||i.due]):[[ballOf(i)||'Not set',i.due]];if(L.length>1)multi++;L.forEach(([w,due])=>{const b=ball[w]=ball[w]||{on:0,late:0};if(due&&dd(T,due)<0)b.late++;else b.on++})});
+ const A=actRows(pid),who={};A.filter(r=>r.status!=='Done').forEach(r=>{const w=String(r.who||'').trim()||'Nobody named',b=who[w]=who[w]||{on:0,late:0};if(r.due&&dd(T,r.due)<0)b.late++;else b.on++});
+ return {p,its,rfis,rfiT,resp,ct,priced,pend,why,none,ball,open,multi,A,who};
+}
+
+/* pieces */
+const dgKey=L=>`<div class="dgk">${L.map(([c,t])=>`<span><i class="${c}"></i>${esc(t)}</span>`).join('')}</div>`;
+const dgCard=(k,t,sub,body,table)=>`<div class="card dgc" data-dgc="${k}"><h3>${t}</h3><p class="sub">${sub}</p>${body}${table?`<details class="dgt" data-dgt="${k}"${(S.dgo||{})[k]?' open':''}><summary>Show as a table</summary><table><thead><tr>${table[0].map((h,i)=>`<th${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${table[1].map(r=>`<tr>${r.map((c,i)=>`<td${i?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:''}</div>`;
+const dgNone=(k,t,sub,msg)=>dgCard(k,t,sub,`<div class="dgn">${msg}</div>`);
+function dgPlot(ticks,fmt,months,marks){
+ const lo=ticks[0],hi=ticks[ticks.length-1],y=v=>(v-lo)/(hi-lo)*100;
+ return `<div class="dgp"><div class="dga">${ticks.map(v=>`<div class="dgy${v===0?' z':''}" style="bottom:${y(v)}%"><span>${esc(fmt(v))}</span></div>`).join('')}${marks(y)}</div><div class="dgx${months.length>7?' many':''}">${months.map(m=>`<span>${esc(dgMon(m))}</span>`).join('')}</div></div>`;
+}
+function dgBars(rows,hasLate){
+ rows.sort((a,b)=>(b[1].on+b[1].late)-(a[1].on+a[1].late)||b[1].late-a[1].late||a[0].localeCompare(b[0]));
+ if(rows.length>8){const r=rows.slice(7).reduce((t,[,b])=>({on:t.on+b.on,late:t.late+b.late}),{on:0,late:0});rows=[...rows.slice(0,7),[`${rows.length-7} others`,r]]}
+ const mx=Math.max(...rows.map(([,b])=>b.on+b.late),1);
+ return `<div class="dgb">${rows.map(([n,b])=>{const tip=`${n}: ${hasLate?`${b.on} not overdue, ${b.late} overdue`:b.on}`;return `<div class="dgr" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="l">${esc(n)}</span><span class="t">${b.on?`<i class="on" style="width:${b.on/mx*100}%"></i>`:''}${b.late?`<i class="late" style="width:${b.late/mx*100}%"></i>`:''}</span><b>${b.on+b.late}</b></div>`}).join('')}</div>`;
+}
+
+function dgDash(pid){
+ const X=dgData(pid),{p}=X,unit=p.work?'working days':'days',out=[];
+ if(!X.its.length&&!X.A.length)return `<section class="sec dg"><div class="sh"><h2>Trends</h2></div><div class="empty">Charts appear here once this project has RFIs, submittals, changes or action items.</div></section>`;
+ /* cost of changes */
+ {const t='Cost of changes',bare=X.ct.exec.length-X.ct.exec.filter(i=>num(i.amount)).length,note=bare?` ${dgPl(bare,'executed change order')} ${bare===1?'has':'have'} no amount, so ${bare===1?'it is':'they are'} not counted.`:'';
+  if(!X.priced.length&&!X.pend)out.push(dgNone('cost',t,'Executed change orders added up by month',X.ct.exec.length?note.trim()+' Enter the amounts to draw this chart.':'No changes with an amount yet.'));
+  else{const ms=dgMonths(X.priced.map(i=>i.issued.slice(0,7)).sort()[0]),cum=ms.map(m=>X.priced.filter(i=>i.issued.slice(0,7)<=m).reduce((a,i)=>a+num(i.amount),0)),end=cum[cum.length-1],all=end+X.pend;
+   const tk=dgTicks(Math.min(0,...cum,all),Math.max(0,...cum,all)||1),n=ms.length,x=i=>(i+.5)/n*100;
+   const body=dgPlot(tk,dgShort,ms,y=>{const P=cum.map((v,i)=>x(i).toFixed(2)+','+(100-y(v)).toFixed(2)),z=(100-y(0)).toFixed(2);
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${x(0)},${z} ${P.join(' ')} ${x(n-1)},${z}"/><polyline points="${P.join(' ')}"/></svg>${X.pend?`<i class="dgpend" style="left:${x(n-1)}%;bottom:${Math.min(y(end),y(all))}%;height:${Math.abs(y(all)-y(end))}%"></i>`:''}<i class="dgdot end" style="left:${x(n-1)}%;bottom:${y(end)}%"></i>${ms.map((m,i)=>{const last=i===n-1,tip=`${dgMon(m,1)}: ${money(cum[i])} executed${last&&X.pend?`, ${money(X.pend)} pending`:''}`;return `<div class="dgh" style="left:${i/n*100}%;width:${100/n}%" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></div>`}).join('')}`});
+   out.push(dgCard('cost',t,`${esc(money(end))} executed${X.pend?`, ${esc(money(X.pend))} pending, ${esc(money(all))} if all of it goes ahead`:''}.${note}`,body+dgKey([['on','Executed, by change order date'],...(X.pend?[['pale','Pending']]:[])]),[['Month','Executed to date'],[...ms.map((m,i)=>[dgMon(m,1),money(cum[i])]),...(X.pend?[['Pending',money(X.pend)]]:[])]]))}}
+ /* RFIs received and answered */
+ {const t='RFIs received and answered',R=X.rfis.filter(i=>pd(i.issued)),an=R.filter(i=>['Answered','Closed'].includes(i.status)),imp=an.filter(dgImported).length,op=X.rfis.filter(isOpen).length;
+  if(!R.length)out.push(dgNone('rfi',t,'By month','No RFIs yet.'));
+  else{const ms=dgMonths(R.map(i=>i.issued.slice(0,7)).sort()[0]),c=(L,k)=>ms.map(m=>L.filter(i=>String(i[k]||'').slice(0,7)===m).length),a=c(R,'issued'),b=c(an,'closed'),tk=dgTicks(0,Math.max(...a,...b,1),1),n=ms.length;
+   const body=dgPlot(tk,String,ms,y=>`<div class="dgcols">${ms.map((m,i)=>{const tip=`${dgMon(m,1)}: ${a[i]} received, ${b[i]} answered`;return `<div tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><i class="pale" style="height:${y(a[i])}%"></i><i class="on" style="height:${y(b[i])}%"></i></div>`}).join('')}</div>`);
+   out.push(dgCard('rfi',t,`${X.rfis.length} received, ${X.rfis.length-op} answered, ${op} open.${n===12?' The chart shows the last 12 months.':''}${imp?` ${dgPl(imp,'imported RFI')} ${imp===1?'has':'have'} only one date, used for both.`:''}`,body+dgKey([['pale','Received'],['on','Answered']]),[['Month','Received','Answered'],ms.map((m,i)=>[dgMon(m,1),a[i],b[i]])]))}}
+ /* each RFI's response time */
+ {const t='RFI response time',tg=num(p.rfiDays),V=X.rfiT;
+  if(!V.length)out.push(dgNone('dots',t,`Target ${dgPl(tg,unit.replace(/s$/,''))}`,X.rfis.some(dgImported)?'The imported RFIs have only one date each, so there is no response time to show. Set “Answered on” on an RFI to add it here.':'Dots appear here as RFIs are answered.'));
+  else{const ms=dgMonths(V.map(v=>v.d.slice(0,7)).sort()[0]),n=ms.length,W=V.filter(v=>ms.includes(v.d.slice(0,7))),cap=Math.max(tg*4,10),top=Math.min(Math.max(tg*1.3,...W.map(v=>v.n)),cap),tk=dgTicks(0,top,1),hi=tk[tk.length-1],over=W.filter(v=>v.n>hi).length,ok=V.filter(v=>v.n<=tg).length;
+   const body=dgPlot(tk,String,ms,y=>`<div class="dgtar" style="bottom:${y(tg)}%"><span>Target ${tg}</span></div>${ms.map((m,i)=>{const L=W.filter(v=>v.d.slice(0,7)===m),seen={};return L.map(v=>{const h=Math.min(v.n,hi),same=L.filter(u=>Math.min(u.n,hi)===h).length,k=seen[h]=(seen[h]??-1)+1,w=Math.min(11,Math.floor(34/Math.max(1,same-1))),tip=`${ref(v.i,p)}: answered in ${v.n} ${unit}`;return `<button type="button" class="dgdot${v.n>tg?' late':''}" data-item="${esc(v.i.id)}" style="left:calc(${(i+.5)/n*100}% + ${((k-(same-1)/2)*w).toFixed(1)}px);bottom:${y(h)}%" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></button>`}).join('')}).join('')}`);
+   out.push(dgCard('dots',t,`Each dot is one RFI. ${ok} of ${V.length} answered within target, average ${dgN(dgAvg(V.map(v=>v.n)))} ${unit}.${over?` ${over} took longer than ${hi} and ${over===1?'sits':'sit'} on the top line.`:''}`,body+dgKey([['on','Within target'],['late','Over target']]),[['RFI','Answered','Days'],[...V].sort((a,b)=>b.d.localeCompare(a.d)).map(v=>[ref(v.i,p),fd(v.d),v.n])]))}}
+ /* averages against the targets on Project & team */
+ {const R=X.resp,mx=Math.max(...R.map(r=>Math.max(r.t*1.5,Math.min(r.v.length?dgAvg(r.v.map(v=>v.n)):0,r.t*3))),1);
+  out.push(dgCard('resp','Response times',`Average ${unit}. The upright line is the target set on Project &amp; team.`,`<div class="dgm">${R.map(r=>{const a=r.v.length?dgAvg(r.v.map(v=>v.n)):null,late=a!==null&&a>r.t,tip=a===null?`${r.l}: no dates recorded yet`:`${r.l}: average ${dgN(a)} ${unit} over ${dgPl(r.v.length,'record')}, target ${r.t}`;
+   return `<div class="dgmr" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><div class="h"><span>${esc(r.l)}</span><span>${a===null?'<span class="sub">No dates yet</span>':`<b>${dgN(a)}</b> <span class="sub">of ${r.t} days</span>`}</span></div><div class="tr">${a===null?'':`<i class="${late?'late':'on'}" style="width:${Math.min(a/mx*100,100)}%"></i>`}<u style="left:${r.t/mx*100}%"></u></div></div>`}).join('')}</div>`+dgKey([['on','Within target'],['late','Over target']])))}
+ /* why, who, actions */
+ {const n=Object.values(X.why).reduce((a,b)=>a+b,0);
+  out.push(n?dgCard('why','Why changes happen',`${n} of ${dgPl(n+X.none,'change')} ${n===1?'has':'have'} a reason chosen`,dgBars(Object.entries(X.why).map(([k,v])=>[k,{on:v,late:0}]))):dgNone('why','Why changes happen','By the reason chosen on each change',X.none?`None of the ${dgPl(X.none,'change')} ${X.none===1?'has':'have'} a reason chosen yet.`:'No changes yet.'));
+  const B=Object.entries(X.ball),lt=X.open.filter(i=>i.due&&dd(today(),i.due)<0).length;
+  out.push(B.length?dgCard('ball','Who has the ball',`${dgPl(X.open.length,'open item')}, ${lt} overdue.${X.multi?' An item out with several consultants counts once for each.':''}`,dgBars(B,1)+dgKey([['on','Not overdue'],['late','Overdue']])):dgNone('ball','Who has the ball','Open items by who has to act','No open items.'));
+  const W=Object.entries(X.who),o=X.A.filter(r=>r.status!=='Done'),al=W.reduce((t,[,b])=>t+b.late,0);
+  out.push(W.length?dgCard('acts','Action items',`${o.length} open, ${al} overdue, ${X.A.length-o.length} done`,dgBars(W,1)+dgKey([['on','Not overdue'],['late','Overdue']])):dgNone('acts','Action items','Open action items by person',X.A.length?`All ${X.A.length} are done.`:'No action items yet.'))}
+ return `<section class="sec dg"><div class="sh"><h2>Trends</h2><span class="note">Drawn from this project’s own records.</span></div><div class="dg2">${out.slice(0,4).join('')}</div><div class="dg3">${out.slice(4).join('')}</div></section>`;
+}
+/* one tooltip for every mark, on hover, tap and keyboard focus */
+{let tip=null;const hide=()=>{if(tip)tip.hidden=true},show=e=>{const m=e.target.closest&&e.target.closest('.dg [data-tip]');if(!m){hide();return}
+  if(!tip){tip=document.createElement('div');tip.id='dgtip';tip.setAttribute('aria-hidden','true');document.body.appendChild(tip)}
+  tip.textContent=m.dataset.tip;tip.hidden=false;const r=m.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,cx=r.left+Math.min(r.width,260)/2,top=m.matches('.dgh')?r.top+6:r.top-h-8;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,cx-w/2))+'px';tip.style.top=(top<8?r.bottom+8:top)+'px'};
+ document.addEventListener('pointerover',show);document.addEventListener('focusin',show);document.addEventListener('focusout',hide);window.addEventListener('scroll',hide,true);window.addEventListener('hashchange',hide);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('button.dgdot');if(d&&S.items[d.dataset.item]){hide();openItem(d.dataset.item)}});
+ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.dgt)(S.dgo=S.dgo||{})[d.dataset.dgt]=d.open},true)}
+
 /* ---------- dashboard ---------- */
 function vDash(o){
  o=o||{};const multi=!!o.pids,pids=o.pids||(S.pid?[S.pid]:[]),mine=multi?!!o.mine:S.mine;
@@ -3099,7 +3192,7 @@ function dashTop(mine){
  if(mine)return seg;
  const rows=[...asg.map(i=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span></td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${isOpen(i)?ballChip(ballOf(i),p):''}</td><td class="n">${dueChip(i.due)}</td></tr>`),
   ...acts.map(r=>`<tr><td><span class="ref">Action</span></td><td>${esc(r.t)}<div class="sub">${esc(r.src)}</div></td><td>${esc(r.who)}</td><td class="n">${dueChip(r.due)}</td></tr>`)];
- return seg+`<section class="sec hm-you"><div class="sh"><h2>Assigned to you</h2><span class="note">Items assigned to you at LM-ESP${MYNAME?' and action items naming '+esc(MYNAME):''}.</span></div>${rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<div class="empty">${ME?'Nothing on this project is assigned to you.':'Open the page signed in to claude.ai to see what is assigned to you.'}</div>`}</section>`;
+ return seg+dgDash(S.pid)+`<section class="sec hm-you"><div class="sh"><h2>Assigned to you</h2><span class="note">Items assigned to you at LM-ESP${MYNAME?' and action items naming '+esc(MYNAME):''}.</span></div>${rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:`<div class="empty">${ME?'Nothing on this project is assigned to you.':'Open the page signed in to claude.ai to see what is assigned to you.'}</div>`}</section>`;
 }
 
 function vHome(){
@@ -13089,6 +13182,32 @@ document.addEventListener('click',async e=>{
 },true);
 }
 </script>
+<style id="dg-css">
+/* ---------- project dashboard charts (Jan 2027) ---------- */
+:root{--dgon:#5b95e8;--dgpale:#466a9e;--dglate:#e5534b;--dggrid:#ffffff14;--dgtrack:#ffffff12}
+:root[data-theme=light]{--dgon:#215aa8;--dgpale:#a9c3e6;--dglate:#c93c37;--dggrid:#14141314;--dgtrack:#14141312}
+.dg2,.dg3{display:grid;gap:18px;align-items:stretch}.dg2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.dg3{margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.dgc{min-width:0;display:flex;flex-direction:column;gap:12px;padding:20px 22px}.dgc h3{margin:0;font-size:17px;line-height:1.3}.dgc>p{margin:-8px 0 0}
+.dgn{flex:1;display:grid;place-items:center;text-align:center;min-height:90px;padding:14px;color:var(--mute);font-size:14px}
+.dg i.on{background:var(--dgon)}.dg i.pale{background:var(--dgpale)}.dg i.late{background:var(--dglate)}
+.dgk{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:auto}.dgk span{display:flex;align-items:center;gap:6px}.dgk i{width:10px;height:10px;border-radius:3px}
+.dgp{padding:10px 4px 0 50px}.dga{position:relative;height:180px}.dga svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dga polygon{fill:var(--dgon);opacity:.12}.dga polyline{fill:none;stroke:var(--dgon);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.dgy{position:absolute;left:0;right:0;border-top:1px solid var(--dggrid)}.dgy.z{border-color:var(--edge2)}.dgy span{position:absolute;right:100%;top:-9px;margin-right:8px;font-size:12px;line-height:18px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dgx{display:flex;padding-top:6px;font-size:12px;color:var(--mute)}.dgx span{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap}
+.dgcols{position:absolute;inset:0;display:flex}.dgcols>div{flex:1 1 0;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-radius:6px}.dgcols i{width:min(18px,34%);border-radius:4px 4px 0 0}
+.dgh{position:absolute;top:0;bottom:0;border-radius:6px}.dgcols>div:hover,.dgh:hover{background:var(--dggrid)}
+.dgpend{position:absolute;width:16px;margin-left:-8px;border-radius:4px;background:var(--dgpale)}
+.dgdot{position:absolute;width:12px;height:12px;margin:0 0 -6px -6px;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--dgon);min-height:0;min-width:0}.dgdot.late{background:var(--dglate)}button.dgdot{cursor:pointer}button.dgdot::after{content:"";position:absolute;inset:-5px}button.dgdot:hover,button.dgdot:focus-visible{z-index:2;transform:scale(1.35)}
+.dgtar{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mute)}.dgtar span{position:absolute;right:0;bottom:3px;font-size:12px;font-weight:600;color:var(--ink)}
+.dgb{display:flex;flex-direction:column;gap:2px}.dgr{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2em;gap:10px;align-items:center;font-size:14px;padding:4px 0;border-radius:6px}.dgr .l{overflow-wrap:anywhere;line-height:1.3}.dgr .t{display:flex;gap:2px;height:14px}.dgr .t i:last-child{border-radius:0 4px 4px 0}.dgr b{text-align:right;font-weight:600}
+.dgm{display:flex;flex-direction:column;gap:13px}.dgmr .h{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}.dgmr .h>span:last-child{white-space:nowrap}.dgmr .tr{position:relative;height:10px;border-radius:0 4px 4px 0;background:var(--dgtrack)}.dgmr .tr i{display:block;height:100%;border-radius:0 4px 4px 0}.dgmr u{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--ink)}
+.dg [tabindex]:focus-visible{outline:2px solid var(--dgon);outline-offset:2px}
+.dgt summary{cursor:pointer;font-size:13px;color:var(--mute)}.dgt table{margin-top:6px;font-size:13px}.dgt[open]{max-height:300px;overflow:auto}
+#dgtip{position:fixed;z-index:80;max-width:280px;padding:7px 10px;border-radius:9px;background:var(--hud);color:#fff;font-size:13px;line-height:1.35;pointer-events:none;box-shadow:0 6px 20px -6px rgba(0,0,0,.5)}#dgtip[hidden]{display:none}
+@media(max-width:600px){.dgx.many span:nth-child(even){visibility:hidden}.dgc{padding:16px}.dgp{padding-left:44px}}
+@media(prefers-reduced-motion:reduce){.dgdot{transition:none}}
+</style>
 <style id="sai-css">
 /* ---------- preliminary submittal review by Claude (Dec 14) ---------- */
 .sai{margin-top:16px;border:1px solid color-mix(in srgb,var(--sky) 35%,var(--line));border-radius:16px;padding:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--sky) 7%,transparent),transparent 140px)}
