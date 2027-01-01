@@ -17,6 +17,15 @@ It runs as a shared claude.ai artifact backed by the artifact's team database. T
 passcode. The page does this check: the database still lets Contributors and Editors delete records directly, so it
 guards against mistakes and casual use, not against someone with technical access.
 
+**Documents on the office server:** the "Link to the document" boxes take file server paths (`L:\...` or `\\server\share\...`) as
+well as https links. The installed Windows app opens the file and can keep offline copies in `Iterate Construct Offline` in the
+user's folder, with a `Project files.html` list that opens without the platform. A browser can only copy the path, or keep a copy
+the person chooses. Paths are never printed in issued PDFs. **Offline files** covers every file
+of the project: linked server files, attachments, issued PDFs, the schedule, contract and O&M documents, and site photos. The Windows app
+saves them on the computer, and **Copy to SharePoint** puts them in the project's SharePoint folder, where the OneDrive app on iPhone and
+Android can keep them offline. Both use the office server's project folders (`04-CA` and its subfolders; the list is `PF_TREE` in the page). Drawings, specifications and contract documents go in `04-CA/00-Contract Documents`, and O&M documents in `04-CA/08-SUBMITTALS/12-Close Out`.
+The platform itself needs a connection on phones.
+
 Project data (drawing sheets, specs, the database) is not kept in this repository.
 
 **SharePoint address:** `index.html` here is the live page with the office's SharePoint address replaced by
