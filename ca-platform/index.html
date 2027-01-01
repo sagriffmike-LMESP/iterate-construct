@@ -519,6 +519,12 @@ table.chreg tfoot td{border-top:2px solid var(--line);background:var(--s1)}
 .dgrid .dgrow>span{min-width:0;overflow-wrap:anywhere}
 .dgrid .dgh{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 2px}
 .distbox select[data-dcc]{width:auto;min-width:72px}
+.dmx{overflow-x:auto}.dmx table{width:100%;border-collapse:separate;border-spacing:0}
+.dmx thead th,.dmx td{text-align:center;white-space:nowrap}.dmx td{padding:4px}
+.dmx th:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--bg);min-width:150px;white-space:normal}
+.dmx tbody th{font:inherit;text-transform:none;letter-spacing:0;color:inherit;border-bottom:1px solid var(--line);padding:6px 8px}
+.dmx .dmg th{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:14px}.dmx .dmg span{position:sticky;left:8px}
+.dmx select{width:auto;min-width:66px;min-height:40px}.dmx select.on{background-color:var(--accsoft);font-weight:600}
 </style>
 <style>
 .pcimp{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}
@@ -3004,7 +3010,7 @@ function render(){
  if(P())loadFRD(S.pid);
  if(v==='drawings'){if(mountFR())return;m.innerHTML=vDrawingsOff();return}else unmountFR();
  setTimeout(()=>{if(S.openFsr&&S.items[S.openFsr]&&!dlg.open){const id=S.openFsr;S.openFsr='';openItem(id)}if(S.openAds&&!dlg.open){S.openAds=0;if(view()==='project')openAddSets()}if(S.openDwm&&!dlg.open){const n=S.openDwm.trim();S.openDwm='';if(view()==='project')openDwgMgr(n)}},0);
- m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({home:vHome,admin:vAdmin,search:vSearch,contract:vContract,codes:vCodes,dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,om:vOm,project:vProject,schedule:vSched})[v]();
+ const keep=dmKeep();m.innerHTML=DOCV[v]?vDocs(DOCV[v]):({home:vHome,admin:vAdmin,search:vSearch,contract:vContract,codes:vCodes,dashboard:vDash,fsrs:vFsrs,specs:vSpecs,changes:vChanges,payments:vPay,deficiencies:vDefs,actions:vActs,closeout:vClose,om:vOm,project:vProject,schedule:vSched})[v]();keep();
 }
 function projSelect(){
  const s=$('#psel'),ids=Object.keys(S.projects).sort((a,b)=>String(S.projects[a].no||S.projects[a].name).localeCompare(String(S.projects[b].no||S.projects[b].name)));
@@ -3268,6 +3274,7 @@ function vProject(){
  ${vOforms(p)}
  <section class="sec"><div class="sh"><h2>Project team</h2>${CAN?'<button class="btn sm pri" data-x="tmopen">Import from communication matrix</button><button class="btn sm" data-a="editp">Edit team</button>':''}<span class="note">Consultants listed here appear as reviewers and as “ball in court” choices.</span></div>
  ${team.length?`<table class="stack"><thead><tr><th>Role</th><th>Discipline</th><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th></tr></thead><tbody>${team.map(m=>`<tr><td>${esc(m.role)}</td><td>${esc(m.disc)}</td><td>${esc(m.co)}</td><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.phone)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No team members yet.${CAN?' <button class="btn sm pri" data-x="tmopen">Import from a communication matrix</button>':''}</div>`}</section>
+ ${vDistMx(p)}
  ${CAN?`<section class="sec"><div class="sh"><h2>Project record</h2></div><div class="filters"><button class="btn" data-a="archive">${p.archived?'Restore project':'Archive project'}</button><button class="btn warn" data-a="delp">Delete project and all its records</button></div><p class="sub" style="margin-top:8px">Deleting a project needs an administrator’s admin portal passcode.</p></section>`:''}`;
 }
 
@@ -3505,7 +3512,7 @@ function fsrGn(){const e=dlg.querySelector('#fsr_gn');if(!e)return null;const d=
 /* distribution: picked from the team like an RFI. A list typed on an earlier report is matched to the team, and the rest goes under Others */
 const fsrDist=it=>Array.isArray(it.distl)?distOf(it):distParseList(it.dist);
 function fsrDistInit(p,it){if(Array.isArray(it.distl))return;const team=distTeam(p);
- if(!String(it.dist||'').trim()){it.distl=team.map(m=>dSnap(m,0));return}
+ if(!String(it.dist||'').trim()){it.distl=distFor(p,'FSR');return}
  const g=distParseList(it.dist),k=new Map(team.map(m=>[dKey(m),m])),L=[],x=[];
  [...g.to,...g.cc].forEach(d=>{const m=k.get(dKey(d));if(m)L.push(dSnap(m,d.cc));else x.push((d.cc?'Cc: ':'')+distLine(d))});
  it.distl=L;it.distx=x.join('\n');it.dist=''}
@@ -6350,6 +6357,8 @@ async function tmSave(btn){
  if(!add.length){toast('Tick at least one person.');return}
  const rep=dlg.querySelector('#tm_replace')?.checked;
  if(rep&&!await ask(`Replace the ${(p.team||[]).length} people on the team with the ${add.length} from ${D.tm.file}?`,'Replace'))return;
+ /* someone who stays on the team keeps their choices under Who gets what */
+ if(rep)add.forEach(r=>{const o=(p.team||[]).find(m=>m.docs&&dKey(m)===dKey(r))||(p.team||[]).find(m=>m.docs&&r.name&&nmz(m.name)===nmz(r.name));if(o)r.docs=o.docs});
  const team=rep?add:[...(p.team||[]),...add];
  btn.disabled=true;
  try{await db.doc('projects/'+S.pid).update({team:JSON.parse(JSON.stringify(team)),updated:new Date().toISOString()});S.projects[S.pid].team=team;closeDlg();render();toast(`${add.length} ${add.length===1?'person':'people'} ${rep?'now make up':'added to'} the team.`)}
@@ -7947,17 +7956,45 @@ const dRole=r=>{const i=DROLES.indexOf(r);return i<0?DROLES.length:i};
 const dKey=m=>String(m.email||'').trim().toLowerCase()||(String(m.name||'').trim().toLowerCase()+'|'+String(m.co||'').trim().toLowerCase());
 const distTeam=p=>(p.team||[]).filter(m=>String(m.name||'').trim()||String(m.email||'').trim());
 const dSnap=(m,cc)=>({name:m.name||'',co:m.co||'',email:m.email||'',role:m.role||'',disc:m.disc||'',cc:cc?1:0});
-const distDefault=p=>distTeam(p).filter(m=>m.role==='Owner'||m.role==='Contractor').map(m=>dSnap(m,0));
+/* who gets what: each person on the team can have docs:{RFI:'to'|'cc'|'no',…}, set on Project & team. A kind that isn't set follows the person's
+   role: contractor on everything, owner on everything but RFIs and submittals, and the whole team on FSRs. PAY is the payment certificate. */
+const DDOC=['RFI','SUB','SI','PC','CD','CO','FSR','PAY'];
+const dGets=(m,t)=>{const v=(m.docs||{})[t];return v?(v==='no'?'':v):t==='FSR'||m.role==='Contractor'||(m.role==='Owner'&&t!=='RFI'&&t!=='SUB')?'to':''};
+const dKind=it=>it.type||'PAY';
+const distFor=(p,t)=>distTeam(p).filter(m=>dGets(m,t)).map(m=>dSnap(m,dGets(m,t)==='cc'));
+function vDistMx(p){
+ const L=(p.team||[]).map((m,i)=>({m,i})).filter(x=>distTeam({team:[x.m]}).length).sort((a,b)=>dRole(a.m.role)-dRole(b.m.role));if(!L.length)return '';
+ const H=t=>t==='PAY'?['Payment',terms(p).cert]:t==='FSR'?['FSR','Field Services Report']:[code(p,t),tname(p,t)],who=m=>m.name||m.email,O=[['to','To'],['cc','Cc'],['no','–']];let last=null;
+ const sel=(x,t)=>{const v=dGets(x.m,t)||'no';return CAN?`<select class="f sm${v==='no'?'':' on'}" data-dm="${x.i}" data-t="${t}" data-m="${esc(dKey(x.m))}" aria-label="${esc(H(t)[1])} for ${esc(who(x.m))}">${O.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}${k==='no'?' aria-label="Not sent"':''}>${l}</option>`).join('')}</select>`:v==='no'?'–':v==='cc'?'Cc':'To'};
+ const rows=L.map(x=>{const m=x.m,role=DROLES.includes(m.role)?m.role:'Other',h=role!==last?`<tr class="dmg"><th colspan="${DDOC.length+(CAN?2:1)}" scope="colgroup"><span>${esc(role==='Consultant'?'Consultants':role==='Other'?'Others':role)}</span></th></tr>`:'';last=role;
+  return `${h}<tr><th scope="row"><b>${esc(who(m))}</b><div class="sub">${esc([m.co,m.disc].filter(Boolean).join(' · '))}</div>${m.email?'':'<div class="warn">No email address</div>'}</th>${DDOC.map(t=>`<td>${sel(x,t)}</td>`).join('')}${CAN?`<td><select class="f sm" data-dm="${x.i}" data-t="*" data-m="${esc(dKey(m))}" aria-label="Set every document for ${esc(who(m))}"><option value="">Set all</option>${O.map(([k,l])=>`<option value="${k}">${k==='no'?'None':l}</option>`).join('')}</select></td>`:''}</tr>`}).join('');
+ return `<section class="sec"><div class="sh"><h2>Who gets what</h2><span class="note">New documents start with these people on their distribution list. You can still change the list on any document. Documents already saved keep theirs.</span></div>
+ <div class="dmx" tabindex="0" role="region" aria-label="Who gets what"><table><thead><tr><th scope="col">Person</th>${DDOC.map(t=>`<th scope="col" title="${esc(H(t)[1])}">${esc(H(t)[0])}</th>`).join('')}${CAN?'<th scope="col">All</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+/* saves run one after another, each on the newest copy of the team */
+let dmQ=Promise.resolve();
+function dmSet(el){
+ const pid=S.pid,i=+el.dataset.dm,key=el.dataset.m,t=el.dataset.t,v=el.value;if(!v)return;
+ const put=docs=>{const team=thaw((S.projects[pid]||{}).team||[]),m=team[i]&&dKey(team[i])===key?team[i]:team.find(x=>dKey(x)===key);if(!m)return null;const was=m.docs;m.docs=docs||{...was,...Object.fromEntries((t==='*'?DDOC:[t]).map(k=>[k,v]))};S.projects[pid]={...S.projects[pid],team};return {team,was}};
+ const first=put();render();if(!first){toast('The team has changed. Try again.');return}
+ dmQ=dmQ.then(async()=>{const c=put();if(!c)return;
+  try{await db.doc('projects/'+pid).update({team:c.team,updated:new Date().toISOString()})}
+  catch(e){console.error(e);put(first.was||{});render();toast(e?.code==='invalid_argument'?'You have view-only access.':'Could not save. Try again.')}});
+}
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-dm]');if(el)dmSet(el)});
+/* the table keeps its sideways position and the selected box when the page is drawn again */
+function dmKeep(){const b=document.querySelector('.dmx'),a=document.activeElement,l=b?b.scrollLeft:0,f=a&&a.dataset&&a.dataset.dm!=null?`[data-dm="${a.dataset.dm}"][data-t="${a.dataset.t}"]`:'';
+ return ()=>{const n=document.querySelector('.dmx');if(!n)return;if(l)n.scrollLeft=l;if(f){const x=n.querySelector(f);if(x)x.focus({preventScroll:true})}}}
 function distBox(it){
- const p=P();if(!Array.isArray(it.distl)){if(['RFI','SUB'].includes(it.type))it.distl=distTeam(p).filter(m=>m.role==='Contractor').map(m=>dSnap(m,0));else if(!D.id)it.distl=distDefault(p)}
+ const p=P();if(!Array.isArray(it.distl)&&(['RFI','SUB'].includes(it.type)||!D.id||it.status==='Draft'))it.distl=distFor(p,dKind(it));
  const sel=Object.fromEntries((it.distl||[]).map(d=>[dKey(d),d])),team=distTeam(p),tk=new Set(team.map(dKey));
  const rows=[...team.map(m=>({m,s:sel[dKey(m)]})),...(it.distl||[]).filter(d=>!tk.has(dKey(d))).map(d=>({m:d,s:d,gone:1}))].sort((a,b)=>dRole(a.m.role)-dRole(b.m.role));
  const dis=CAN?'':' disabled';let lastR=null;
  const list=rows.map(r=>{const m=r.m,on=!!r.s,cc=on&&r.s.cc;const role=DROLES.includes(m.role)?m.role:'Other';const h=role!==lastR?`<div class="dgh">${esc(role==='Consultant'?'Consultants':role==='Other'?'Others':role)}</div>`:'';lastR=role;
-  return `${h}<div class="drow${on?' on':''}" data-drow data-m="${esc(JSON.stringify(dSnap(m,0)))}"><label class="dck"><input type="checkbox" data-dck${on?' checked':''}${dis} aria-label="Include ${esc(m.name||m.email)}"></label><span><b>${esc(m.name||'')}</b>${r.gone?' <span class="warn">(no longer on the team)</span>':''}</span><span>${esc(m.co||'')}${m.disc&&m.role==='Consultant'?`<div class="sub">${esc(m.disc)}</div>`:''}</span><span>${esc(m.email||'')}</span><select class="f sm" data-dcc aria-label="To or Cc"${dis}${on?'':' hidden'}><option value="to"${cc?'':' selected'}>To</option><option value="cc"${cc?' selected':''}>Cc</option></select></div>`}).join('');
+  return `${h}<div class="drow${on?' on':''}" data-drow data-dg="${r.gone?'':dGets(m,dKind(it))}" data-m="${esc(JSON.stringify(dSnap(m,0)))}"><label class="dck"><input type="checkbox" data-dck${on?' checked':''}${dis} aria-label="Include ${esc(m.name||m.email)}"></label><span><b>${esc(m.name||'')}</b>${r.gone?' <span class="warn">(no longer on the team)</span>':''}</span><span>${esc(m.co||'')}${m.disc&&m.role==='Consultant'?`<div class="sub">${esc(m.disc)}</div>`:''}</span><span>${esc(m.email||'')}</span><select class="f sm" data-dcc aria-label="To or Cc"${dis}${on?'':' hidden'}><option value="to"${cc?'':' selected'}>To</option><option value="cc"${cc?' selected':''}>Cc</option></select></div>`}).join('');
  const n=(it.distl||[]).length;
  return `<details class="rt distbox" open><summary>Distribution <span class="sub" data-distn>${n} selected</span></summary>
- ${rows.length?`<div class="filters" style="margin:10px 0 6px">${CAN?'<button class="btn sm" type="button" data-cx="dall">Everyone</button><button class="btn sm" type="button" data-cx="doc">Owner and contractor</button><button class="btn sm" type="button" data-cx="dcons">Add consultants (Cc)</button><button class="btn sm" type="button" data-cx="dnone">Clear</button>':''}<button class="btn sm" type="button" data-cx="dcopy">Copy addresses</button></div><div class="dlist"><div class="drow dhd"><span></span><span>Name</span><span>Company</span><span>Email</span><span>To / Cc</span></div>${list}<div class="dlist" id="dprev_distx">${distGridHtml(distParseList(it.distx),1)}</div></div>`:'<p class="sub">Nobody on the project team yet. Add people on the Project &amp; team page, or import the communication matrix there, to pick who gets this.</p>'}
+ ${rows.length?`<div class="filters" style="margin:10px 0 6px">${CAN?'<button class="btn sm" type="button" data-cx="dteam" title="The people set for this kind of document under Who gets what on Project &amp; team">As set for the team</button><button class="btn sm" type="button" data-cx="dall">Everyone</button><button class="btn sm" type="button" data-cx="doc">Owner and contractor</button><button class="btn sm" type="button" data-cx="dcons">Add consultants (Cc)</button><button class="btn sm" type="button" data-cx="dnone">Clear</button>':''}<button class="btn sm" type="button" data-cx="dcopy">Copy addresses</button></div><div class="dlist"><div class="drow dhd"><span></span><span>Name</span><span>Company</span><span>Email</span><span>To / Cc</span></div>${list}<div class="dlist" id="dprev_distx">${distGridHtml(distParseList(it.distx),1)}</div></div>`:'<p class="sub">Nobody on the project team yet. Add people on the Project &amp; team page, or import the communication matrix there, to pick who gets this.</p>'}
  <div class="fg" style="margin-top:10px">${F('distx','Others not on the team (one per line: name, company <email>; start a line with Cc: to copy them)',{t:'ta',rows:2,w:1})}</div></details>`;
 }
 function readDist(){
@@ -7984,7 +8021,7 @@ const distLine=d=>[d.name,d.co].filter(Boolean).join(', ')+(d.email?' <'+d.email
 function distText(it){const L=it.distl||[],x=String(it.distx||'').split('\n').map(s=>s.trim()).filter(Boolean);
  return {to:L.filter(d=>!d.cc),cc:L.filter(d=>d.cc),x}}
 async function distClick(a,b,e){
- if(!['dall','doc','dcons','dnone','dcopy'].includes(a))return;
+ if(!['dteam','dall','doc','dcons','dnone','dcopy'].includes(a))return;
  const box=b.closest('.distbox');if(!box)return;e.preventDefault();
  const rows=[...box.querySelectorAll('[data-drow]')],M=r=>JSON.parse(r.dataset.m);
  if(a==='dcopy'){readF();const {to,cc,x}=distText(D.data);const em=l=>l.map(d=>d.email?`${d.name?d.name+' ':''}<${d.email}>`:d.name).filter(Boolean).join('; ');
@@ -7992,6 +8029,7 @@ async function distClick(a,b,e){
   if(!txt){toast('Nobody is selected.');return}
   try{await navigator.clipboard.writeText(txt);toast('Addresses copied – paste them into the email.')}catch(err){toast('Copy is not available here.')}return}
  rows.forEach(r=>{const m=M(r),ck=r.querySelector('[data-dck]'),cc=r.querySelector('[data-dcc]');
+  if(a==='dteam'){ck.checked=!!r.dataset.dg;cc.value=r.dataset.dg==='cc'?'cc':'to'}
   if(a==='dall')ck.checked=true;
   if(a==='dnone')ck.checked=false;
   if(a==='doc'){ck.checked=m.role==='Owner'||m.role==='Contractor';if(ck.checked)cc.value='to'}
@@ -8492,7 +8530,7 @@ function drawItem(){
  if(t==='SUB'&&typeof scmpOpen==='function')body+=`<div class="scmpbar"><button type="button" class="btn sm" data-scmp="refs">Compare review comments with their sources</button><span class="sub">Shows each numbered comment beside the specification clause or drawing it cites.</span></div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here. The form is filled in from it.'})+afBoxHtml(it)+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
- if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);else if(t==='SUB')body+=distBox(it);
+ if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);else if(t==='SUB'||t==='SI')body+=distBox(it);
  if(['RFI','SUB','PC','CD'].includes(t)){const cs=consultants(p);body+=`<h4>Consultant reviews</h4>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Result / note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route reviews.</p>'}`}
  if(t==='MIN')body+=mmBox(it)+`<h4>Action items</h4>${rowsEd('actions',[{k:'t',l:'Action'},{k:'who',l:'Who',w:'9em'},{k:'due',l:'Due',t:'date',w:'10em'},{k:'done',l:'Done',t:'cb',w:'3em'}])}`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;

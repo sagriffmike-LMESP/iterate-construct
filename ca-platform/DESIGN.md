@@ -275,3 +275,10 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Action items.** Claude lists the action items with their party. Those for the Consultant (LM-ESP or a sub-consultant, alone or jointly) are added to the record's `actions`, which Action items already lists, with a link to the page. Other parties' items are kept in `mread.other` and can be added one by one.
 - **Carried-over items.** Claude gets the current action list. An item already on it is not added again, but takes a newer due date; one the minutes record as complete is marked Done. Minutes older than the item never change it. An item that later minutes simply drop stays open.
 - Without Claude the PDF is stored and searchable, and **Find action items** reads it later.
+
+## Who gets what (Jan 2027)
+- **Project & team > Who gets what** is a table of the project team against RFI, SUB, SI, PCN, CD, CO, FSR and the payment certificate: To, Cc or not sent, with *Set all* per person. Each change saves at once.
+- **New documents start from it** (`distFor`). The list can still be changed on each document, and **As set for the team** in the Distribution box puts it back. A saved list never changes by itself. A draft made without opening the form (an FSR from the drawings, a CO from a quote) is filled in when it is first opened.
+- **Data:** `projects.team[].docs {RFI: 'to'|'cc'|'no', …}`, `PAY` for certificates, only for what someone has set. Anything not set follows the role (`dGets`): contractor on everything, owner on everything but RFIs and submittals, the whole team on FSRs. Those are the lists documents started with before.
+- Choices stay with the person when the team is edited, and when an import replaces the team (matched by email, then name).
+- **SIs now have the Distribution box**; their PDF already had a place for it. Meeting minutes and quotes have none, since they are received, not issued.
