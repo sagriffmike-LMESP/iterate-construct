@@ -89,8 +89,14 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 ## Review a comment against its source (Dec 17)
 - **Review this comment** on each item of Claude's preliminary review, and **Compare review comments with their sources** under *Review comments*, open a full-screen compare view (`#scmp`, a modal dialog; Esc or Back returns to the form). Left: the submittal, page by page (pdf.js; pictures as they are), opened at the page the comment cites, with zoom and **Mark up**. Right: the source the comment cites: the whole spec section with the clause and its sub-paragraphs highlighted and scrolled into view (`saiSpec`), the drawing detail cut from its sheet (or **Whole sheet**), the AP detail page, or the door / room finish schedule row (with the door's hardware group). **Open in Specifications / on the drawings / the schedule** saves the form and goes there.
 - Review comments typed by hand are read as a numbered list (or lines) from *Review comments*; the reference is read from the text (`scmpParse`): `Spec 08 71 00 2.3.1`, `Detail 4 / A5.5`, `sheet A2.1`, `AP5.01`, `door 1:04`, `room 104`, or any sheet number in the drawing set. The **Source** box changes it (on Claude's items it is saved as the item's source).
-- Bottom bar: the comment (Claude's items: editable, **Accept / Dismiss**, saved as before), comment picker and **‹ Prev / Next ›** (Alt+← / Alt+→; Page Up / Down turn submittal pages), the review result buttons, **PDF** and **Return**.
-- **Submittal form footer:** the review result is a row of buttons at the bottom (Reviewed, Reviewed as noted, Revise and resubmit, Rejected, For information only; click again to clear) instead of the select in the form, with **PDF** and **Return** beside Cancel / Save. **PDF** downloads the review as it stands (the review sheet with the result and comments, then the submittal with its markups) without changing anything. **Return** asks first, saves the form, sets the status to Returned and builds the same PDF, storing it with the submittal as the returned PDF (`it.ret`), exactly like returning from the markup viewer.
+- Bottom bar: the comment (Claude's items: editable, **Accept / Dismiss**, saved as before), comment picker and **‹ Prev / Next ›** (Alt+← / Alt+→; Page Up / Down turn submittal pages), the review result buttons, **Preview**, **PDF** and **Issue**.
+- **Submittal form footer:** the review result is a row of buttons at the bottom (click again to clear) instead of the select in the form, above the save and issue buttons (next section).
+
+## Save, Save & close, Preview, PDF and Issue (Jan 1)
+- The submittal and RFI forms share one set of footer buttons (`docBtns`, `data-subx`, run one at a time by `docRun`). They work on a new record too, without saving and reopening it first.
+- **Save** saves and stays on the form, at the same place (`docSave`). **Save & close** returns to the list. **Preview** shows the PDF in the page (`#pvw`, pdf.js) with what is on the form, without saving or issuing anything; PDF and Issue are also in its bar. **PDF** saves, then downloads. **Issue** saves, sets the status (RFI: Answered; submittal: Returned), stores the PDF with the record (`rpdf` / `ret`) and downloads it; afterwards it reads **Issue again**, and **Issued PDF** / **Returned PDF** opens the stored one.
+- The form is inert while an action runs, so nothing typed is lost when it is redrawn.
+- The markup viewer has **Preview** and **Issue** beside its comments for both, and the compare view has Preview, PDF and Issue.
 
 ## LM-ESP submittal stamp (Dec 17)
 - Review results for submittals are the stamp's: **Reviewed, Not Reviewed, Reviewed as Modified, Revise and Resubmit, Information Only** (`RESULTS`). Earlier values are read through `resNorm` (Reviewed as noted → Reviewed as Modified, For information only → Information Only); a stored "Rejected" is shown as it is.
@@ -197,6 +203,7 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **All projects**: every project on the platform, Active / Archived / All and search (number, name, owner, contractor), with open items, on our desk, overdue and assigned to you. Clicking a project opens its dashboard.
 - **All projects** table ends with a totals row. Home shows no task lists (no LM-ESP desk, to chase, consultants, payment certificates or action items); those are on each project dashboard.
 - **Project dashboard** (`#dashboard`) is always one project: **Team tasks** (everything open for the team, with an **Assigned to you** list on top) or **Assigned to me** (only items assigned to you and action items naming you, by full name or initials). Choosing a project in the top bar while on Home opens its dashboard.
+- **With consultants** lists each item once, with every consultant it is still out with shown once beside it. Due is the earliest outstanding date; each consultant's own date shows only when they differ. The LM-ESP desk shows the same consultants under Ball in court.
 
 ## Auto-fill RFIs and submittals from the contractor's PDF (Dec 17)
 - **Log from the contractor's PDF** on the RFI and Submittals registers opens a new form with the PDF attached (RFI: *Contractor's RFI document*; submittal: *Submittal documents*). Attaching the contractor's document to a form that is new or still has no title or description does the same. A **Fill in from the contractor's PDF** panel under the document can run it again at any time.
@@ -212,3 +219,34 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - The copy button names the project. A PDF whose name starts with another project's number is stopped, with an offer to copy it to that project's folder.
 - `SPD` holds the site address and drive id; they are placeholders in this repository.
 
+- **Issuing closes the record (Jan 1).** An RFI or submittal is set to Closed with today's date, unless it is Void. An RFI or submittal that is Answered, Returned or Closed no longer counts as out with a consultant (`openRev`), so it leaves With consultants on the dashboard. The consultant's row keeps its dates as entered, and comes back if the record is reopened.
+
+## Signatures (Jan 1)
+- **Everyone adds their own**, with the pen button in the header or the first time they issue: drawn in the box with a finger, pen or mouse (a pen's pressure sets the line width, and a resting palm is ignored while a pen is in use), or uploaded as a picture. A photo or scan is turned into ink on a clear background and cut to size. It is stored in `data/users/<id>/signature`, which nobody else can read, the owner included.
+- **Issue asks the signed-in person to sign**: their signature, name, position and date, and a box to tick before **Sign and issue** works. The signature and date are then drawn on the PDF as it is made, before it is stored and emailed. Cancel leaves the document as it was.
+- **The signature always belongs to the name beside it.** If Issued By names someone else, the prompt says it will change to the signer.
+- **The record keeps who signed and when** (`sgn`, and the history), not the picture. Preview and PDF make unsigned copies; the issued PDF is the signed one.
+- **Owner forms**: place the Signature field on the form. If it isn't placed, the signature goes on an attached page.
+- Code: `sgnGet()` (own signature), `sgnAsk(q)` (prompt), `it._sig` on the copy passed to the PDF functions, `offSign(rows, sig)` (drawing).
+
+## Reviewer sign-off before issuing (Jan 1)
+- **RFIs, submittals, SIs, PCNs, CDs, COs, FSRs and certificates for payment** have a **Reviewer** on the form. It is optional; without one, nothing changes.
+- **Send for review** saves the record and notifies the reviewer: a bell in the header with a count, a message when it arrives or the next time they open the platform, and **Reviews for you** on the project dashboard. Nothing is emailed. The reviewer's answer comes back to the sender the same way.
+- The reviewer presses **Mark reviewed and sign** (the same signing prompt as Issue) or **Return with comment**. Only the assigned person gets these.
+- **Nothing is issued until they sign**: Issue, Finalize, Certify, a status change to an issued status (form, RFI register, or a quote moving its PCN / CD along) and the markup viewer all go through `rvGate()`. `RV_NOT` lists the statuses that count as not issued.
+- **A change after the review needs a new review.** Signing stores a fingerprint of everything that prints (`rvPrint`), including markups, site notes and photos; the message names what changed. Status, issue dates, who issued and the distribution list are left out, because issuing sets them or they aren't part of the review.
+- **Reviewed By** prints on the PDF with the signature, name and date. A PDF made before that says it is not reviewed yet. On an owner's form it goes on the attached page.
+- Data: `rv {uid, st ''|sent|ok|back, by, at, note, done{by, name, c, p, at, date, h}}` on the item or claim, written only by `rvSet`, so a form left open can't undo a review. The signature picture is copied to `rvsig/<record id>` when the reviewer signs, since the person issuing can't read someone else's own copy; everyone who can open the platform can read that copy.
+- The page does these checks. As with deleting a project, the database itself doesn't stop someone with technical access.
+
+## Unnecessary RFIs (Jan 1)
+- **Answer already in the documents** is an on/off button in the Response part of the RFI form (`items.known`, `'1'` or empty; `rfiKnownBox`). It is saved with the form, can be changed after the response is issued, and each change is in the RFI's history.
+- **It never prints.** The response PDF, an owner's own form and the email each name the fields they use, and this is not one of them. It is not in the CSV export either.
+- **Unnecessary RFIs** on the project dashboard shows the number marked, out of every RFI logged on the project (void ones too), and lists the latest 12. With *Assigned to me* on, it counts only the person's own RFIs.
+
+## The email that goes with an issued document (Jan 1)
+- **Issue starts an Outlook draft; the platform never sends it.** It covers RFI responses and submittal reviews, from the form, Preview, and the markup viewer. **Email** in the form's footer drafts it again with the issued PDF.
+- **Addresses come from the document's distribution list**, To and Cc as marked (`distOf`). RFIs and submittals now have that list; until one is saved it starts with the contractor's people. Anyone marked without an email address is named, not skipped silently.
+- **Wording is the office's template**, `mailtpl/RFI` and `mailtpl/SUB`, edited in Admin portal > Email templates. It is not under `adm`, because everyone who issues a document has to read it. `MT` holds the starting wording and `MT_F` the fields. A line whose fields are all empty is left out.
+- **Windows app**: the PDF and a JSON file go to a new temp folder, and a fixed PowerShell script opens the draft in classic Outlook with the PDF attached and the person's own signature, then the folder is deleted. Typed text stays in the JSON file, never in the command. If Outlook can't be reached, the email window opens with the reason.
+- **Browser**: a page can't attach files or create a draft, so a window shows the email with links that fill in Outlook, Copy buttons, and the name of the PDF to attach. The new Outlook has no automation for other apps, so it works this way too.

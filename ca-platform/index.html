@@ -13,7 +13,7 @@
    IDEA: the ITERATE shell from iterate-hub.com: top bar with the network mark and wordmark, dark canvas, panels.
    PICTURE: the project title block with live figures in panels; the registers sit under it.
    COLOUR and TYPE: canvas #121314, panel #1c1d1f, ink #ededee, accent #7ea6e6 / #2f6bc0; Avenir Next LT Pro (Nunito Sans fallback), Montserrat wordmark.
-   LAYOUT: 56px bar, title block, tabs, one working column up to 1240px; tables stack under 600px. */
+   LAYOUT: 56px bar, title block, tabs, one working column that fills the screen less --gut each side; tables stack under 600px. */
 :root{color-scheme:dark;--bg:#121314;--card:#1c1d1f;--panel2:#18191b;--s1:#ffffff0a;--s2:#ffffff14;--s3:#ffffff21;--line:#ffffff1a;--edge2:#ffffff2e;--ink:#ededee;--mute:#b0b3b8;--soft:#9a9da2;--faint:#ffffff61;--sky:#7ea6e6;--accs:#2f6bc0;--accsoft:#7ea6e629;--acc:#f08a80;--acci:#ff9f0a;--ok:#32d74b;--hud:#2c2d30;--mark:#d4837a}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f4f5;--card:#fff;--panel2:#f8f9fa;--s1:#14141308;--s2:#1414130f;--s3:#1414131a;--line:#1414131a;--edge2:#1414132e;--ink:#1f2022;--mute:#4b4d4f;--soft:#5c5e61;--faint:#14141361;--sky:#215aa8;--accsoft:#215aa81f;--acc:#b44137;--acci:#8a5300;--ok:#176c32;--hud:#2c2d30;--mark:#215aa8}
 *{box-sizing:border-box;min-width:0}
@@ -43,8 +43,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.sm{min-height:36px;padding:0 13px;font-size:14px;border-radius:12px}
 .btn.warn{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 :focus-visible{outline:2px solid var(--sky);outline-offset:2px}
-.hero{padding:26px max(4vw,16px) 22px}
-.tb{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:20px;align-items:end}
+/* Empty space at each side of the page (title block, every tab, document forms). --area is the width beside the 236px menu.
+   --gut is half of what the old 1240px column left over, capped at 8% of the window so wide and ultrawide screens fill too. */
+:root{--area:calc(100vw - 236px);--gut:clamp(12px,calc(max(0px,(var(--area) - 1240px)/4) + 2vw),8vw)}
+@media(max-width:900px){:root{--area:100vw}}
+.hero{padding:26px var(--gut) 22px}
+.tb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:20px;align-items:end}
 .tb h1{font-size:clamp(26px,3.4vw,38px)}
 .tb .meta{font-size:13.5px;color:var(--mute);margin-top:6px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -111,7 +115,7 @@ tr.gg td{background:var(--s2);font-weight:600}
 .gac{position:absolute;top:2px;height:3px;border-radius:2px;background:var(--ink);opacity:.85;z-index:2}
 .ga{font-size:10px;color:var(--ok);font-weight:700;margin-left:2px}
 /* full-width schedule with sticky names and header */
-main:has(.schsec){max-width:none}
+main:has(.schsec),main:has(.sched){--gut:max(2vw,12px)}
 .schsec .gwrap{scroll-margin-top:calc(var(--hdr,60px) + 8px);max-height:calc(100vh - var(--hdr,60px) - 40px);min-height:360px;overflow:auto;overscroll-behavior:contain;cursor:grab}
 .schsec .gwrap.drag{cursor:grabbing;user-select:none}
 .schsec table.gant{border-collapse:separate;border-spacing:0}
@@ -139,6 +143,8 @@ main:has(.schsec){max-width:none}
     <div class="brand" aria-label="iterate-construct"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".95"><path d="M12.4 70.4 41.6 25.6M12.9 66.6l21.2 26.8M11.1 68.7l53.8-13.4M37.7 28.4l42.6-6.8M31.3 94.2l32.4-40.4M31.5 92.6l28-11.2M61 58l18-38M59.8 55.2l40.4 15.6M76 21.2l38 15.6M72.2 99.4l-41.4-7.8M70.5 101.6l-9-48.2M97.2 72l15.6-38M99.7 68.3l-31.4 32.4M96.7 70.5l24.6-9M109.7 34.6l42.6 26.8M126.7 91.8l24.6-33.6M129.8 91.2 96.2 68.8M141.7 16.9l-31.4 20.2M138.1 16.6l35.8 26.8M150.6 62.5l-11.2-47M147.8 58.7l40.4 24.6M170.8 42.8l22.4-15.6M55.6 82.7l44.8-13.4M120.5 63.6l-9-29.2M119.5 60.3l9 31.4"/></g><g fill="currentColor"><circle cx="14" cy="68" r="7"/><circle cx="40" cy="28" r="5"/><circle cx="33" cy="92" r="9"/><circle cx="62" cy="56" r="4"/><circle cx="78" cy="22" r="6"/><circle cx="70" cy="99" r="5"/><circle cx="98" cy="70" r="8"/><circle cx="112" cy="36" r="4"/><circle cx="128" cy="90" r="6"/><circle cx="140" cy="18" r="5"/><circle cx="150" cy="60" r="9"/><circle cx="172" cy="42" r="5"/><circle cx="186" cy="82" r="6"/><circle cx="192" cy="28" r="4"/><circle cx="58" cy="82" r="3"/><circle cx="120" cy="62" r="3"/></g></svg><span class="wm">iterate<span class="wa">-construct</span></span></div>
     <div class="pselw"><span class="pselt" id="pselt" aria-hidden="true">Loading projects…</span><select id="psel" aria-label="Project"><option>Loading projects…</option></select></div>
     <label class="gsw" title="Search this project or all of iterate-construct (/ or Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="gsq" type="search" data-gs="q" placeholder="Search drawings, specs, RFIs…" aria-label="Search everything" autocomplete="off"><kbd>/</kbd></label>
+    <button class="btn sm" id="rvbell" data-rv="bell" hidden title="Reviews" aria-label="Reviews" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="cnt" hidden></span></button>
+    <button class="btn sm" id="mysig" hidden title="My signature" aria-label="My signature"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3.5 0 6-11 8.5-11S9 17 12 17s2.5-4 4.5-4 1 4 4.5 4"/><path d="M3 21h18"/></svg></button>
     <button class="btn sm" id="newp" hidden>New project</button>
   </div>
 </header>
@@ -165,7 +171,7 @@ main:has(.schsec){max-width:none}
 .hero.hp-on .fig1 .l{color:rgba(255,255,255,.78)}
 .hero.hp-on .fig1.hot{border-color:rgba(240,138,128,.6)}
 .hero.hp-on .fig1.hot .v{color:#ffa399}
-.hp-ctl{position:absolute;top:12px;inset-inline-end:max(4vw,16px);display:flex;gap:6px;z-index:1}
+.hp-ctl{position:absolute;top:12px;inset-inline-end:max(2vw,12px);display:flex;gap:6px;z-index:1}
 .hp-ctl .btn{background:rgba(14,15,18,.55);color:#fff;border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .hp-ctl .btn:hover{background:rgba(14,15,18,.75)}
 .hp-add{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:32px;padding:0 11px;border-radius:10px;border:1px dashed var(--edge2);background:none;color:var(--mute);font-size:13px;font-weight:600;cursor:pointer}
@@ -184,7 +190,7 @@ main:has(.schsec){max-width:none}
 
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+main{padding:24px var(--gut) 64px}
 .sec{margin-bottom:34px}
 .sh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .sh h2{font-size:20px;margin-inline-end:auto}
@@ -201,6 +207,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.soon{background:color-mix(in srgb,var(--acci) 14%,transparent);color:var(--acci)}
 .chip.ok{color:var(--ok)}
 .chip.ours{background:var(--accsoft);color:var(--sky);font-weight:600}
+.balls{display:flex;flex-wrap:wrap;gap:4px 6px}
 .empty{padding:28px;border:1px dashed var(--edge2);border-radius:20px;color:var(--mute);text-align:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
@@ -1765,7 +1772,6 @@ return { destroy(){ try{ flushVisit(); }catch(e){} OFFS.forEach(f=>f()); IV.forE
 .scd.rm,.srm>.scd{border:1px solid var(--edge2);border-radius:99px;padding:0 7px;font-size:12px;font-weight:600;margin:1px 0;display:inline-block}
 .scd.rm:hover,.scd.rm.on{border-color:var(--sky);background:var(--accsoft)}
 .srm{min-width:120px}.srm .ssep{display:none}
-main:has(.sched){max-width:1640px}
 .sdoor th,.sdoor td{padding:7px 7px}.sdoor .snm{min-width:120px}.sdoor .srm{min-width:110px}
 .shw{cursor:pointer;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sky);background:var(--accsoft);border:1px solid color-mix(in srgb,var(--sky) 40%,transparent);border-radius:8px;padding:1px 9px}
 .shw:hover,.shw.on{background:color-mix(in srgb,var(--sky) 26%,transparent)}.shw.miss{color:var(--acc);background:none;border-style:dashed}
@@ -1886,11 +1892,16 @@ const claimsOf=pid=>Object.entries(S.claims).filter(([,c])=>c.pid===pid).map(([i
 const defsOf=pid=>Object.entries(S.defs).filter(([,d])=>d.pid===pid).map(([id,d])=>({id,...d}));
 const consultants=p=>[...new Set((p.team||[]).filter(t=>t.role==='Consultant'&&t.disc).map(t=>t.disc))];
 const parties=p=>['LM-ESP','Contractor','Owner',...consultants(p)];
-const openRev=it=>(it.reviews||[]).filter(r=>r.d&&!r.back);
+/* consultant reviews still out; an RFI or submittal that has been answered, returned or closed waits on nobody */
+const rvDone=it=>['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status);
+const openRev=it=>rvDone(it)?[]:(it.reviews||[]).filter(r=>r.d&&!r.back);
 const ballOf=it=>{const o=openRev(it);if(o.length)return o[0].d;return it.ball||TYPES[it.type]?.ball?.[it.status]||''};
 const isOpen=it=>TYPES[it.type]?.open.includes(it.status);
 const isOurs=(it,p)=>{const b=ballOf(it);return (isOpen(it)&&(b==='LM-ESP'||consultants(p).includes(b)))||(TYPES[it.type].ours||[]).includes(it.status)};
 const dueChip=(due,done)=>{if(!due)return '<span class="sub">—</span>';if(done)return esc(fd(due));const n=dd(today(),due);if(n<0)return `<span class="chip late">${-n}d late</span>`;if(n<=3)return `<span class="chip soon">${n===0?'Today':n+'d'}</span>`;return `<span class="sub">${esc(fd(due))}</span>`};
+/* consultants an item is out with, each once (earliest due date if sent twice) */
+const outTo=it=>{const m=new Map();openRev(it).forEach(r=>{const o=m.get(r.d);if(!o||(r.due||'9')<(o.due||'9'))m.set(r.d,r)});return [...m.values()]};
+const balls=(it,p)=>{const o=outTo(it);return o.length>1?`<div class="balls">${o.map(r=>ballChip(r.d,p)).join('')}</div>`:ballChip(ballOf(it),p)};
 const ballChip=(b,p)=>!b?'':`<span class="chip${b==='LM-ESP'||consultants(p).includes(b)?' ours':''}">${esc(b)}</span>`;
 const nextNum=(pid,type)=>Math.max(0,...itemsOf(pid).filter(i=>i.type===type).map(i=>+i.num||0))+1;
 
@@ -3006,12 +3017,13 @@ function projSelect(){
 function vDash(o){
  o=o||{};const multi=!!o.pids,pids=o.pids||(S.pid?[S.pid]:[]),mine=multi?!!o.mine:S.mine;
  if(!Object.keys(S.projects).length)return `<div class="empty"><h2 style="margin-bottom:8px">Start your first project</h2><p>Set the contract form and jurisdiction, add the team, and the register, changes, payments and closeout tools follow those settings.</p>${CAN?'<button class="btn pri" data-a="newp">Create a project</button>':''}</div>`;
- const desk=[],chase=[],cons={},certs=[],acts=[],dates=[];
+ const desk=[],chase=[],cons=[],certs=[],acts=[],dates=[],known=[];let nRfi=0;
  pids.forEach(pid=>{const p=pj(pid);
   itemsOf(pid).forEach(i=>{
    if(mine&&ME&&i.asg!==ME)return;
+   if(i.type==='RFI'){nRfi++;if(i.known)known.push([p,i])}
    if(isOurs(i,p))desk.push([p,i]);else if(isOpen(i)&&i.due&&dd(today(),i.due)<=2)chase.push([p,i]);
-   openRev(i).forEach(r=>(cons[r.d]=cons[r.d]||[]).push([p,i,r]));
+   const rv=outTo(i);if(rv.length)cons.push([p,i,rv,rv.map(r=>r.due).filter(Boolean).sort()[0]||'']);
   });
   actRows(pid).filter(r=>r.status!=='Done'&&(!mine||meWho(r.who))).forEach(r=>acts.push([p,r]));
   claimsOf(pid).filter(c=>['Received','Under review'].includes(c.status)).forEach(c=>certs.push([p,c,pcDates(p,c).cm]));
@@ -3021,20 +3033,25 @@ function vDash(o){
   schActs(pid).filter(a=>a.ms&&(+a.pct||0)<100&&a.finish>=today()&&a.finish<=addDays(today(),60,false)).forEach(a=>dates.push([p,'Schedule milestone: '+a.name,a.finish]));
  });
  const byDue=(a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'));
- desk.sort(byDue);chase.sort(byDue);
- const row=([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${ballChip(ballOf(i),p)}</td><td class="n">${dueChip(i.due)}</td></tr>`;
+ desk.sort(byDue);chase.sort(byDue);cons.sort((a,b)=>(a[3]||'9').localeCompare(b[3]||'9'));
+ const row=([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${balls(i,p)}</td><td class="n">${dueChip(i.due)}</td></tr>`;
+ /* one row per item; each consultant's own due date shows only when they differ */
+ const conRow=([p,i,rv,due])=>{const split=new Set(rv.map(r=>r.due||'')).size>1,sent=[...new Set(rv.map(r=>r.sent).filter(Boolean))].sort();return `<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}${sent.length?`<div class="sub">Sent ${esc(sent.map(fd).join(' and '))}</div>`:''}</td><td><div class="balls">${rv.map(r=>`<span>${ballChip(r.d,p)}${split?` <span class="sub">${r.due?'due '+esc(fd(r.due)):'no due date'}</span>`:''}</span>`).join('')}</div></td><td class="n">${dueChip(due)}</td></tr>`};
+ known.sort((a,b)=>String(b[1].issued||'').localeCompare(String(a[1].issued||''))||(b[1].num||0)-(a[1].num||0));
+ const knownSec=`<section class="sec" id="dashknown"><div class="sh"><h2>Unnecessary RFIs</h2><span class="note">RFIs marked “Answer already in the documents” on the response. Internal only.</span></div><p class="knownn"><b>${known.length}</b> of ${nRfi} RFI${nRfi===1?'':'s'}${nRfi?` (${Math.round(known.length/nRfi*100)}%)`:''} already answered in the documents</p>${known.length?`<table class="stack"><thead><tr><th>Ref</th><th>Subject</th><th>From</th><th>Received</th></tr></thead><tbody>${known.slice(0,12).map(([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${esc(i.from||'')}</td><td>${esc(fd(i.issued))}</td></tr>`).join('')}</tbody></table>${known.length>12?'<p class="sub">Showing the latest 12.</p>':''}`:''}</section>`;
  const tbl=(rows,empty)=>rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:`<div class="empty">${empty}</div>`;
- return `${multi?'':dashTop(mine)}
+ return `${multi?'':dashTop(mine)+rvDash(S.pid)}
  <div class="grid2">
  <section class="sec"><div class="sh"><h2>On the LM-ESP desk</h2><span class="note">Open items where the ball is with us or one of our consultants, plus our drafts.</span></div>${tbl(desk,'Nothing waiting on LM-ESP.')}</section>
  <section class="sec"><div class="sh"><h2>To chase</h2><span class="note">Items with the contractor or owner that are overdue or due within two days.</span></div>${tbl(chase,'Nobody else is late.')}</section>
  </div>
  <div class="grid2">
- <section class="sec"><div class="sh"><h2>With consultants</h2></div>${Object.keys(cons).length?Object.entries(cons).map(([d,l])=>`<div class="card" style="margin-bottom:10px"><b>${esc(d)}</b> <span class="sub">· ${l.length} out</span><table><tbody>${l.map(([p,i,r])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span> ${esc(i.title)}<div class="sub">Sent ${esc(fd(r.sent))}</div></td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<div class="empty">No reviews out with consultants.</div>'}</section>
+ <section class="sec"><div class="sh"><h2>With consultants</h2></div>${cons.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Consultants</th><th class="n">Due</th></tr></thead><tbody>${cons.map(conRow).join('')}</tbody></table>`:'<div class="empty">No reviews out with consultants.</div>'}</section>
  <section class="sec"><div class="sh"><h2>Payment certificates to issue</h2></div>${certs.length?`<table class="stack"><thead><tr><th>Claim</th><th>Received</th><th class="n">Comments due</th></tr></thead><tbody>${certs.map(([p,c,by])=>`<tr class="go" data-claim="${esc(c.id)}" data-pid="${esc(c.pid)}"><td><span class="ref">Claim ${esc(c.num)}</span><div class="sub">${esc(p.no||p.name)} · period to ${esc(fd(c.period))}</div></td><td>${esc(fd(c.received))}</td><td class="n">${dueChip(by)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No progress claims waiting.</div>'}
  <div class="sh" style="margin-top:26px"><h2>Key dates</h2></div>${dates.length?`<table class="stack"><tbody>${dates.sort((a,b)=>a[2].localeCompare(b[2])).map(([p,l,d])=>`<tr><td>${esc(l)}<div class="sub">${esc(p.no||p.name)}</div></td><td class="n">${dueChip(d)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Add substantial performance dates under Project &amp; team.</div>'}</section>
  </div>
- <section class="sec"><div class="sh"><h2>Open action items</h2><a class="btn sm" href="#actions">All action items</a></div>${acts.length?`<table class="stack"><thead><tr><th>Action</th><th>Who</th><th>From</th><th class="n">Due</th></tr></thead><tbody>${acts.sort((a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'))).slice(0,12).map(([p,r])=>`<tr><td>${esc(r.t)}</td><td>${esc(r.who)}</td><td>${esc(r.src)}${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open action items.</div>'}</section>`;
+ <section class="sec"><div class="sh"><h2>Open action items</h2><a class="btn sm" href="#actions">All action items</a></div>${acts.length?`<table class="stack"><thead><tr><th>Action</th><th>Who</th><th>From</th><th class="n">Due</th></tr></thead><tbody>${acts.sort((a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'))).slice(0,12).map(([p,r])=>`<tr><td>${esc(r.t)}</td><td>${esc(r.who)}</td><td>${esc(r.src)}${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open action items.</div>'}</section>
+ ${knownSec}`;
 }
 
 /* ---------- Home: every project on the platform, the ones you are on, and the platform dashboard (Dec 17) ----------
@@ -3475,7 +3492,7 @@ function drawFsr(){
  const keep=dlg.open?dlg.scrollTop:0;
  openDlg(`<div class="dh"><h3>FSR No. ${esc(X)}${it.status==='Issued'?'':' · draft'}</h3><span class="sub">${esc(fd(it.rday))} · ${obs.length} observation${obs.length===1?'':'s'} · ${esc(it.status)}${it.status==='Issued'&&it.dissued?' '+esc(fd(it.dissued)):''}${it.pdf?' · PDF saved':''}</span></div><div class="db">${body}</div>${foot(`<button class="btn sm" data-a="fsrcopy">Copy report text</button>${it.status==='Issued'?'<button class="btn sm pri" data-a="fsrpdf">Download PDF</button>'+(CAN?'<button class="btn sm" data-a="fsrreopen">Reopen draft</button>':''):(CAN?'<button class="btn sm pri" data-a="fsrfinal">Finalize and PDF</button>':'')}${D.id&&CAN&&it.status!=='Issued'?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}`)}`);
  if(keep)dlg.scrollTop=keep;
- fillNames(dlg);
+ fillNames(dlg);rvMount();
 }
 async function saveFsrPins(){
  const ch={};dlg.querySelectorAll('[data-pin]').forEach(e=>{(ch[e.dataset.pin]=ch[e.dataset.pin]||{})[e.dataset.k]=e.value});
@@ -4316,7 +4333,10 @@ async function buildFsrPdf(pid,it){
  y+=16;need(230);para(std.g,M,W-2*M,9.5,'normal',INK,10);
  font(10,'bold',INK);doc.text(pdfTxt(`End of FSR No. ${X}`),M,y+10);y+=40;
  need(90);doc.setDrawColor(...INK);doc.setLineWidth(0.6);doc.line(M,y+30,M+220,y+30);font(9.5,'bold',INK);doc.text(pdfTxt(it.prep||'Contract Administrator'),M,y+44);font(8.5,'normal',GREY);doc.text('Contract Administrator, LM-ESP',M,y+56);
- if(it.revby){font(8,'bold',GREY);doc.text('REVIEWED BY',M+300,y+20,{charSpace:0.4});font(9.5,'normal',INK);doc.text(pdfTxt(it.revby),M+300,y+34)}
+ const rk=await rvInk(it);
+ if(rk){const X0=M+300;font(8,'bold',GREY);doc.text('REVIEWED BY',X0,y-8,{charSpace:0.4});doc.line(X0,y+30,W-M,y+30);if(rk.sig){const k=Math.min(130/rk.sig.w,32/rk.sig.h);doc.addImage(rk.sig.img,'PNG',X0+2,y+31-rk.sig.h*k,rk.sig.w*k,rk.sig.h*k,undefined,'FAST')}
+  font(9.5,'bold',INK);doc.text(pdfTxt(rk.name),X0,y+44);font(8.5,'normal',GREY);[rk.sub.filter(Boolean).join(', '),rk.sig?fdLong(rk.sig.date):''].filter(Boolean).forEach((t,i)=>doc.text(pdfTxt(t),X0,y+56+i*11))}
+ else if(it.revby){font(8,'bold',GREY);doc.text('REVIEWED BY',M+300,y+20,{charSpace:0.4});font(9.5,'normal',INK);doc.text(pdfTxt(it.revby),M+300,y+34)}
  // ---- header and footer on every sheet ----
  const logo=(document.querySelector('.foot img')||{}).src,n=doc.getNumberOfPages(),foot=pdfTxt(`${p.name||''} — FSR No. ${X} · Comm. ${p.no||''}`);
  for(let i=1;i<=n;i++){doc.setPage(i);if(logo)try{doc.addImage(logo,'PNG',M,24,84,18)}catch(e){}
@@ -4325,6 +4345,7 @@ async function buildFsrPdf(pid,it){
  return doc.output('blob');
 }
 async function finalizeFsr(){
+ await saveFsrPins();if(!await rvGate(D.data,D.id))return;
  const di=dlg.querySelector('#f_dissued');if(di&&!di.value)di.value=today();
  const it=D.data;if(!it.dissued)it.dissued=di?di.value:today();it.status='Issued';D.issueNow=1;
  await saveStd();toast('Saving FSR No. '+String(it.num).padStart(2,'0')+'…');
@@ -4679,11 +4700,11 @@ const offEnd=no=>({fn:c=>{c.need(36);c.y+=16;c.font(9,'bold');c.doc.text(c.txt('
 const offPrep=s=>({fn:c=>{const {doc,M,font}=c,x=M+67.5;c.need(80);c.y+=34;font(9);doc.text('Prepared By:',M,c.y);doc.setDrawColor(...c.INK);doc.setLineWidth(0.6);doc.line(x,c.y+1.5,x+170,c.y+1.5);c.y+=1;
  [[s.name,s.c].filter(Boolean).join(', '),s.p].filter(Boolean).forEach(t=>c.wrap(t,c.W-2*M-67.5,9).forEach(l=>{c.y+=11.25;font(9);doc.text(l,x,c.y)}));c.y+=8}});
 /* Issued By / Approved By, each with room to sign: [label, company, person] */
-const offSign=L=>({fn:c=>{const {doc,M,font,wrap}=c,x=M+78;c.need(L.length*24+12);c.y+=20;
+const offSign=(L,sg)=>({fn:c=>{const {doc,M,font,wrap}=c,x=M+78;c.need(L.length*24+12+(sg?18:0));c.y+=sg?38:20;
  L.forEach(([l,co,who,sub])=>{font(9);if(l)doc.text(l,M,c.y);const h=c.txt((co||'')+(co?': ':''));font(9,'bold');const w=doc.getTextWidth(h);let n=1;
   if(w+doc.getTextWidth(c.txt(who||''))>172){const A=wrap(h.trim(),172,9,'bold');font(9,'bold');A.forEach((s,i)=>doc.text(s,x,c.y+i*11.25));n=A.length;wrap(who||'',172,9).forEach(s=>{font(9);doc.text(s,x,c.y+n*11.25);n++})}else{doc.text(h,x,c.y);font(9);doc.text(c.txt(who||''),x+w,c.y)}
   (sub||[]).filter(Boolean).forEach(s=>{font(7.5,'italic');doc.text(c.txt(s),x,c.y+n*11.25-1);n++});
-  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
+  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);if(sg&&/^(Issued|Reviewed) By:$/.test(l)){const k=Math.min(122/sg.w,34/sg.h);doc.addImage(sg.img,'PNG',324,c.y+4-sg.h*k,sg.w*k,sg.h*k,undefined,'FAST');font(9);doc.text(c.txt(offShort(sg.date)),464,c.y-1)}c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
 const offDist=(it,h='cc:')=>{const g=distOf(it),L=[...g.to,...g.cc.map(d=>h==='cc:'?d:{...d,name:(d.name||d.email||'')+' (Cc)'})];
  return L.length?{fn:c=>{const {doc,M,font}=c,X=[M,259.9,409.5],w=[190,142,c.W-M-409.5];c.need(Math.min(300,(h==='cc:'?16:22)+L.length*9.4));c.y+=h==='cc:'?14:20;font(h==='cc:'?7.5:9,h==='cc:'?'normal':'bold');doc.text(h,M,c.y);if(h!=='cc:')c.y+=2;
   L.forEach(d=>{const cells=['name','co','email'].map((k,i)=>c.wrap(d[k]||'',w[i],7.5)),n=Math.max(...cells.map(x=>x.length));c.need(n*9.4);font(7.5);cells.forEach((ls,i)=>ls.forEach((t,j)=>doc.text(t,X[i],c.y+9.4+j*9.4)));c.y+=n*9.4})}}:null};
@@ -4702,7 +4723,7 @@ function offItem(it){
  if(t==='CD')B.push({fn:c=>{const {doc,M,font}=c;c.need(80);c.y+=36;doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);
   const L=[[0,140,'Authorized by: '+(p.owner||'')],[156,300,'Accepted by: '+(p.contractor||'')],[322,468,'Date Authorized']];let n=1;
   L.forEach(([a,b,s])=>{doc.setLineDashPattern([0.8,1.8],0);doc.line(M+a,c.y,M+b,c.y);doc.setLineDashPattern([],0);const w=c.wrap(s,b-a,9);n=Math.max(n,w.length);font(9);w.forEach((x,i)=>doc.text(x,M+a,c.y+12+i*11.25))});c.y+=n*11.25+4}});
- B.push(offPrep(sigFor(it,it.from)),offDist(it,'Distribution List:'));
+ B.push(offPrep(sigFor(it,it.from)),rvBlk(it),offDist(it,'Distribution List:'));
  return offPdf({proj:p,name:tname(p,t),no,wide:1,rows:[offTo(p),['Reason:',it.reason],['Date:',offDay(it.issued),'bold'],['Attachments:',offAtt(it)]],notice:OFF_NOTE[t],blocks:B});
 }
 /* the parts of a change order: its quotes, then its linked PCNs and CDs, then whatever the parts don't add up to */
@@ -4738,24 +4759,24 @@ function offCo(it){
   if(it.pend){c.y+=16;run([['Project end date: '],[fdLong(it.pend),'bold',1]])}c.y+=4}},
  offEnd(no),
  offSign([['Issued By:','LM-ESP',it.from||''],['Approved By:',p.contractor||'Contractor',con.name||''],['',p.owner||'Owner',own.name||'']]),
- offDist(it)];
+ rvBlk(it),offDist(it)];
  return offPdf({proj:p,name:tname(p,'CO'),no,rows:[offTo(p),['Reason:',reason],['Date:',offDay(it.issued),'bold'],(it.catt||[]).length?['Attachments:',offAtt(it)]:null],blocks:B});
 }
 function offSub(it,notes,res,by,date){
- const p=P(),no=offNo(it,p),R=offRes(res),s=sigFor({},by);
+ const p=P(),no=offNo(it,p),R=offRes(res),s=it._sig?{name:it._sig.name,c:it._sig.c,p:it._sig.p}:sigFor({},by);
  return offPdf({proj:p,name:'Submittal Review',no,
   grid:[[['Date:',offDay(date),'bold'],['Date Received:',offDay(it.issued)]],[offTo(p),it.from&&it.from!==p.contractor?['Submitted By:',it.from]:null],[['Result:',R,'bold'],it.cref?['Contractor’s No.:',it.cref]:null],it.spec||it.disc?[['Section:',it.spec],it.disc?['Discipline:',it.disc]:null]:null],
   notice:R&&R!=='Information Only'?subStamp(p).t:'',
   blocks:[offTitle(it.title),rtText(it.desc).trim()?{html:it.desc}:null,(it.files||[]).length?{h:'Documents reviewed',list:it.files.map(f=>f.name||'File')}:null,rtText(it.resp).trim()?{h:'Review comments',html:it.resp}:null,
    notes&&notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:null,
-   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]]),offDist(it)]});
+   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),rvBlk(it),offDist(it)]});
 }
 /* the RFI response sheet; blocks holds the question, response, sketches and marked comments */
 function offRfi(it,blocks,att){
  const p=P(),no=offNo(it,p),s=sigFor(it,it.rby);
  return offPdf({proj:p,name:tname(p,'RFI'),no,notice:RFI_NOTE,
   grid:[[['Date:',offDay(it.rdate),'bold'],['Date Received:',offDay(it.issued)]],[offTo(p),it.from&&it.from!==p.contractor?['Submitted By:',it.from]:null],it.dref||it.spec||it.disc?[['Reference:',[it.dref,it.spec?'Section '+it.spec:''].filter(Boolean).join('\n')],it.disc?['Discipline:',it.disc]:null]:null],
-  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]]),offDist(it)]});
+  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),rvBlk(it),offDist(it)]});
 }
 
 /* certificate for payment: the figures, for the certificate and for owner forms */
@@ -4787,7 +4808,7 @@ function offCertPdf(p,c,N,R,more){
  }};
  return offPdf({proj:p,name:`${terms(p).cert.replace('for','For')} ${c.num} - Progress Application ${c.num}`,
   grid:[[['Date:',offShort(c.certified||today())],['Date Invoice Received:',offShort(c.received)]],[['Period:',`${c.pfrom||c.period?offShort(c.pfrom||c.period.slice(0,8)+'01'):''} - ${offShort(c.period)}`],['Tax #:',c.taxno]],[['Owner:',[p.owner,...addrLines(c.oaddr||p.ownerAddr)].filter(Boolean).join('\n')],['Invoice No.:',c.invno]],[['Contractor:',[p.contractor,...addrLines(c.caddr||p.conAddr)].filter(Boolean).join('\n')],null]],
-  blocks:[page,{fn:cx=>cx.page()},...more,offDist(c)]});
+  blocks:[page,rvBlk(c),{fn:cx=>cx.page()},...more,offDist(c)]});
 }
 /* what is still blank on a change document, asked before its PDF is made */
 function offMissing(it){
@@ -4813,7 +4834,7 @@ const OFK=[
  ['Project',[['pname','Project name'],['pno','LM-ESP project no.'],['paddr','Project address'],...OFX]],
  ['Owner',[['owner','Owner'],['oaddr','Owner’s address'],['omgr','Owner’s contact'],['omgrt','Owner’s contact, title']]],
  ['Contractor',[['con','Contractor'],['caddr','Contractor’s address'],['cname','Contractor’s contact'],['cmail','Contractor’s contact, email'],['cref','Contractor’s reference no.']]],
- ['Contract administrator',[['caname','Name'],['cacred','Name and certifications'],['capos','Position / title'],['caorg','Organization']]],
+ ['Contract administrator',[['caname','Name'],['cacred','Name and certifications'],['capos','Position / title'],['casig','Signature (added when signed)'],['caorg','Organization']]],
  ['Amounts',[['amt','Change amount','PC CD CO'],['cdmax','Maximum cost to proceed','CD'],['days','Change in contract time (days)','PC CD CO'],['pend','Project end date','CO'],['orig','Original contract','CO CERT'],['prevco','Previous change orders','CO'],['allco','All change orders','CO CERT'],['conto','Contract to date','CO CERT']]],
  ['Tick boxes',[['x_inc','Contract price increases','PC CD CO'],['x_dec','Contract price decreases','PC CD CO'],['x_nc','No change in contract price','PC CD CO SI'],['x_ty','Schedule changes','PC CD CO'],['x_tn','Schedule does not change','PC CD CO SI'],['x_att','Has attachments']]],
  ['Change order items',[1,2,3,4,5,6].flatMap(i=>[['i'+i+'r',`Item ${i}: reference`,'CO'],['i'+i+'d',`Item ${i}: description`,'CO'],['i'+i+'a',`Item ${i}: amount`,'CO']])],
@@ -4830,14 +4851,14 @@ function ofBase(p){
 function ofItemVals(it,X={}){
  const p=P(),t=it.type,by=X.by||(t==='RFI'?it.rby:t==='SUB'?it.rby||it.from:it.from),s=sigFor(it,by),chg=['PC','CD','CO'].includes(t),has=chg&&hasV(it.amount),a=num(it.amount),hd=chg&&hasV(it.days),d=num(it.days),g=distOf(it);
  const v={...ofBase(p),no:n3(it.num),noR:offNo(it,p).replace(/^.*-/,''),title:it.title,date:fdLong(t==='RFI'?it.rdate:t==='SUB'?X.date||it.closed:it.issued),due:it.due?fdLong(it.due):'',reason:it.reason,att:X.att??(t==='SUB'?(it.files||[]).map(f=>f.name).join('\n'):offAtt(it)),spec:it.spec,disc:it.disc,
-  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
+  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),_sig:it._sig||null,_rvb:rvBlk(it),casig:it._sig?'[signature]':'',caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
   amt:has?ofM(a):'',cdmax:hasV(it.cdmax)?ofM(num(it.cdmax)):'',days:hd?String(d):'',x_inc:has&&a>0,x_dec:has&&a<0,x_nc:t==='SI'||has&&a===0,x_ty:hd&&d!==0,x_tn:t==='SI'||hd&&d===0};
  v.x_att=!!v.att;
  if(t==='CO'){const Y=coSums(it,D&&D.data===it?D.id:it.id),parts=coPartsNow(it,p);Object.assign(v,{prevco:ofM(Y.prev),allco:ofM(Y.all),conto:ofM(Y.to)});parts.slice(0,6).forEach((x,i)=>Object.assign(v,{['i'+(i+1)+'r']:x.src?ref(x.src,p):'',['i'+(i+1)+'d']:x.src?x.src.title:x.lab,['i'+(i+1)+'a']:ofM(x.amt)}));v._parts=parts}
  return v;
 }
 function ofCertVals(p,c,N,R){
- const g=distOf(c);return {...ofBase(p),oaddr:c.oaddr||p.ownerAddr,caddr:c.caddr||p.conAddr,no:n3(c.num),noR:n3(c.num),title:`${terms(p).cert} No. ${c.num}`,date:fdLong(c.certified||today()),dist:[...g.to,...g.cc].map(distLine).join('\n'),cref:c.invno,caname:c.certby,cacred:[c.certby,c.certcred].filter(Boolean).join(', '),capos:sigOf(c.certby).p,
+ const g=distOf(c);return {...ofBase(p),_rvb:rvBlk(c),oaddr:c.oaddr||p.ownerAddr,caddr:c.caddr||p.conAddr,no:n3(c.num),noR:n3(c.num),title:`${terms(p).cert} No. ${c.num}`,date:fdLong(c.certified||today()),dist:[...g.to,...g.cc].map(distLine).join('\n'),cref:c.invno,caname:c.certby,cacred:[c.certby,c.certcred].filter(Boolean).join(', '),capos:sigOf(c.certby).p,
   allco:ofM(N.add+N.ded),conto:ofM(N.con),period:fdLong(c.period),gstno:c.taxno,coadd:ofM(N.add),coded:ofM(N.ded),congst:ofM(N.gst),conx:ofM(N.conx),pct:N.pct.toFixed(2)+'%',done:ofM(N.done),nc:ofM(N.nc),hb:ofM(N.hb),hbthis:ofM(N.hbThis),relprev:ofM(N.relPrev),relnow:ofM(N.relNow),bal:ofM(N.bal),payable:ofM(N.payable),prev:ofM(N.prev),cdue:ofM(N.due),ctax:ofM(N.tax),cpay:ofM(N.pay),cds:ofM(N.cds),notes:certNotes(p,c,R)};
 }
 /* rich text as plain lines; tables and pictures can't go in a box, so those run on to an attached page */
@@ -4857,7 +4878,8 @@ async function ofFill(f,vals,more,label){
   const v=b.k==='fixed'?b.t:vals[b.k];if(v===false||v==null||String(v).trim()==='')continue;
   pg.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(...g.m));
   const at=(s,x,yd,z,ft)=>pg.drawText(s,{x,y:g.h-yd,size:z,font:ft||F0,color:L.rgb(0.07,0.07,0.08)});
-  if(v===true){const z=Math.min(b.w,b.h)*0.95;at('X',b.x+(b.w-FB.widthOfTextAtSize('X',z))/2,b.y+b.h/2+z*0.36,z,FB)}
+  if(b.k==='casig'){const g_=vals._sig,im=await doc.embedPng(g_.img),k=Math.min((b.w-4)/im.width,(b.h-2)/im.height);pg.drawImage(im,{x:b.x+2,y:g.h-b.y-b.h+1,width:im.width*k,height:im.height*k})}
+  else if(v===true){const z=Math.min(b.w,b.h)*0.95;at('X',b.x+(b.w-FB.widthOfTextAtSize('X',z))/2,b.y+b.h/2+z*0.36,z,FB)}
   else{const z0=num(b.sz)||10,t=ofPlain(v);let r=ofRich(v)?null:fitIn(t,b,z0);
    if(!r){if(!over.some(o=>o.k===b.k&&o.v===v))over.push({k:b.k,h:b.k==='fixed'?'Continued':b.k==='desc'||b.k==='resp'?ofHead(f.type,b.k):ofLab(b.k),v});r=fitIn('See attached page.',b,z0)||{ls:['See attached'],z:6.5}}
    const one=r.ls.length===1,tall=b.h>z0*2.2;r.ls.forEach((s,i)=>{const w=F0.widthOfTextAtSize(s,r.z),x=b.al==='r'?b.x+b.w-2-w:b.al==='c'?b.x+(b.w-w)/2:b.x+2;at(s,x,one&&!tall?b.y+b.h/2+r.z*0.36:b.y+r.z*0.95+i*r.z*1.2,r.z)})}
@@ -4867,6 +4889,8 @@ async function ofFill(f,vals,more,label){
  const blocks=over.map(o=>o.k==='desc'||o.k==='resp'?{h:o.h,html:o.v}:{h:o.h,text:String(o.v)});
  if(vals._parts&&vals._parts.length>6&&used.has('i1d'))blocks.push({h:'All change order items',table:{cols:['Reference','Description','Amount'],w:[1,4,1.2],rows:vals._parts.map(x=>[x.src?ref(x.src,P()):'',x.src?x.src.title:x.lab,ofM(x.amt)])}});
  blocks.push(...(more||[]).filter(Boolean));
+ if(vals._sig&&!used.has('casig'))blocks.push(offSign([['Issued By:','LM-ESP',vals._sig.name,[vals._sig.c,vals._sig.p]]],vals._sig));
+ if(vals._rvb)blocks.push(vals._rvb);
  if(blocks.length){const p=P(),add=await L.PDFDocument.load(await docPdf({eyebrow:'Attached to',title:label,sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:`${p.name||''} — ${label}`,blocks}));(await doc.copyPages(add,add.getPageIndices())).forEach(x=>doc.addPage(x))}
  return doc.save();
 }
@@ -5159,6 +5183,14 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 const RFI_IMP=[['','Not stated'],['none','No change in Contract Price or Contract Time is anticipated'],['quote','May involve a change: submit a quotation before proceeding'],['cd','A Change Directive will be issued']];
 const RFI_IMPT={none:'No change in the Contract Price or Contract Time is anticipated from this response.',quote:'This response may involve a change. Submit a quotation for the affected Work before proceeding. A Proposed Change Notice will follow.',cd:'A Change Directive will be issued for the affected Work.'};
 const RFI_NOTE='This response clarifies the Contract Documents. It does not authorize a change in the Contract Price or Contract Time. If the Contractor believes this response involves such a change, notify the Consultant in writing before proceeding with the affected Work.';
+/* "Already in the documents" (Jan 1): items.known is '1' when the answer was already in the contract documents. It is the office's
+   own record, counted on the project dashboard. rfiPdf, the owner's forms and the email name the fields they print, and this is not one of them. */
+function rfiKnownBox(it){
+ const on=!!it.known,tip='<span class="sub">Internal: counts as an unnecessary RFI on the dashboard. It does not print on the response.</span>';
+ if(!CAN)return on?`<div class="known"><b>Answer already in the documents</b>${tip}</div>`:'';
+ return `<div class="known"><input type="hidden" id="f_known" value="${on?'1':''}"><button type="button" class="btn sm" data-known aria-pressed="${on}">Answer already in the documents</button>${tip}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-known]');if(!b||!D)return;const h=dlg.querySelector('#f_known'),on=!h.value;h.value=on?'1':'';D.data.known=h.value;b.setAttribute('aria-pressed',on)});
 const rfiFile=it=>{const p=P();return `${p.no?p.no+' ':''}RFI ${String(it.num||0).padStart(3,'0')} response${it.title?' - '+it.title:''}.pdf`};
 function drawRfiR(){
  const p=P(),it=D.data,cs=consultants(p);if(it.rappend==null)it.rappend=true;
@@ -5168,16 +5200,17 @@ function drawRfiR(){
  body+=filesBox('rfiDoc','Contractor’s RFI document',{markup:1,empty:'Attach the RFI as received (PDF), so it can go back with the response. Its number, subject, dates, spec section, drawings and question are filled in from it.'})+afBoxHtml(it);
  body+=`<div class="fg" style="margin-top:12px">${RT('desc','Question (as asked by the contractor)',{h:120,ph:'Optional: paste the question here so it prints on the response.'})}</div>`;
  body+=`<h4>Response</h4><div class="fg">${RT('resp','LM-ESP response',{h:300,ph:'Write the response to the contractor.'})}
- ${F('rby','Response by')}${F('pcred','Certifications (e.g. CET CT(Arch))')}${F('ppos','Position / title')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`;
- body+=filesBox('ratt','Attachments to the response (sketches, marked-up details)',{markup:1,empty:'None. Pictures print in the response; PDFs are added at the end.'});
+ ${F('rby','Response by')}${F('pcred','Certifications (e.g. CET CT(Arch))')}${F('ppos','Position / title')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`+rfiKnownBox(it);
+ body+=filesBox('ratt','Attachments to the response (sketches, marked-up details)',{markup:1,empty:'None. Pictures print in the response; PDFs are added at the end.'})+distBox(it);
  body+=`<details class="rt"${(D.rows.reviews||[]).length?' open':''}><summary>Send to a consultant${(D.rows.reviews||[]).length?' ('+D.rows.reviews.length+')':''}</summary>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route RFIs to them.</p>'}</details>`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
  const issued=!!it.rpdf;
- const extra=CAN&&D.id?(issued?`<button class="btn sm" data-x="rfipdf">Download response PDF</button><button class="btn sm" data-x="rfiissue">Update the response PDF</button>`:`<button class="btn sm pri" data-x="rfiissue">Issue response and PDF</button>`):(issued?`<button class="btn sm" data-x="rfipdf">Download response PDF</button>`:'');
- openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'Log an RFI'}</h3><span class="sub">${issued?'Response issued '+esc(fd(it.rdate))+(it.rpdfAt?' · PDF saved':''):it.resp&&rtText(it.resp)?'Response drafted, not issued':'Received from the contractor'}</span></div><div class="db">${body}</div>${foot(extra+(D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':''))}`);
+ const extra=issued?'<button class="btn sm" data-x="rfipdf" title="Download the response PDF as it was issued">Issued PDF</button>':'';
+ openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'Log an RFI'}</h3><span class="sub">${issued?'Response issued '+esc(fd(it.rdate))+(it.rpdfAt?' · PDF saved':''):it.resp&&rtText(it.resp)?'Response drafted, not issued':'Received from the contractor'}</span></div><div class="db">${body}</div><div class="df">${extra}${D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}${docBtns(issued,'Issue the response to the contractor: saves the RFI, marks it Answered and makes the response PDF')}</div>`);
  dlg.classList.add('wide');fillNames(dlg);
  if(CAN&&!it.rby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_rby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;offSigFill()}}).catch(()=>{});
  else if(CAN)offSigFill();
+ rvMount();
 }
 async function rfiPdf(it){
  const p=P(),n=String(it.num||0).padStart(3,'0'),allF=[...(it.rfiDoc||[]),...(it.ratt||[])],mk=D&&D.id&&db?await marksFor(D.id,allF):{},imgs=(it.ratt||[]).filter(f=>isImgF(f)&&!mk[f.id]),notes=marksNotes(allF,mk);
@@ -5196,23 +5229,382 @@ async function rfiPdf(it){
 }
 async function rfiIssue(btn){
  syncRows();readF();const it=D.data;
- if(!rtText(it.resp).trim()){toast('Write the response first.');dlg.querySelector('#f_resp')?.focus();return}
- const w=[];if(!String(it.rby||'').trim())w.push('Response by is empty.');if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
- if(w.length&&!await ask(`Before issuing ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nIssue the response anyway?`,'Issue'))return;
+ const need=(k,m)=>{toast(m);setTimeout(()=>dlg.querySelector('#f_'+k)?.focus(),0)};
+ if(!String(it.title||'').trim())return need('title','Add a subject first.');
+ if(!rtText(it.resp).trim())return need('resp','Write the response first.');
+ if(!await rvGate(it,D.id))return;
+ const w=[];if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
+ const sg=await sgnAsk({ref:ref(it,P()),text:'This saves the RFI, signs the response, closes the RFI and makes the PDF and the email.',warn:w,cur:it.rby});if(!sg)return;
  const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
- if(!it.rdate)set('rdate',today());if(['Draft','Open'].includes(it.status))set('status','Answered');if(!it.closed)set('closed',it.rdate);
+ set('rby',sg.name);set('pcred',sg.c);set('ppos',sg.p);it.sgn=sgnMark(sg);
+ if(!it.rdate)set('rdate',today());
  btn.disabled=true;
  try{
   const first=!it.rpdf;
   if(await saveItem()===false)return;
   toast('Building the response PDF…');
-  const bytes=await rfiPdf(D.data),a=await storePdf(bytes);
-  if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:first?'Response issued':'Response PDF updated'}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
-  else toast('PDF made, but it could not be stored with the RFI.');
-  drawRfiR();await save(rfiFile(D.data),pdfBlob(bytes));
+  const bytes=await rfiPdf({...D.data,_sig:sg}),a=await storePdf(bytes);
+  const u={...(D.data.status==='Void'?{}:{status:'Closed',closed:D.data.closed||D.data.rdate}),...(a?{rpdf:a,rpdfAt:new Date().toISOString()}:{}),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:(first?'Response signed and issued by ':'Response signed and issued again by ')+sg.name}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u);
+  const sent={...D.data,id:D.id};drawItem();await save(rfiFile(sent),pdfBlob(bytes));toast(!a?'Response issued and the RFI closed. The PDF could not be stored with it, so keep the download.':first?'Response issued and the RFI closed. The PDF is saved with it.':'Response issued again with the current PDF.');
+  await mlIssued(sent,bytes,rfiFile(sent));
  }catch(e){console.error(e);toast(e&&e.message?e.message:'The response could not be issued.')}
  finally{btn.disabled=false}
 }
+
+/* ---------- signatures (Jan 1) ----------
+   Each person draws theirs (finger, pen or mouse) or uploads a picture of it, kept in data/users/<their id>/signature: the platform lets nobody else read it, not even the owner.
+   Issue asks the signed-in person to sign and confirm, then the signature, their name and the date go on the PDF as it is made.
+   The record keeps who signed and when (sgn), never the picture. */
+const sgnDoc=()=>db.doc('data/users/'+ME+'/signature');
+const sgnMark=g=>({by:ME,name:g.name,at:new Date().toISOString()});
+async function sgnGet(){const s=await sgnDoc().get(),d=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;return d&&d.img?{...d}:null}
+/* a photo or scan becomes ink on a clear background, cut to the ink */
+async function sgnInk(file){
+ let b;try{b=await createImageBitmap(file)}catch(e){throw new Error('This file could not be read as a picture. Use a PNG or JPG.')}
+ const k=Math.min(1,1000/Math.max(b.width,b.height)),w=Math.max(1,Math.round(b.width*k)),h=Math.max(1,Math.round(b.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;let clear=0;for(let i=3;i<d.length;i+=4)if(d[i]<40)clear++;
+ if(clear<w*h*0.05){
+  /* paper brightness around each spot, so a shadow across a photo is not taken for ink */
+  const Z=Math.max(24,Math.round(Math.max(w,h)/16)),nx=Math.ceil(w/Z),ny=Math.ceil(h/Z),lum=i=>0.3*d[i]+0.59*d[i+1]+0.11*d[i+2],T=[];
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const a=[];for(let v=y*Z;v<Math.min(h,y*Z+Z);v+=2)for(let u=x*Z;u<Math.min(w,x*Z+Z);u+=2)a.push(lum((v*w+u)*4));a.sort((p,q)=>p-q);T.push(a[Math.floor(a.length*0.85)]||255)}
+  const at=(x,y)=>T[Math.max(0,Math.min(ny-1,y))*nx+Math.max(0,Math.min(nx-1,x))];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,fx=x/Z-0.5,fy=y/Z-0.5,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,bg=(at(x0,y0)*(1-tx)+at(x0+1,y0)*tx)*(1-ty)+(at(x0,y0+1)*(1-tx)+at(x0+1,y0+1)*tx)*ty;d[i+3]=Math.round(255*Math.max(0,Math.min(1,(bg-lum(i)-22)/55)))}
+ }
+ let x0=w,y0=h,x1=-1,y1=-1;const R=new Int32Array(h),C=new Int32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>90){R[y]++;C[x]++}
+ R.forEach((n,y)=>{if(n>1){y0=Math.min(y0,y);y1=y}});C.forEach((n,x)=>{if(n>1){x0=Math.min(x0,x);x1=x}});
+ if(x1-x0<12||y1-y0<4)throw new Error('No signature was found in this picture. Use dark ink on plain white paper.');
+ g.putImageData(im,0,0);const W=x1-x0+1,H=y1-y0+1,q=Math.min(1,640/W,260/H),o=document.createElement('canvas');o.width=Math.max(1,Math.round(W*q));o.height=Math.max(1,Math.round(H*q));const og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(c,x0,y0,W,H,0,0,o.width,o.height);
+ return {img:o.toDataURL('image/png'),w:o.width,h:o.height};
+}
+let SGN=null;
+/* ask the person to sign: gives {img,w,h,name,c,p,date}, or null when they cancel. q: ref, text, as (result), warn[], cur (name the document
+   has now), and optional title, confirm and btn wording */
+const sgnAsk=q=>sgnRun(q);
+const sgnOpen=()=>sgnRun(null);
+async function sgnRun(q){
+ if(SGN)return null;if(!db||!ME){toast('Your account could not be read, so the document can’t be signed. Reload the page and try again.');return null}
+ SGN={q};let have=null;
+ try{have=await sgnGet()}catch(e){console.error(e);SGN=null;toast('Your signature could not be loaded. Check the connection and try again.');return null}
+ const s0=sigOf((q&&q.cur)||MYNAME),same=!q||!q.cur||nmz(q.cur)===nmz(MYNAME),mine=sigOf(MYNAME);
+ return new Promise(done=>{
+  const S_=SGN={q,have,edit:!have,draw:!have,ink:[],pic:have?{img:have.img,w:have.w,h:have.h}:null,f:have?{name:have.name||MYNAME,c:have.c||'',p:have.p||''}:{name:MYNAME,c:(same&&s0.c)||mine.c,p:(same&&s0.p)||mine.p},out:null,ok:false,err:''};
+  const el=document.createElement('dialog');el.id='sgw';el.setAttribute('aria-labelledby','sgh');document.body.appendChild(el);
+  const read=()=>{['name','c','p'].forEach(k=>{const e=el.querySelector('#sg_'+k);if(e)S_.f[k]=e.value.trim()});const o=el.querySelector('#sg_ok');if(o)S_.ok=o.checked};
+  const draw=()=>{const E=S_.edit,f=S_.f,chg=q&&q.cur&&!E&&nmz(q.cur)!==nmz(f.name);
+   el.innerHTML=`<div class="dh"><h3 id="sgh">${q?E?'Add your signature for '+esc(q.ref):esc(q.title||'Sign and issue '+q.ref):'My signature'}</h3></div><div class="db">
+   ${q&&!E?`${q.as?`<p>Result: <b>${esc(q.as)}</b></p>`:''}<p class="sub">${esc(q.text)}</p>${(q.warn||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`:`<p class="sub">Sign in the box with your finger, a pen or the mouse, or upload a photo or scan of your signature in dark ink on white paper. Only you can see and use it, until you sign a document with it.</p>`}
+   ${E&&S_.draw?'<div class="sgd"><canvas id="sg_pad" role="img" aria-label="Box to sign in with a finger, pen or mouse"></canvas><i aria-hidden="true"></i></div>':`<div class="sgp"><img src="${esc(S_.pic.img)}" alt="Your signature"></div>`}
+   ${E?`<div class="filters" style="margin:10px 0">${S_.draw?`<button class="btn sm" data-sg="undo">Undo</button><button class="btn sm" data-sg="clear">Clear</button>${S_.pic?'<button class="btn sm" data-sg="keep">Keep the current one</button>':''}`:'<button class="btn sm" data-sg="draw">Draw it instead</button>'}<label class="btn sm">${S_.pic&&!S_.draw?'Choose another picture':'Upload a picture'}<input type="file" id="sg_file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+   <div class="fg"><label class="w">Name as it prints<input id="sg_name" value="${esc(f.name)}" autocomplete="name"></label><label>Certifications<input id="sg_c" value="${esc(f.c)}"></label><label>Position<input id="sg_p" value="${esc(f.p)}"></label></div>`
+   :`<p><b>${esc([f.name,f.c].filter(Boolean).join(', '))}</b>${f.p?' · '+esc(f.p):''}${q?' · '+esc(fdLong(today())):''} <button class="btn sm" data-sg="edit">Change</button></p>${chg?`<p class="warn">Issued By changes from ${esc(q.cur)} to ${esc(f.name)}, because you are signing.</p>`:''}${q?`<label class="sgc"><input type="checkbox" id="sg_ok"${S_.ok?' checked':''}> <span>${esc(q.confirm||'I have reviewed this document and I am signing it.')}</span></label>`:''}`}
+   <p class="warn" role="alert" id="sge">${esc(S_.err)}</p></div>
+   <div class="df">${!q&&have?'<button class="btn danger" data-sg="del">Remove</button>':''}<span class="sp"></span><button class="btn" data-sg="close">${q?'Cancel':'Close'}</button>${E?`<button class="btn pri" data-sg="save">${q?'Save and continue':'Save signature'}</button>`:q?`<button class="btn pri" data-sg="sign"${S_.ok?'':' disabled'}>${esc(q.btn||'Sign and issue')}</button>`:''}</div>`;
+   const c=el.querySelector('#sg_pad');if(c)pad(c)};
+  /* the pad: strokes are kept in fractions of its width, so turning a phone keeps them. While a pen is in use, touches (a resting palm) are ignored */
+  let ro=null,penAt=0;
+  const ink=(c,g)=>{g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#14213d';const w=c.width,b=w*0.0078;
+   S_.ink.forEach(k=>{const L=k.map(([x,y,f])=>[x*w,y*w,b*(0.55+0.9*f)]);if(L.length<2){g.beginPath();g.arc(L[0][0],L[0][1],L[0][2]/2,0,7);g.fill();return}
+    for(let i=1;i<L.length;i++){const p=L[i-1],q=L[i],a=i>1?[(L[i-2][0]+p[0])/2,(L[i-2][1]+p[1])/2]:p,m=i<L.length-1?[(p[0]+q[0])/2,(p[1]+q[1])/2]:q;g.beginPath();g.lineWidth=(p[2]+q[2])/2;g.moveTo(a[0],a[1]);g.quadraticCurveTo(p[0],p[1],m[0],m[1]);g.stroke()}})};
+  const pad=c=>{const g=c.getContext('2d');let cur=null,id=null,rect=null;
+   const fit=()=>{const R=c.getBoundingClientRect(),d=Math.max(2,window.devicePixelRatio||1);if(!R.width)return;c.width=Math.round(R.width*d);c.height=Math.round(R.height*d);ink(c,g)};
+   const add=e=>{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];(L.length?L:[e]).forEach(v=>{const x=(v.clientX-rect.left)/rect.width,y=(v.clientY-rect.top)/rect.width,z=cur[cur.length-1];if(z&&Math.hypot(x-z[0],y-z[1])<0.0015)return;const f=e.pointerType==='pen'&&v.pressure?v.pressure:0.5;cur.push([x,y,z?z[2]*0.6+f*0.4:f])})};
+   c.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){penAt=Date.now();if(cur&&id!==e.pointerId){S_.ink.pop();cur=null}}else if(e.pointerType==='touch'&&Date.now()-penAt<1500)return;
+    if(cur||e.button>0)return;e.preventDefault();rect=c.getBoundingClientRect();id=e.pointerId;cur=[];S_.ink.push(cur);try{c.setPointerCapture(id)}catch(x){}add(e);ink(c,g);err('')});
+   c.addEventListener('pointermove',e=>{if(e.pointerType==='pen')penAt=Date.now();if(!cur||e.pointerId!==id)return;e.preventDefault();add(e);ink(c,g)});
+   const end=e=>{if(cur&&e.pointerId===id){cur=null;id=null}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+   if(ro)ro.disconnect();ro=new ResizeObserver(fit);ro.observe(c);fit()};
+  const redo=()=>{const c=el.querySelector('#sg_pad');if(c)ink(c,c.getContext('2d'))};
+  const err=t=>{S_.err=t;const e=el.querySelector('#sge');if(e)e.textContent=t};
+  el.addEventListener('close',()=>{SGN=null;if(ro)ro.disconnect();el.remove();done(S_.out)});
+  el.addEventListener('change',async e=>{
+   if(e.target.id==='sg_ok'){S_.ok=e.target.checked;el.querySelector('[data-sg=sign]').disabled=!S_.ok;return}
+   if(e.target.id!=='sg_file'||!e.target.files.length)return;const fl=e.target.files[0];read();S_.err='';try{S_.pic=await sgnInk(fl);S_.draw=false}catch(x){S_.err=x.message||'This picture could not be used.'}draw()});
+  el.addEventListener('click',async e=>{const b=e.target.closest('[data-sg]');if(!b||b.disabled)return;const k=b.dataset.sg;read();
+   if(k==='close')return el.close();
+   if(k==='edit'){S_.edit=true;S_.ok=false;S_.err='';return draw()}
+   if(k==='undo'||k==='clear'){if(k==='undo')S_.ink.pop();else S_.ink=[];return redo()}
+   if(k==='draw'||k==='keep'){S_.draw=k==='draw';S_.err='';return draw()}
+   if(k==='sign'){if(!S_.ok)return;S_.out={...S_.pic,...S_.f,date:today()};return el.close()}
+   if(k==='del'){if(!await ask('Remove your signature? Documents already issued keep it.','Remove'))return;b.disabled=true;try{await sgnDoc().delete();toast('Signature removed.');el.close()}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}return}
+   if(k==='save'){if(S_.draw&&!S_.ink.length)return err('Sign in the box, or upload a picture of your signature first.');if(!S_.f.name)return err('Enter your name as it should print.');
+    b.disabled=true;if(S_.draw)try{S_.pic=await sgnInk(el.querySelector('#sg_pad'))}catch(x){b.disabled=false;return err('The signature is too small. Clear the box and sign again.')}
+    try{await sgnDoc().set({...S_.pic,...S_.f,at:new Date().toISOString()});S_.have=S_.pic;S_.edit=S_.draw=false;S_.ink=[];S_.err='';if(q)draw();else{toast('Signature saved. You will be asked to sign each time you issue.');el.close()}}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}}});
+  draw();el.showModal();
+ });
+}
+
+/* ---------- reviewer sign-off before issuing (Jan 1) ----------
+   RFIs, submittals, change documents, FSRs and progress claims (certificates for payment) can have a reviewer: rv on the record,
+   {uid, st:''|'sent'|'ok'|'back', by, at, note, done:{by, name, c, p, at, date, h}}. With one assigned, rvGate() stops every way of
+   issuing until that person has signed. done.h is a fingerprint of the content they signed (rvPrint): any change after that needs a new
+   review. rv is written on its own (rvSet), never from an open form, so a form left open can't undo a review. The reviewer's signature
+   picture is copied to rvsig/<record id> when they sign, because the person issuing can't read someone else's own copy. */
+const RV_T=['RFI','SUB','SI','PC','CD','CO','FSR'];
+const RV_NOT={RFI:['Draft','Open','Void'],SUB:['Received','Under review','Void'],SI:['Draft','Void'],PC:['Draft','Rejected','Void'],CD:['Draft','Void'],CO:['Draft','Void'],FSR:['Draft'],claim:['Received','Under review','Returned']};
+const rvType=r=>r.type||'claim',rvOn=r=>!!(r&&r.rv&&r.rv.uid)&&(!r.type||RV_T.includes(r.type));
+const rvOut=(r,st)=>!(RV_NOT[rvType(r)]||[st]).includes(st);
+const rvCol=r=>r.type?'items':'claims',rvRef=(r,p)=>r.type?ref(r,p):`Certificate for payment ${r.num}`;
+const rvLive=(r,id)=>id?(r.type?S.items:S.claims)[id]:null;
+/* the id of a record handed to a PDF function, which may be a copy of the open form */
+const rvId=r=>r.id||(D&&D.id&&D.data&&(D.kind==='item'||D.kind==='claim')&&D.data.type===r.type&&D.data.num===r.num?D.id:MK&&MK.it&&MK.it.type===r.type&&MK.it.num===r.num?MK.id:'');
+async function rvName(uid){let n='';try{n=((await user.profiles([uid]))[uid]||{}).name||''}catch(e){}return n||'the reviewer'}
+
+/* what the reviewer signs: every part that prints, without the fields issuing itself fills in (status, dates, who issued) */
+const RV_LAB={title:'title',num:'number',rev:'revision',desc:'description or question',resp:'response or comments',spec:'spec section',disc:'discipline',dref:'drawing reference',reason:'reason',att:'attachment list',rdw:'revised drawings',amount:'amount',days:'days',cdmax:'maximum cost',pend:'project end date',result:'review result',impact:'price and time statement',links:'included items',files:'attached files',marks:'markups',weather:'weather',attend:'attendees',purpose:'purpose',next:'next review',prep:'prepared by',obs:'observations',photos:'photos',notes:'site notes',std:'standard wording',
+ period:'period',pfrom:'period',received:'invoice date',invno:'invoice number',taxno:'tax number',lines:'percentages',cm:'comments',adj:'amounts withheld',other:'other change work',sd:'declarations',pay:'certified amount'};
+const rvSort=v=>Array.isArray(v)?v.map(rvSort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,rvSort(v[k])])):v;
+const rvHash=v=>{const s=typeof v==='string'?v.replace(/\s+/g,' ').trim():JSON.stringify(rvSort(v??''));let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return s?(a>>>0).toString(36)+(b>>>0).toString(36):''};
+async function rvPrint(r,id){
+ const v={},t=rvType(r),S_=x=>String(x??''),N=x=>hasV(x)?String(num(x)):'';
+ if(t==='claim'){
+  const nz=o=>Object.fromEntries(Object.entries(o||{}).filter(([,x])=>hasV(x)).map(([k,x])=>[k,String(Math.round(num(x)*1e6)/1e6)])),p=pj(r.pid),R=claimReview(p,r,claimsOf(r.pid).filter(x=>x.id!==id));
+  Object.assign(v,{num:N(r.num),period:S_(r.period),pfrom:S_(r.pfrom),received:S_(r.received),invno:S_(r.invno),taxno:S_(r.taxno),lines:[nz(r.cpct),nz(r.pct)],cm:[r.cm||{},S_(r.cmco),S_(r.cmmos),S_(r.gcm).trim()],adj:(r.adj||[]).map(x=>[S_(x.d),N(x.amt)]),other:['co','cco','mos','cmos','hbrel'].map(k=>String(num(r[k]))),sd:[!!r.sd,!!r.wcb],pay:[R.claimedPay,R.certPay].map(x=>num(x).toFixed(2))});
+ }else{
+  Object.assign(v,{num:N(r.num),rev:String(num(r.rev)),desc:rtText(r.desc),resp:rtText(r.resp)});
+  ['spec','disc','dref','reason','att','rdw','pend','impact','weather','attend','purpose','next','prep'].forEach(k=>v[k]=S_(r[k]));['amount','days','cdmax'].forEach(k=>v[k]=N(r[k]));
+  v.links=[[...(r.linked||[])].sort(),[...(r.quotes||[])].sort()];if(t==='SUB')v.result=resNorm(r.result);
+  const F_=[...(r.files||[]),...(r.rfiDoc||[]),...(r.ratt||[])];v.files=[...F_,...(r.catt||[]),...(r.rdwf||[])].map(f=>f.id||f.a||f.name);if(t==='RFI'&&r.rappend===false)v.files.push('not appended');
+  if(id&&F_.length)v.marks=await marksFor(id,F_);else v.marks={};
+  if(t==='FSR'){const ps=pinsOf(r.pid).filter(x=>x.rday===r.rday).sort((a,b)=>String(a.id).localeCompare(String(b.id))),s=fsrStd(pj(r.pid));
+   v.obs=ps.map(x=>[x.id,x.kind,x.text,x.act,x.fst||fstDefault(x.kind),x.area,x.loc,x.resp].map(S_));v.photos=ps.map(x=>photosOf(x.id).map(q=>S_(q.a)).sort());v.notes=S_((visitOf(r.pid,r.rday)||{}).notes);v.std=[s.n,s.d,s.g]}
+  else v.title=S_(r.title);
+ }
+ return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,rvHash(x)]));
+}
+/* {ok} or why not. r is the content about to go out; the review itself is always read from the saved record */
+async function rvCheck(r,id){
+ const L=rvLive(r,id),rv=L?L.rv:r.rv;if(!rv||!rv.uid||(r.type&&!RV_T.includes(r.type)))return {ok:true,none:true};
+ if(rv.st!=='ok'||!rv.done)return {ok:false,rv};
+ const was=JSON.parse(rv.done.h||'{}'),now=await rvPrint(r,id),chg=[...new Set([...Object.keys(was),...Object.keys(now)].filter(k=>(was[k]||'')!==(now[k]||'')).map(k=>RV_LAB[k]||k))];
+ return {ok:!chg.length,rv,chg};
+}
+/* asked before anything is issued: true to carry on, or says what is missing and offers to send it for review */
+async function rvGate(r,id,undo){
+ const k=await rvCheck(r,id);if(k.ok)return true;if(undo)undo();
+ const rf=rvRef(r,pj(r.pid)),rv=k.rv,n=await rvName(rv.uid),me=rv.uid===ME;
+ const say=k.chg?`${rf} was changed after ${me?'you':n} reviewed it (${k.chg.join(', ')}). It has to be reviewed again before it can be issued.`
+  :rv.st==='sent'?(me?`${rf} is waiting for your review. Use “Mark reviewed and sign” first, then it can be issued.`:`${rf} is with ${n} for review since ${fd(dayOf(Date.parse(rv.at)))}. It can be issued once ${n} marks it reviewed and signs.`)
+  :rv.st==='back'?`${n} returned ${rf} with a comment: “${rv.note||''}”. It has to be reviewed and signed before it can be issued.`
+  :`${rf} has to be reviewed and signed by ${n} before it can be issued.`;
+ if(rv.st==='sent'){await ask(say,'OK');return false}
+ if(await ask(say+'\n\nSend it for review now?','Send for review'))await rvSend();
+ return false;
+}
+/* the review is changed on the saved record only; the open form follows */
+async function rvSet(r,id,ch,msg){
+ const col=rvCol(r),s=await db.doc(col+'/'+id).get();if(!s||!s.exists)throw new Error('This record was deleted.');
+ const cur=thaw(typeof s.data==='function'?s.data():s.data),rv={uid:'',st:'',by:'',at:'',note:'',done:null,...(cur.rv||{}),...ch},u={rv,updated:new Date().toISOString()};
+ if(r.type)u.log=[...(cur.log||[]),{t:u.updated,u:ME||'',m:msg}].slice(-60);
+ await db.doc(col+'/'+id).update(u);const L=rvLive(r,id);if(L)Object.assign(L,thaw(u));
+ if(D&&D.id===id&&D.data){D.data.rv=thaw(rv);if(u.log)D.data.log=thaw(u.log)}return rv;
+}
+/* the review as it is stored now, for a save from a form that may be behind */
+async function rvFresh(r,id){const L=rvLive(r,id),s=await db.doc(rvCol(r)+'/'+id).get();if(!s||!s.exists)return L&&L.rv;const d=typeof s.data==='function'?s.data():s.data;if(L)L.rv=thaw(d.rv);return d.rv}
+async function rvSaveForm(){
+ const d=D;if(D.kind==='claim'){claimLive();if(await saveClaim()===false)return false}
+ else{if(MK&&!MK.rfi){if(MK.ed)mkEdClose(true);await mkSaveNow();D.data.result=MK.res}syncRows();readF();keepLinks();if(await saveItem()===false)return false}
+ return D===d;
+}
+const rvRedraw=()=>{redraw();try{render()}catch(e){console.warn(e)}};
+async function rvSend(){
+ if(!CAN||!D)return;const uid=(D.data.rv||{}).uid;if(!uid){toast('Choose a reviewer first.');return}
+ if(await rvSaveForm()===false)return;const r=rvLive(D.data,D.id),n=await rvName(uid);
+ await rvSet(r,D.id,{uid,st:'sent',by:ME||'',at:new Date().toISOString(),note:'',done:null},'Sent to '+n+' for review');
+ rvRedraw();toast('Sent to '+n+' for review.');
+}
+async function rvMine(){/* only the reviewer acts on a review, and only while it is with them */
+ const s=await db.doc(rvCol(D.data)+'/'+D.id).get(),r=s&&s.exists?thaw(typeof s.data==='function'?s.data():s.data):null;
+ if(r&&r.rv&&r.rv.uid===ME&&ME&&r.rv.st==='sent')return true;toast('This is no longer waiting for your review.');rvTick();return false;
+}
+async function rvSign(){
+ if(!await rvMine()||CAN&&await rvSaveForm()===false)return;
+ const id=D.id,r=thaw(rvLive(D.data,id)),h=await rvPrint(r,id),rf=rvRef(r,pj(r.pid));
+ const g=await sgnAsk({ref:rf,title:'Review and sign '+rf,as:r.type==='SUB'?resNorm(r.result):'',text:'Your signature goes on the document under Reviewed By, and it can then be issued.',confirm:'I have reviewed this document and I am signing it as the reviewer.',btn:'Mark reviewed and sign'});
+ if(!g||!D||D.id!==id||!await rvMine())return;
+ const at=new Date().toISOString();await db.doc('rvsig/'+id).set({by:ME,img:g.img,w:g.w,h:g.h,at});
+ await rvSet(r,id,{st:'ok',at,note:'',done:{by:ME,name:g.name,c:g.c||'',p:g.p||'',at,date:g.date,h:JSON.stringify(h)}},'Reviewed and signed by '+g.name);
+ rvRedraw();toast('Reviewed and signed. It can now be issued.');
+}
+async function rvBack(){
+ const e=dlg.querySelector('#rv_note'),note=e?e.value.trim():'';if(!note){toast('Write what has to change first.');if(e){e.scrollIntoView({block:'center'});e.focus()}return}
+ if(!await rvMine()||CAN&&await rvSaveForm()===false)return;
+ await rvSet(D.data,D.id,{st:'back',at:new Date().toISOString(),note,done:null},'Returned by the reviewer: '+note);rvRedraw();toast('Returned with your comment.');
+}
+async function rvPick(uid,name){
+ const r=D.data,rv=r.rv||{};if((rv.uid||'')===uid){rvShow();return}
+ if(['sent','ok'].includes(rv.st)&&!await ask(rv.st==='ok'?'This document is already reviewed and signed. Changing the reviewer removes that sign-off. Change it?':'This document is out for review. Change the reviewer?','Change reviewer')){rvShow();return}
+ const ch={uid,st:'',by:'',at:'',note:'',done:null};
+ if(D.id){await rvSet(r,D.id,ch,uid?'Reviewer set to '+(name||'someone'):'Reviewer removed');if(rv.done)db.doc('rvsig/'+D.id).delete().catch(()=>{})}else r.rv=ch;
+ rvShow();
+}
+
+/* ---- on the forms ---- */
+function rvBody(){
+ const r=D.data,rv=r.rv||{},ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,on=fd(dayOf(Date.parse(rv.at||'')||Date.now())),who=u=>`<span data-uid="${esc(u||'')}">Someone</span>`;
+ const st=!rv.uid?'<p class="sub">Optional. With a reviewer, this can only be issued after they review and sign it.</p>'
+  :rv.st==='sent'?`<p><span class="chip soon">Waiting for review</span> Sent to ${who(rv.uid)} by ${who(rv.by)} on ${esc(on)}.</p>`
+  :rv.st==='ok'?`<p><span class="chip rvok" id="rv_ok">Reviewed</span> Signed by ${esc((rv.done||{}).name||'')} on ${esc(on)}. <span id="rv_chg"></span></p>`
+  :rv.st==='back'?`<p><span class="chip late">Returned</span> ${who(rv.uid)} returned it on ${esc(on)}: ${esc(rv.note||'')}</p>`
+  :'<p class="sub">Not sent for review yet. It can only be issued after the reviewer signs it.</p>';
+ return `<h4>Reviewer</h4><div class="fg"><label class="pick">Reviewed by<input id="rv_q" type="search" autocomplete="off" placeholder="Search people"${ro?' disabled':''}><ul id="rv_l" hidden></ul></label></div>${st}
+ ${me&&rv.st==='sent'?`<div class="fg"><label class="w">Comment, if you are returning it<textarea id="rv_note" rows="2" placeholder="What has to change before you sign"></textarea></label></div><p><button type="button" class="btn sm" data-rv="back">Return with comment</button></p>`:''}`;
+}
+function rvShow(){
+ if(!D||!D.data)return;const box=dlg.querySelector('#rvbox');if(!box)return;const r=D.data,rv=r.rv||{},d=D;D._rv=JSON.stringify(rv);
+ box.innerHTML=rvBody();fillNames(box).catch(()=>{});
+ if(rv.uid)rvName(rv.uid).then(n=>{const e=box.querySelector('#rv_q');if(e&&D===d&&document.activeElement!==e)e.value=n});
+ dlg.querySelectorAll('.df [data-rv]').forEach(b=>b.remove());
+ const ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,h=me&&rv.st==='sent'?'<button class="btn pri" data-rv="sign">Mark reviewed and sign</button>':!ro&&rv.uid&&rv.st!=='sent'&&rv.st!=='ok'?'<button class="btn" data-rv="send" title="Save, then notify the reviewer">Send for review</button>':'';
+ const df=dlg.querySelector('.df .subft2')||dlg.querySelector('.df');
+ const put=x=>{if(!df||!x)return;const at=[...df.children].find(e=>e.matches('[data-subx=ret],[data-a=fsrfinal],[data-pcappr],[data-a=save]'));if(at)at.insertAdjacentHTML('beforebegin',x);else df.insertAdjacentHTML('beforeend',x)};put(h);
+ if(rv.st==='ok'&&D.id)rvCheck(rvLive(r,D.id)||r,D.id).then(k=>{if(D!==d||k.ok||!k.chg||!box.isConnected)return;const c=box.querySelector('#rv_ok'),g=box.querySelector('#rv_chg');if(!c)return;c.className='chip late';c.textContent='Changed since review';if(g)g.textContent='Changed: '+k.chg.join(', ')+'. Send it for review again.';if(!ro&&!dlg.querySelector('.df [data-rv]'))put('<button class="btn" data-rv="send">Send for review</button>')}).catch(e=>console.warn('review check',e));
+}
+function rvMount(){
+ const db_=dlg.querySelector('.db');if(!db_||!D||!D.data||D.kind==='item'&&!RV_T.includes(D.data.type))return;
+ const box=document.createElement('section');box.id='rvbox';const h=[...db_.children].find(e=>e.tagName==='H4'&&e.textContent==='History');if(h)h.before(box);else db_.appendChild(box);rvShow();
+}
+let rvBusy=false;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rv]');if(!b){if(!(e.target.closest&&e.target.closest('#rvbell,#rvpop')))rvClose();return}
+ e.preventDefault();e.stopPropagation();const x=b.dataset.rv;
+ if(x==='open')return rvOpen(b.dataset.id,b.dataset.c,b.dataset.pid);if(x==='bell')return rvPop();
+ if(rvBusy||!D)return;rvBusy=true;b.disabled=true;dlg.inert=true;
+ try{if(x==='send')await rvSend();else if(x==='sign')await rvSign();else if(x==='back')await rvBack();else if(x==='pick'){const u=b.dataset.u;await rvPick(u,u?b.textContent:'')}}
+ catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
+ finally{rvBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}},true);
+/* closed without choosing: the field goes back to the person who is assigned */
+function rvHide(u){u.hidden=true;const e=dlg.querySelector('#rv_q'),id=D&&D.data&&(D.data.rv||{}).uid;if(!e)return;if(id)rvName(id).then(n=>e.value=n);else e.value=''}
+async function rvFind(q){
+ const ul=dlg.querySelector('#rv_l');if(!user||!user.search||!ul)return;let L=[];try{L=await user.search(q)}catch(e){}if(!ul.isConnected)return;
+ ul.innerHTML='';[{id:'',name:'Nobody'},...L].forEach(h=>{const li=document.createElement('li');li.tabIndex=0;li.dataset.rv='pick';li.dataset.u=h.id;li.textContent=h.name||'Someone';ul.appendChild(li)});ul.hidden=false}
+document.addEventListener('focusin',e=>{if(e.target.id==='rv_q'){e.target.select();rvFind('')}else{const u=dlg.querySelector('#rv_l');if(u&&!(e.target.closest&&e.target.closest('#rv_l'))&&!u.hidden)rvHide(u)}});
+/* pressing on a name must not take the focus off the field first, which would close the list */
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('#rv_l li'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#rv_l li')){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{if(e.target.id==='rv_q')rvFind(e.target.value)});
+document.addEventListener('click',e=>{const u=dlg.querySelector('#rv_l');if(u&&!u.hidden&&!e.target.closest('.pick'))rvHide(u)});
+
+/* ---- on the PDFs ---- */
+async function rvInk(r){const id=rvId(r),k=await rvCheck(r,id);if(k.none)return null;
+ if(!k.ok)return {name:await rvName(k.rv.uid),sub:[k.chg?'Changed since the review. Not signed.':'Not reviewed yet.']};
+ const d=k.rv.done,s=await db.doc('rvsig/'+id).get(),g=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;if(!g||!g.img||g.by!==k.rv.uid)throw new Error('The reviewer’s signature could not be read, so no PDF was made. Send it for review again.');
+ return {name:d.name,sub:[d.c,d.p],sig:{img:g.img,w:g.w,h:g.h,date:d.date}}}
+const rvBlk=r=>rvOn(rvLive(r,rvId(r))||r)?{fn:async c=>{const k=await rvInk(r);if(k)await offSign([['Reviewed By:','LM-ESP',k.name,k.sub]],k.sig).fn(c)}}:null;
+
+/* ---- the reviewer's notification ---- */
+const rvAll=()=>[...Object.entries(S.items).map(([id,r])=>({id,c:'items',...r})),...Object.entries(S.claims).map(([id,r])=>({id,c:'claims',...r}))].filter(r=>rvOn(r)&&S.projects[r.pid]&&!S.projects[r.pid].archived&&r.status!=='Void');
+function rvList(){
+ if(!ME)return [];const out=[];rvAll().forEach(r=>{const v=r.rv;if(v.st==='sent'&&v.uid===ME)out.push([r,'rev','Waiting for your review']);else if(v.by===ME&&v.st==='back')out.push([r,'back','Returned by the reviewer: '+(v.note||'')]);else if(v.by===ME&&v.st==='ok'&&!rvOut(r,r.status))out.push([r,'ok','Reviewed and signed. Ready to issue.'])});
+ return out.sort((a,b)=>String(b[0].rv.at).localeCompare(String(a[0].rv.at)));
+}
+const rvRow=([r,k,t])=>{const p=pj(r.pid);return `<button type="button" class="rvi ${k}" data-rv="open" data-id="${esc(r.id)}" data-c="${r.c}" data-pid="${esc(r.pid)}"><b>${esc(rvRef(r,p))}${r.type&&r.title?' · '+esc(r.title):''}</b><span>${esc(t)}</span><span class="sub">${esc([p.no,p.name].filter(Boolean).join(' · '))} · ${k==='rev'?'sent by ':''}<span data-uid="${esc(k==='rev'?r.rv.by:r.rv.uid)}">Someone</span>, ${esc(fd(dayOf(Date.parse(r.rv.at))))}</span></button>`};
+function rvClose(){const p=document.getElementById('rvpop');if(p)p.remove();const b=document.getElementById('rvbell');if(b)b.setAttribute('aria-expanded','false')}
+function rvPop(){if(document.getElementById('rvpop')){rvClose();return}const b=document.getElementById('rvbell'),L=rvList(),q=b.getBoundingClientRect(),p=document.createElement('div');p.id='rvpop';p.setAttribute('role','region');p.setAttribute('aria-label','Reviews');
+ p.innerHTML=`<h4>Reviews</h4>${L.length?L.map(rvRow).join(''):'<p class="sub">Nothing is waiting for you.</p>'}`;p.style.top=q.bottom+8+'px';p.style.right=Math.max(8,innerWidth-q.right)+'px';document.body.appendChild(p);b.setAttribute('aria-expanded','true');fillNames(p).catch(()=>{});const f=p.querySelector('button');if(f)f.focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('rvpop')){e.preventDefault();e.stopPropagation();rvClose();document.getElementById('rvbell').focus()}},true);
+async function rvOpen(id,c,pid){
+ rvClose();if(dlg.open&&D&&D.id===id)return;if(dlg.open&&!await ask('Close the form that is open? Anything not saved on it is lost.','Close it'))return;if(dlg.open)closeDlg();
+ if(S.pid!==pid){S.pid=pid;ls.set('ca.pid',pid);render()}if(c==='claims')openClaim(id,pid);else openItem(id)}
+/* runs on every change to the register: the bell, a message for anything new, and the open form when its review moved on */
+function rvTick(){
+ const b=document.getElementById('rvbell');if(!b||!S.ready)return;const L=rvList();b.hidden=!ME;const n=b.querySelector('.cnt');n.textContent=L.length||'';n.hidden=!L.length;b.setAttribute('aria-label',L.length?`Reviews: ${L.length} for you`:'Reviews');
+ let seen=[];try{seen=JSON.parse(ls.get('ca.rvseen')||'[]')}catch(e){}const key=([r])=>r.id+r.rv.st+r.rv.at,nw=L.filter(x=>!seen.includes(key(x)));
+ if(nw.length){ls.set('ca.rvseen',JSON.stringify([...seen,...nw.map(key)].slice(-300)));const [r,k]=nw[0],rf=rvRef(r,pj(r.pid));toast(nw.length>1?`${nw.length} review updates for you. Open the bell at the top.`:k==='rev'?rf+' was sent to you for review.':k==='back'?rf+' was returned by the reviewer.':rf+' is reviewed and ready to issue.')}
+ if(D&&D.id&&D.data&&D._rv!=null&&!rvBusy&&dlg.open&&(D.kind==='item'||D.kind==='claim')){const r=rvLive(D.data,D.id);if(r&&JSON.stringify(r.rv||{})!==D._rv){D.data.rv=thaw(r.rv);if(r.log)D.data.log=thaw(r.log);rvShow()}}
+}
+const rvDash=pid=>{const L=rvList().filter(x=>x[0].pid===pid);if(L.length)setTimeout(()=>document.querySelectorAll('.rvd').forEach(e=>fillNames(e).catch(()=>{})),0);return L.length?`<section class="sec rvd"><div class="sh"><h2>Reviews for you</h2></div>${L.map(rvRow).join('')}</section>`:''};
+document.head.insertAdjacentHTML('beforeend',`<style id="rvcss">
+#rvbox{margin-top:16px}#rvbox .pick ul{top:auto;bottom:100%;margin:0 0 2px;max-height:40vh;overflow:auto}#rvbox p{margin:8px 0}.chip.rvok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:600}
+#rvbell{position:relative}#rvbell .cnt{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:99px;background:#c8321f;color:#fff;font-size:11.5px;line-height:18px;font-weight:700;text-align:center}#rvbell .cnt[hidden]{display:none}
+#rvpop{position:fixed;z-index:60;width:min(400px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 36px rgba(0,0,0,.3)}#rvpop h4{margin:2px 4px 8px}
+.rvi{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;cursor:pointer}.rvi:hover{background:var(--s2)}.rvi.back>span:nth-child(2){color:var(--acc)}.rvi.ok>span:nth-child(2){color:var(--ok)}
+</style>`);
+
+/* ---------- the email that goes with an issued document (Jan 1) ----------
+   Issue starts an Outlook draft: addresses from the document's distribution list, wording from the office's template (mailtpl/<type>, edited in
+   Admin portal > Email templates; MT is the starting wording). In the installed Windows app the draft opens in classic Outlook, from the
+   person's own account, with the issued PDF attached. A browser page can't reach Outlook's drafts or attach a file, so there the email is
+   shown to open in Outlook or copy. The platform never sends it. */
+const MT={
+ RFI:{n:'RFI response',subj:'{project no} {project} – {number} Response: {title}',body:'Hello {contact},\n\nPlease find attached our response to {number}, {title}, for {project}.\n\n{price and time}\n\nPlease forward it to the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'},
+ SUB:{n:'Submittal review',subj:'{project no} {project} – {number} {title}: {result}',body:'Hello {contact},\n\nPlease find attached our review of {number}, {title}, for {project}.\n\nReview result: {result}\n\nPlease forward it to the supplier and the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'}};
+const MT_F=[['number','Document number, such as RFI-012'],['title','Title or subject of the document'],['project','Project name'],['project no','Project number'],['contractor','Contractor'],['contact','First names of the people in To'],['date','Date issued'],['spec section','Specification section'],['result','Review result','SUB'],['price and time','The Contract Price and Contract Time statement','RFI'],['sender','Name of the person issuing it'],['position','Their position']];
+const mtOf=t=>{const s=(S.mailtpl||{})[t];return s&&s.subj&&s.body?{subj:s.subj,body:s.body}:{subj:MT[t].subj,body:MT[t].body}};
+const mlOk=e=>/^[^\s@<>;,"]+@[^\s@<>;,"]+\.[^\s@<>;,"]+$/.test(String(e||'').trim());
+function mlMake(it,p,tpl){
+ const g=distOf(it),seen=new Set(),pick=L=>L.filter(d=>mlOk(d.email)).map(d=>d.email.trim()).filter(e=>{const k=e.toLowerCase();return seen.has(k)?false:seen.add(k)}),to=pick(g.to),cc=pick(g.cc);
+ const first=[...new Set(g.to.filter(d=>mlOk(d.email)).map(d=>String(d.name||'').trim().split(/\s+/)[0]).filter(Boolean))],who=it.sgn&&it.sgn.by===ME?it.sgn.name:MYNAME||it.rby||'';
+ const v={number:ref(it,p),title:it.title,project:p.name,'project no':p.no,contractor:p.contractor,contact:first.length>3?'all':first.length>1?first.slice(0,-1).join(', ')+' and '+first[first.length-1]:first[0]||'',date:fdLong((it.type==='RFI'?it.rdate:it.closed)||today()),'spec section':it.spec,result:resNorm(it.result),'price and time':RFI_IMPT[it.impact]||'',sender:who,position:sigOf(who).p};
+ const line=l=>{let n=0,got=0;const t=l.replace(/\{([^{}\n]{1,40})\}/g,(m,k)=>{k=k.trim().toLowerCase();if(!(k in v))return m;n++;const x=String(v[k]||'').replace(/\s+/g,' ').trim();if(x)got++;return x});return n&&!got?null:n?t.replace(/ {2,}/g,' ').replace(/ +([,.;:])/g,'$1').trim():l};
+ return {to,cc,none:[...g.to,...g.cc].filter(d=>!mlOk(d.email)).map(d=>d.name||d.co||d.email),subj:line(tpl.subj)||'',body:tpl.body.split('\n').map(line).filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
+}
+let ML=null;
+async function mlIssued(it,bytes,name){
+ if(!MT[it.type])return;
+ try{const p=pj(it.pid)||P(),m={...mlMake(it,p,mtOf(it.type)),name:fileName(name),bytes,ref:ref(it,p),err:''};
+  if(SPC.cp&&m.to.length){try{await mlOutlook(m);return}catch(e){console.warn('outlook',e);m.err=mlErr(e)}}
+  mlShow(m)}
+ catch(e){console.error(e);toast('The document was issued, but its email could not be drafted.')}
+}
+/* later, from the form: the same email, with the PDF as it was issued */
+async function mlAgain(it){
+ const a=it.type==='RFI'?it.rpdf:it.ret&&it.ret.a,name=it.type==='RFI'?rfiFile(it):retFile(it);let b=null;
+ if(a)try{b=await blobBytes(a)}catch(e){console.warn(e)}
+ return mlIssued(it,b,name);
+}
+const mlErr=e=>{const m=String(e&&e.message||e);return /80040154|not registered|REGDB/i.test(m)?'Classic Outlook was not found on this computer, and the new Outlook can’t take a draft from another app.':/^EPERM/.test(m)?'This app was not allowed to use programs and files on this computer.':'Outlook did not open the draft ('+m.replace(/^IC-ERR\s*/,'').slice(0,160)+').'};
+/* the script reads everything from a file, so nothing typed in the platform is ever part of a command */
+const ML_PS=`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+try{$d='@DIR@'
+$j=Get-Content -LiteralPath (Join-Path $d 'mail.json') -Raw -Encoding UTF8|ConvertFrom-Json
+$o=New-Object -ComObject Outlook.Application
+$m=$o.CreateItem(0)
+$m.To=$j.to;$m.CC=$j.cc;$m.Subject=$j.subj
+if($j.file){$null=$m.Attachments.Add((Join-Path $d $j.file))}
+$m.Display()
+$h=[string]$m.HTMLBody
+$x=[regex]::Match($h,'(?i)<body[^>]*>')
+if($x.Success){$m.HTMLBody=$h.Insert($x.Index+$x.Length,$j.html)}else{$m.HTMLBody=$j.html+$h}
+$m.Save()
+'IC-OK'}catch{'IC-ERR '+$_.Exception.Message}`;
+const mlEnc=t=>{let b='';for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);b+=String.fromCharCode(c&255,c>>8)}return btoa(b)};
+async function mlOutlook(m){
+ toast('Opening the draft in Outlook…');
+ const dir=spcJoin((await SPC.os.info()).tmpdir,'ic-mail-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+ await SPC.fs.mkdir(dir,{recursive:true});
+ try{
+  if(m.bytes){const u=new Uint8Array(m.bytes),f=spcJoin(dir,m.name),Z=4194304;for(let i=0;i<u.length;i+=Z)await SPC.fs[i?'appendFile':'writeFile'](f,u.slice(i,i+Z));if((await SPC.fs.stat(f)).size!==u.length)throw new Error('the PDF was not written completely')}
+  await SPC.fs.writeFile(spcJoin(dir,'mail.json'),JSON.stringify({to:m.to.join('; '),cc:m.cc.join('; '),subj:m.subj,file:m.bytes?m.name:'',html:`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${esc(m.body).replace(/\n/g,'<br>')}<br><br></div>`}),'utf8');
+  const r=await SPC.cp.exec('powershell.exe -NoProfile -NonInteractive -EncodedCommand '+mlEnc(ML_PS.replace('@DIR@',()=>dir.replace(/'/g,"''"))),{timeout:90000}),out=String(r.stdout||'');
+  if(!/IC-OK/.test(out))throw new Error((out.match(/IC-ERR.*/)||[String(r.stderr||'').trim()||'no answer'])[0]);
+  toast(`The draft is open in Outlook${m.bytes?' with the PDF attached':'. Attach the PDF before you send it'}.${m.none.length?' No email address for '+m.none.join(', ')+'.':''}`);
+ }finally{SPC.fs.rm(dir,{recursive:true,force:true}).catch(()=>{})}
+}
+const mlHref=m=>{const e=encodeURIComponent,a=L=>L.map(x=>e(x).replace(/%40/g,'@')).join(','),q=[m.cc.length?'cc='+a(m.cc):'','subject='+e(m.subj),'body='+e(m.body.replace(/\n/g,'\r\n'))].filter(Boolean).join('&');
+ return {app:'mailto:'+a(m.to)+'?'+q,web:'https://outlook.office.com/mail/deeplink/compose?'+['to='+a(m.to),q].join('&')}};
+function mlShow(m){
+ ML=m;let el=document.getElementById('mlw');
+ if(!el){el=document.createElement('dialog');el.id='mlw';el.setAttribute('aria-labelledby','mlh');document.body.appendChild(el);
+  el.addEventListener('close',()=>{ML=null;el.innerHTML=''});
+  el.addEventListener('input',()=>{mlRead();mlLinks()});
+  el.addEventListener('click',async e=>{const b=e.target.closest('[data-ml]');if(!b||!ML)return;const k=b.dataset.ml;
+   if(k==='close'){el.close();return}
+   if(k==='inst'){const i=SPC.d&&SPC.d.install;if(i)(SPC.inst==='installed'&&i.open?i.open():i.request()).then(async()=>{SPC.inst=await i.state()}).catch(err=>{console.warn(err);toast('The app could not be opened from here.')});return}
+   mlRead();
+   if(k==='go'){const M=ML;b.disabled=true;try{await mlOutlook(M);if(ML===M)el.close()}catch(err){console.warn(err);const x=el.querySelector('#mle');if(x)x.textContent=mlErr(err)}finally{b.disabled=false}return}
+   const t={to:ML.to.join('; '),cc:ML.cc.join('; '),subj:ML.subj,body:ML.body}[k];if(t==null)return;
+   if(!t){toast('That box is empty.');return}
+   try{await navigator.clipboard.writeText(t);toast('Copied.')}catch(err){toast('Copy is not available here. Select the text and copy it.')}})}
+ const row=(k,l,v)=>`<div class="mlr"><label for="ml_${k}">${l}</label><input class="f" id="ml_${k}" value="${esc(v)}"><button class="btn sm" data-ml="${k}" aria-label="Copy ${l}">Copy</button></div>`,app=!!SPC.cp,inst=!app&&['available','installed'].includes(SPC.inst);
+ el.innerHTML=`<div class="dh"><h3 id="mlh">Email ${esc(m.ref)}</h3><span class="sub">Nothing is sent until you send it in Outlook</span></div><div class="db">
+ <p class="warn" id="mle" role="alert">${esc(m.err||'')}</p>${m.to.length?'':'<p class="warn">Nobody with an email address is marked To on this document’s distribution list. Add the addresses here, or mark people on the list.</p>'}${m.none.length?`<p class="warn">No email address for ${esc(m.none.join(', '))}. Add it on the Project &amp; team page.</p>`:''}
+ ${row('to','To',m.to.join('; '))}${row('cc','Cc',m.cc.join('; '))}${row('subj','Subject',m.subj)}
+ <div class="mlr mlb"><label for="ml_body">Message</label><textarea class="f" id="ml_body" rows="10">${esc(m.body)}</textarea><button class="btn sm" data-ml="body" aria-label="Copy the message">Copy</button></div>
+ ${app?'':`<p class="sub"><b>Attach ${esc(m.name)}</b> before you send it: a web page can’t attach files. It is in your Downloads folder if you saved it.${inst?' The Windows app attaches it for you.':''}</p><p class="sub">If Outlook on the web leaves Cc empty, copy it from here.</p>`}</div>
+ <div class="df">${inst?`<button class="btn sm" data-ml="inst">${SPC.inst==='installed'?'Open the Windows app':'Install the Windows app'}</button>`:''}<span class="sp"></span><button class="btn" data-ml="close">Close</button>${app?'<button class="btn pri" data-ml="go">Open draft in Outlook</button>':'<a class="btn" data-mlh="web" target="_blank" rel="noopener">Outlook on the web</a><a class="btn pri" data-mlh="app" target="_blank" rel="noopener">Open draft in Outlook</a>'}</div>`;
+ mlLinks();if(!el.open)el.showModal();
+}
+function mlRead(){const g=k=>document.getElementById('ml_'+k).value,L=t=>t.split(/[;,\n]+/).map(x=>(x.match(/<([^<>]+)>/)||[0,x])[1].trim()).filter(Boolean);Object.assign(ML,{to:L(g('to')),cc:L(g('cc')),subj:g('subj'),body:g('body')})}
+function mlLinks(){const h=mlHref(ML);document.querySelectorAll('#mlw [data-mlh]').forEach(a=>{a.href=h[a.dataset.mlh]})}
 
 /* ---------- submittal markup: review comments drawn on the contractor's PDF ---------- */
 const SUB_STAMP_OLD='Review is for general conformance with the design concept and general compliance with the information given in the Contract Documents. It does not relieve the Contractor of responsibility for errors or omissions, for confirming and correlating dimensions and quantities, for fabrication processes and techniques of construction, for coordinating the Work of all trades, and for compliance with the Contract Documents.';
@@ -5398,7 +5790,7 @@ function mkSide(){
  el.innerHTML=`<p class="sub" style="margin:0 0 10px">${esc(MK.files[MK.fi].name||'')}</p>`+stampUI+`
  <h4>Comments on this file (${notes.length})</h4>${notes.length?`<ol class="mkcl">${notes.map(o=>`<li><div class="mkch"><b>${esc(o.s.n)}</b><span class="sub">Sheet ${o.pg}</span><button class="lnk" data-m="goto" data-p="${o.pg}" data-i="${o.i}">Show</button>${ro?'':`<button class="x" data-m="delnote" data-p="${o.pg}" data-i="${o.i}" aria-label="Delete comment ${esc(o.s.n)}">×</button>`}</div><textarea data-m="ntext" data-p="${o.pg}" data-i="${o.i}" rows="2"${ro?' disabled':''} aria-label="Comment ${esc(o.s.n)}">${esc(o.s.t||'')}</textarea></li>`).join('')}</ol>`:`<p class="sub">${ro?'None.':'Choose Comment and tap the drawing to add a numbered comment.'}</p>`}
  ${others?`<p class="sub">${others} more on the other file${MK.files.length>2?'s':''}.</p>`:''}
- ${MK.rfi?`<h4>${MK.it.type==='QT'?'Review PDF':'Response'}</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button></div><p class="sub">${MK.it.type==='QT'?'These markups and numbered comments are added to the quote’s review PDF.':'When you issue the response from the RFI, these markups and the numbered comments go into the response PDF.'}</p>`:`<h4>Finish</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button>${ro?'':`<button class="btn sm pri" data-m="finish">Finish review and return</button>`}</div>
+ ${MK.rfi?`<h4>${MK.it.type==='QT'?'Review PDF':'Response'}</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button>${MK.it.type==='RFI'?`<button class="btn sm" data-subx="prev">Preview response</button>${ro?'':'<button class="btn sm pri" data-subx="ret">Issue response</button>'}`:''}</div><p class="sub">${MK.it.type==='QT'?'These markups and numbered comments are added to the quote’s review PDF.':'These markups and the numbered comments go into the response PDF.'}</p>`:`<h4>Finish</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button><button class="btn sm" data-subx="prev">Preview</button>${ro?'':`<button class="btn sm pri" data-m="finish">Issue to contractor</button>`}</div>
  <p class="sub">The PDF starts with a review sheet (result, review comments, numbered comments), then every attached file with its markups.${MK.it.ret?` Returned ${esc(fd(dayOf(Date.parse(MK.it.ret.at))))}.`:''}</p>`}`;
 }
 function mkPt(e,pg){const r=pg.getBoundingClientRect();return [(e.clientX-r.left)/MK.z,(e.clientY-r.top)/MK.z]}
@@ -5472,7 +5864,7 @@ function mkWire(){
  };
  pages.addEventListener('pointerup',up);pages.addEventListener('pointercancel',up);pages.addEventListener('lostpointercapture',e=>{if(MK&&e.pointerId===MK.gid)up(e)});
  /* finishing a comment by tapping anywhere else (toolbar, side panel) keeps its text */
- if(!el._mkw)el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages'))mkEdClose(true)},true);
+ if(!el._mkw)el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages')&&!e.target.closest('[data-subx],[data-m=finish],[data-m=dlpdf]'))mkEdClose(true)},true); /* those buttons finish it themselves: redrawing the panel here would lose their click */
  pages.addEventListener('dblclick',e=>{const pg=e.target.closest('.mkpg');if(!pg||!CAN)return;const p=+pg.dataset.p,[x,y]=mkPt(e,pg),h=mkHitAt(p,x,y);if(h){const sh=mkCur().pages[p][h.i];if(['note','text'].includes(sh.k))mkEdOpen(p,h.i,false)}});
  if(!el._mkw)el.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b||!MK)return;const m=b.dataset.m;
   if(m==='close')return mkClose();
@@ -5561,26 +5953,28 @@ async function mkMarkDoc(L,out,f,pagesMap){
  const cp=await out.copyPages(src,src.getPageIndices());cp.forEach(p=>out.addPage(p));
 }
 async function subReviewSheet(it,notes,res,by,date){
+ if(MK&&!MK.rfi)it={...it,result:MK.res};
  const p=P(),f=ofFor(p,'SUB');if(!f)return offSub(it,notes,res,by,date);
  return ofFill(f,ofItemVals(it,{res,by,date}),[notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:null,f.bx.some(b=>b.k==='res')?null:{text:`Result: ${offRes(res)}. `+subStamp(p).t,sz:8.5}],ref(it,p)+(it.title?' – '+it.title:''));
 }
 async function mkExport(finish){
  if(MK.ed)mkEdClose(true);const it=MK.it,p=P();
- if(finish){if(!await ask(`Return ${ref(it,p)} to the contractor as “${MK.res}”?\n\nThis saves the markups, sets the status to Returned and makes the returned PDF.${MK.stamp.ok?'':'\n\nThe stamp wording has not been confirmed yet.'}`,'Return'))return}
+ if(finish){await mkSaveNow().catch(()=>{});if(!await rvGate({...it,result:MK.res},MK.id))return}
+ let sg=null;if(finish){sg=await sgnAsk({ref:ref(it,p),as:MK.res,text:'This saves the markups, signs the review, closes the submittal and makes the returned PDF and the email.',warn:MK.stamp.ok?[]:['The stamp wording has not been confirmed yet.'],cur:MK.by});if(!sg)return;MK.by=sg.name}
  await mkSaveNow().catch(()=>{});
  mkStat('Building the PDF…');
  const L=await loadPdfLib(),out=await L.PDFDocument.create();
  const notes=[];MK.files.forEach(f=>Object.entries((MK.marks[f.id]||{}).pages||{}).forEach(([pg,a])=>a.forEach(s=>{if(s.k==='note'&&String(s.t||'').trim())notes.push({n:s.n,t:s.t,where:(f.name||'File')+' · sheet '+pg})})));notes.sort((a,b)=>a.n-b.n);
- const sheet=await L.PDFDocument.load(MK.rfi?await markSheet(it,notes):await subReviewSheet(it,notes,MK.res,MK.by,MK.date));(await out.copyPages(sheet,sheet.getPageIndices())).forEach(x=>out.addPage(x));
+ const sheet=await L.PDFDocument.load(MK.rfi?await markSheet(it,notes):await subReviewSheet(sg?{...it,_sig:sg}:it,notes,MK.res,MK.by,MK.date));(await out.copyPages(sheet,sheet.getPageIndices())).forEach(x=>out.addPage(x));
  for(const f of MK.files){mkStat('Adding '+(f.name||'file')+'…');try{await mkMarkDoc(L,out,f,(MK.marks[f.id]||{}).pages||{})}catch(e){console.error(e);mkStat((f.name||'A file')+' could not be added: '+(e.message||e))}}
  const bytes=await out.save(),name=`${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''} - ${finish?'reviewed':'markups'}.pdf`.replace(/\s+-/,' -');
  if(finish){
   const a=await storePdf(bytes),now=new Date().toISOString();
-  const u={status:'Returned',result:MK.res,rby:MK.by,closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
+  const u={status:'Closed',result:MK.res,rby:MK.by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
   try{await db.doc('items/'+MK.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[MK.id])Object.assign(S.items[MK.id],u)}catch(e){mkStat('The PDF was made but the submittal could not be updated.')}
-  mkStat(a?'Returned. PDF saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');mkSide();
+  mkStat(a?'Issued and closed. PDF saved with the submittal.':'Issued and closed. The PDF is over 20 MB, so only the download was kept.');mkSide();
  }else mkStat('PDF ready.');
- await save(name,pdfBlob(bytes));
+ const sent={...it,id:MK.id};await save(name,pdfBlob(bytes));if(finish)await mlIssued(sent,bytes,name);
 }
 
 async function markSheet(it,notes){
@@ -5604,7 +5998,6 @@ document.addEventListener('click',async e=>{
  const run=async fn=>{b.disabled=true;try{await fn()}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.')}finally{if(b.isConnected)b.disabled=false}};
  if(x==='markup')return run(()=>mkOpen(+b.dataset.i||0,b.dataset.k));
  if(x==='filedel')return run(()=>delFile(b.dataset.k,+b.dataset.i));
- if(x==='rfiissue')return rfiIssue(b);
  if(x==='rfipdf')return run(async()=>{const it=D.data;if(!(it.rpdf&&await savedPdf(it.rpdf,rfiFile(it)))){toast('Building the response PDF…');await save(rfiFile(it),pdfBlob(await rfiPdf(it)))}});
  if(x==='rfipdfrow')return run(async()=>{const it=S.items[b.dataset.id];if(!it)return;if(!await savedPdf(it.rpdf,rfiFile(it)))toast('The saved PDF could not be opened. Open the RFI and download it from there.')});
  if(x==='dlpdf')return run(dlItemPdf);
@@ -7106,7 +7499,7 @@ S.store=null;
 function storeLine(){if(!assets||!CAN)return '';const u=S.store,full=u&&u.maxBytes&&u.bytes>u.maxBytes*0.97,pct=u&&u.maxBytes?Math.min(100,u.bytes/u.maxBytes*100):0;
  return `<div class="card store${full?' full':''}" data-store><span>${u?`File storage: <b>${fmtMB(u.bytes)}</b> of ${fmtMB(u.maxBytes)} used${full?'. <b>Storage is full</b>: delete what is no longer needed before uploading more.':'.'}`:'File storage: checking…'}</span>${u?`<span class="sbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<button class="btn sm" data-x="storeopen">Free up space…</button></div>`}
 async function storeRefresh(){const u=await assetUsage();if(!u)return;S.store=u;document.querySelectorAll('[data-store]').forEach(e=>{e.outerHTML=storeLine()})}
-const STORE_COLS=['projects','items','claims','defs','pins','pinphotos','acts','visits','sheetrevs','sched','subreqs','omr','contract','codes','marks','oforms','adm'];
+const STORE_COLS=['projects','items','claims','defs','pins','pinphotos','acts','visits','sheetrevs','sched','subreqs','omr','contract','codes','marks','oforms','mailtpl','adm'];
 async function storeScan(say){
  const L=await assets.list(),all=(L&&L.assets)||[];S.store=L&&L.usage||S.store;
  const docs={};let txt='';
@@ -7232,6 +7625,7 @@ async function qtSync(id,q,old){
   const others=quotesOf(S.pid,q.for).filter(x=>x.id!==id&&['Received','Under review','Approved'].includes(x.status));
   if(!others.length)ns=par.type==='PC'&&await ask(`${qr} is rejected. Also mark ${ref({id:q.for,...par},p)} as Rejected?\n\nChoose Cancel to send it back for pricing instead.`,'Mark rejected')?'Rejected':(par.type==='PC'?'Issued for pricing':'Issued');
  }
+ if(ns&&ns!==ps&&rvOut(par,ns)&&!rvOut(par,ps)&&!(await rvCheck(par,q.for)).ok){toast(ref({id:q.for,...par},p)+' stays '+ps+': it has not been reviewed yet.');ns=null}
  if(ns&&ns!==ps)await upItem(q.for,{status:ns,...(ns==='Quote received'?{ball:''}:{})},`Status ${ps} → ${ns} (${qr})`);
 }
 /* put an approved quote into a change order (a new draft, or an existing draft) */
@@ -7456,7 +7850,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(!
 document.addEventListener('change',e=>{const el=e.target.closest('[data-cx]');if(!el)return;const a=el.dataset.cx;if(a!=='st'&&a!=='x')return;const f=cfOf(ctabNow());f[a]=el.value;render()});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-cx=q]');if(!el)return;clearTimeout(chQT);const v=el.value;chQT=setTimeout(()=>{cfOf(ctabNow()).q=v;render();const q=document.querySelector('[data-cx=q]');if(q){q.focus();q.setSelectionRange(v.length,v.length)}},250)});
 
-/* ---------- distribution lists on PCN / CD / CO ---------- */
+/* ---------- distribution lists on PCN / CD / CO, RFIs and submittals (these start with the contractor) ---------- */
 const DROLES=['Owner','Contractor','Consultant','LM-ESP'];
 const dRole=r=>{const i=DROLES.indexOf(r);return i<0?DROLES.length:i};
 const dKey=m=>String(m.email||'').trim().toLowerCase()||(String(m.name||'').trim().toLowerCase()+'|'+String(m.co||'').trim().toLowerCase());
@@ -7464,7 +7858,7 @@ const distTeam=p=>(p.team||[]).filter(m=>String(m.name||'').trim()||String(m.ema
 const dSnap=(m,cc)=>({name:m.name||'',co:m.co||'',email:m.email||'',role:m.role||'',disc:m.disc||'',cc:cc?1:0});
 const distDefault=p=>distTeam(p).filter(m=>m.role==='Owner'||m.role==='Contractor').map(m=>dSnap(m,0));
 function distBox(it){
- const p=P();if(!D.id&&!Array.isArray(it.distl))it.distl=distDefault(p);
+ const p=P();if(!Array.isArray(it.distl)){if(['RFI','SUB'].includes(it.type))it.distl=distTeam(p).filter(m=>m.role==='Contractor').map(m=>dSnap(m,0));else if(!D.id)it.distl=distDefault(p)}
  const sel=Object.fromEntries((it.distl||[]).map(d=>[dKey(d),d])),team=distTeam(p),tk=new Set(team.map(dKey));
  const rows=[...team.map(m=>({m,s:sel[dKey(m)]})),...(it.distl||[]).filter(d=>!tk.has(dKey(d))).map(d=>({m:d,s:d,gone:1}))].sort((a,b)=>dRole(a.m.role)-dRole(b.m.role));
  const dis=CAN?'':' disabled';let lastR=null;
@@ -7630,6 +8024,7 @@ function drawClaim(){
  </div>${foot(`<button class="btn sm" data-x="pccert">${esc(t.cert)} PDF</button><button class="btn sm" data-x="pccmpdf">Comments PDF</button><button class="btn sm" data-x="pccopy">Copy comments</button><span data-pcnnp></span>${CAN?`<span data-pcappr></span>`:''}${D.id&&CAN?'<button class="btn sm warn" data-a="delclaim">Delete</button>':''}`)}`);
  dlg.classList.add('wide');claimLive();
  if(CAN&&!c.certby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_certby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;D.data.certby=e.value}}).catch(()=>{});
+ rvMount();
 }
 function claimLive(){
  if(!D||D.kind!=='claim')return;syncRows();readF();const c=D.data;
@@ -7678,7 +8073,9 @@ function pcComments(p,c,R){
  return out;
 }
 function pcCommentsText(p,c,R){const t=terms(p);return [`${p.no?p.no+' ':''}${p.name} – Progress claim no. ${c.num}${c.period?' (period to '+fd(c.period)+')':''}`,`Claimed ${money(R.claimedPay)} incl. tax · certified ${money(R.certPay)} incl. tax${R.net>0.005?' · in dispute '+money(R.inc):''}`,'',...pcComments(p,c,R).flatMap(b=>[b.h+':',...(b.list?b.list.map(x=>'• '+x):[b.text]),''])].join('\n').trim()}
-async function saveClaim(){claimLive();const c=D.data;if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos','hbrel'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
+async function saveClaim(){claimLive();const c=D.data,was=D.id?S.claims[D.id]:null;if(was)c.rv=thaw(was.rv&&was.rv.uid?await rvFresh(c,D.id):was.rv);
+ {const o=was?was.status:'Received';if(rvOut(c,c.status)&&!rvOut(c,o)&&!await rvGate(c,D.id,()=>{c.status=o;const e=dlg.querySelector('#f_status');if(e)e.value=o}))return false}
+ if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos','hbrel'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
  const p=P(),upd={};if(c.oaddr&&!p.ownerAddr)upd.ownerAddr=c.oaddr;if(c.caddr&&!p.conAddr)upd.conAddr=c.caddr;if(c.cdate&&!p.cdate)upd.cdate=c.cdate;if(Object.keys(upd).length){try{await db.doc('projects/'+S.pid).update(upd)}catch(e){}}
  return true}
 
@@ -7690,6 +8087,7 @@ async function pcApprove(btn){
  if(R.net>0.005&&noWhy.length){toast('Give a reason for every amount in dispute first ('+noWhy.map(x=>x.d).join(', ')+').');const ta=dlg.querySelector('tr.disp [data-cm]');if(ta)ta.focus();return}
  if(R.net>0.005&&MB&&(!c.received||!String(c.oaddr||'').trim()||!String(c.caddr||'').trim()||!c.cdate)){const d=dlg.querySelector('#pcnnpd');if(d){d.open=true;d.scrollIntoView({block:'center'})}toast('Fill in the proper invoice date received, both addresses and the contract date for the notice.');return}
  const msg=R.net>0.005?`Certify ${money(R.certPay)} (incl. tax) for progress claim ${c.num} and put ${money(R.inc)} in dispute${MB?' on a notice of non-payment (Form 1)':''}?${MB?`\n\nThe Owner must sign the notice and give it to the Contractor by ${fd(pcDates(p,c).nnp)}.`:''}`:`Approve progress claim ${c.num} and certify ${money(R.certPay)} (incl. tax)?`;
+ if(!await rvGate(c,D.id))return;
  if(!await ask(msg,'Certify'))return;
  btn.disabled=true;
  try{c.status='Certified';c.certified=c.certified||today();const fs=dlg.querySelector('#f_status'),fc=dlg.querySelector('#f_certified');if(fs)fs.value='Certified';if(fc)fc.value=c.certified;c.cert={due:R.q.due,tax:R.q.tax,pay:R.certPay,claimed:R.claimedPay,at:new Date().toISOString(),by:ME||''};
@@ -7923,23 +8321,46 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]')
 
 /* keep every field's text visible */
 const fitC=document.createElement('canvas').getContext('2d');
+/* measuring a text box collapses it for a moment; near the bottom of a page that would pull the page up, so put it back */
+function holdScroll(fn){const d=$('#dlg'),t=d.scrollTop,y=scrollY;try{fn()}finally{if(d.scrollTop!==t)d.scrollTop=t;if(scrollY!==y)scrollTo(scrollX,y)}}
 function fitAll(root){
- root=root||document;
+ root=root||document;holdScroll(()=>{
  root.querySelectorAll('.fg label:not(.w):not(.cb)').forEach(l=>{const e=l.querySelector('select,textarea.one,input:not([type=checkbox]):not([type=date]):not([type=file])');if(!e||!e.offsetParent)return;const cs=getComputedStyle(e);fitC.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const t=e.tagName==='SELECT'?((e.selectedOptions[0]||{}).text||''):(e.value||e.placeholder||'');const avail=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(e.tagName==='SELECT'?22:0);
   if(fitC.measureText(t).width>avail)l.classList.add('w')});
  root.querySelectorAll('textarea').forEach(t=>{if(!t.offsetParent||t.closest('.mked'))return;t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px'});
+ });
 }
 let fitQ=0;const fitSoon=()=>{if(fitQ)return;fitQ=requestAnimationFrame(()=>{fitQ=0;try{fitAll(document)}catch(e){}})};
 new MutationObserver(fitSoon).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('toggle',fitSoon,true);window.addEventListener('resize',fitSoon);
-document.addEventListener('input',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;if(t.classList.contains('one')&&/\n/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/\s*\n+\s*/g,' ');try{t.setSelectionRange(p,p)}catch(err){}}t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px';const l=t.closest('.fg label');if(l&&!l.classList.contains('w')&&t.scrollHeight>t.clientHeight+4)fitSoon()},true);
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;if(t.classList.contains('one')&&/\n/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/\s*\n+\s*/g,' ');try{t.setSelectionRange(p,p)}catch(err){}}holdScroll(()=>{t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px'});const l=t.closest('.fg label');if(l&&!l.classList.contains('w')&&t.scrollHeight>t.clientHeight+4)fitSoon()},true);
 document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')fitSoon()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('one'))e.preventDefault()},true);
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
 /* Document forms open inline in the page (a non-modal pane over the main area, next to the sidebar), not as pop-up dialogs. */
-function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
+/* A form redraws itself after most clicks (adding a row, a drop-down that changes other fields). A redraw of the form that is
+   already open, at the same step, keeps its place: scroll position, scrolled lists inside it and opened sections. Anything else
+   (another record, another step) starts at the top. */
+let dlgD=null,dlgK='',dlgI='';
+const dlgKey=()=>D?[D.kind,D.ak,D.step,...['tx','lf','sto'].map(k=>D[k]?k+':'+D[k].step:'')].join('|'):'';
+const dlgParts=()=>{const n={},k=(e,t)=>{t=e.tagName+t;n[t]=(n[t]||0)+1;return t+'#'+n[t]},m=new Map();
+ dlg.querySelectorAll('.db details').forEach(e=>{const s=e.querySelector('summary');m.set(k(e,(s?s.textContent:'').replace(/[\d().,$%]+/g,'').trim()),e)});
+ dlg.querySelectorAll('.db div,.db ul,.db ol').forEach(e=>m.set(k(e,'.'+e.className),e));return m};
+function dlgPlace(){
+ const k=dlgKey(),i=D&&(D.id||D.rid||D.job)||'',same=dlg.open&&!!D&&k===dlgK&&(dlgD===D||!!i&&i===dlgI);dlgD=D;dlgK=k;dlgI=i;
+ if(!same)return ()=>{dlg.scrollTop=0};
+ const top=dlg.scrollTop,left=dlg.scrollLeft,a=document.activeElement,find=a&&a.type==='search'&&dlg.contains(a),was=[];
+ dlgParts().forEach((e,id)=>{const o=e.tagName==='DETAILS'&&e.open,t=find?0:e.scrollTop,l=e.scrollLeft;if(o||t||l)was.push([id,o,t,l])});
+ return ()=>{
+  const now=was.length?dlgParts():null;
+  was.forEach(([id,o])=>{const e=now.get(id);if(e&&o)e.open=true});
+  try{fitAll(dlg)}catch(e){}
+  was.forEach(([id,,t,l])=>{const e=now.get(id);if(e){if(t)e.scrollTop=t;if(l)e.scrollLeft=l}});
+  dlg.scrollTop=top;dlg.scrollLeft=left}
+}
+function openDlg(html){const place=dlgPlace();dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}place()}
 function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}document.body.classList.remove('dlg-on')}
 dlg.addEventListener('close',()=>document.body.classList.remove('dlg-on'));
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!dlg.open||document.querySelector('dialog[open]:modal'))return;e.preventDefault();closeDlg()});
@@ -7980,7 +8401,7 @@ function drawItem(){
  if(t==='SUB'&&typeof scmpOpen==='function')body+=`<div class="scmpbar"><button type="button" class="btn sm" data-scmp="refs">Compare review comments with their sources</button><span class="sub">Shows each numbered comment beside the specification clause or drawing it cites.</span></div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here. The form is filled in from it.'})+afBoxHtml(it)+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
- if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);
+ if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);else if(t==='SUB')body+=distBox(it);
  if(['RFI','SUB','PC','CD'].includes(t)){const cs=consultants(p);body+=`<h4>Consultant reviews</h4>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Result / note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route reviews.</p>'}`}
  if(t==='MIN')body+=`<h4>Action items</h4>${rowsEd('actions',[{k:'t',l:'Action'},{k:'who',l:'Who',w:'9em'},{k:'due',l:'Due',t:'date',w:'10em'},{k:'done',l:'Done',t:'cb',w:'3em'}])}`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
@@ -7990,6 +8411,7 @@ function drawItem(){
  if(t==='CO'&&CAN&&!D.id&&!it.pend){const v=coEndPrev(it),e=dlg.querySelector('#f_pend');if(v&&e){e.value=v;it.pend=v}}
  if(CAN&&!D.id&&!it.from&&['SI','PC','CD','CO'].includes(t)&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_from');if(e&&!e.value&&D&&D.data===it&&ps[ME]?.name){e.value=ps[ME].name;it.from=e.value;offSigFill()}}).catch(()=>{});
  else if(CAN)offSigFill();
+ rvMount();
 }
 function drawRfi(){
  const p=P(),it=D.data,cs=consultants(p);
@@ -8010,6 +8432,8 @@ async function saveItem(){
  if(old&&(it.rdwf||[]).length){const ix=new Map((old.rdwf||[]).filter(f=>f.imp).map(f=>[f.id,f.imp]));it.rdwf=it.rdwf.map(f=>!f.imp&&ix.has(f.id)?{...f,imp:ix.get(f.id)}:f);if(old.rdw&&!it.rdw)it.rdw=old.rdw}
  /* attachments are saved as they are added and removed, so the saved list is the current one */
  if(old&&ATT_T.includes(it.type)&&(old.catt||it.catt))it.catt=[...(old.catt||[]),...(it.catt||[]).filter(f=>(D.attLoose||[]).includes(f.id)&&!(old.catt||[]).some(x=>x.id===f.id))];
+ /* a review is never saved from the form: someone may have signed while it was open */
+ if(old){it.rv=thaw(old.rv&&old.rv.uid?await rvFresh(it,D.id):old.rv);if((old.log||[]).length>(it.log||[]).length)it.log=thaw(old.log)}
  if(it.type==='FSR'&&it.rday)await saveFsrPins();
  it.reviews=(D.rows.reviews||[]).filter(r=>r.d);it.actions=(D.rows.actions||[]).filter(a=>a.t);
  {const shown=new Set([...dlg.querySelectorAll('[data-a=link]')].map(e=>e.value));it.linked=[...new Set([...(it.linked||[]).filter(x=>!shown.has(x)),...[...dlg.querySelectorAll('[data-a=link]:checked')].map(e=>e.value)])]}
@@ -8017,14 +8441,15 @@ async function saveItem(){
  if(it.type==='QT'){if(!it.for){toast('Choose the '+code(P(),'PC')+' or '+code(P(),'CD')+' this quote is for.');return false}const pr=S.items[it.for];if(!String(it.title||'').trim()&&pr)it.title='Quotation for '+ref({id:it.for,...pr},P())+' '+(pr.title||'');it.amount=num(it.amount);it.days=num(it.days)}
  if(['PC','CD','CO'].includes(it.type)){for(const k of ['amount','days','cdmax'])if(it[k]!==''&&it[k]!=null)it[k]=num(it[k])}
  if(!String(it.title||'').trim()){toast('Add a title first.');return false}
+ {const o=old?old.status:TYPES[it.type].st[0];if(rvOut(it,it.status)&&!rvOut(it,o)&&!await rvGate(it,D.id,()=>{it.status=o;const e=dlg.querySelector('#f_status');if(e)e.value=o}))return false}
  const log=(it.log||[]).slice();let n=0;const push=m=>{n++;log.push({t:new Date().toISOString(),u:ME||'',m})};
- if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
+ if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if(it.type==='RFI'&&!!old.known!==!!it.known)push(it.known?'Marked as already answered in the documents':'No longer marked as already answered in the documents');if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
  if(['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status)&&!it.closed)it.closed=today();
  if(it.type==='RFI'&&['Open','Draft'].includes(it.status))it.closed='';
  if(it.links&&String(it.links).split(/\s+/).filter(Boolean).some(u=>!safeUrl(u))){toast('Links must start with https://');return false}
  it.log=log.slice(-60);it.updated=new Date().toISOString();
- const ref_=D.id?db.doc('items/'+D.id):db.collection('items').doc();
- await ref_.set(JSON.parse(JSON.stringify(it)));D.id=ref_.id;S.items[ref_.id]=JSON.parse(JSON.stringify(it));
+ const d_=D,ref_=D.id?db.doc('items/'+D.id):db.collection('items').doc();
+ await ref_.set(JSON.parse(JSON.stringify(it)));d_.id=ref_.id;S.items[ref_.id]=JSON.parse(JSON.stringify(it));
  if(it.type==='QT')await qtSync(ref_.id,it,old);
  if(it.type==='CO')await coSync(ref_.id,it,old);
  if(['SI','PC','CD','CO'].includes(it.type)&&(it.rdwf||[]).some(f=>!f.imp)){const id=ref_.id,cp=JSON.parse(JSON.stringify(it));setTimeout(()=>importRdw(id,cp),250)}
@@ -8220,7 +8645,8 @@ document.addEventListener('change',async e=>{
  if(a==='mine'){S.mine=el.checked;render();return}
  if(e.target.dataset.addph&&e.target.files&&e.target.files.length){const f=[...e.target.files];e.target.value='';toast('Adding photos…');await addPhotos(e.target.dataset.addph,f);return}
  if(a==='astat'){el.disabled=true;try{await setActStatus(el.dataset.k,el.dataset.id,+el.dataset.ix,el.value);toast('Saved.')}catch(err){toast('Could not save.')}el.disabled=false;return}
- if(a==='rstat'){const it=S.items[el.dataset.id];if(!it)return;const st=el.value,u={status:st,log:[...(it.log||[]),{t:new Date().toISOString(),u:ME||'',m:'Status '+it.status+' → '+st}].slice(-60)};if(['Answered','Closed'].includes(st)&&!it.closed)u.closed=today();if(st==='Open')u.closed='';el.disabled=true;try{await db.doc('items/'+el.dataset.id).update(u);Object.assign(S.items[el.dataset.id],u);toast('Saved.');pend=0;render()}catch(err){toast('Could not save.');el.disabled=false}return}
+ if(a==='rstat'){const it=S.items[el.dataset.id];if(!it)return;const st=el.value;if(rvOut(it,st)&&!rvOut(it,it.status)&&!(await rvCheck(it,el.dataset.id)).ok){el.value=it.status;toast('This RFI has to be reviewed first. Open it to send it for review.');return}
+  const u={status:st,log:[...(it.log||[]),{t:new Date().toISOString(),u:ME||'',m:'Status '+it.status+' → '+st}].slice(-60)};if(['Answered','Closed'].includes(st)&&!it.closed)u.closed=today();if(st==='Open')u.closed='';el.disabled=true;try{await db.doc('items/'+el.dataset.id).update(u);Object.assign(S.items[el.dataset.id],u);toast('Saved.');pend=0;render()}catch(err){toast('Could not save.');el.disabled=false}return}
  if(a==='dstat'){const st=el.value;el.disabled=true;try{if(el.dataset.k==='pin')await setPin(S.pid,el.dataset.id,{dst:st,status:st==='Closed'?'closed':'open',closedAt:st==='Closed'?Date.now():0,closedBy:st==='Closed'?(ME||''):''});else await db.doc('defs/'+el.dataset.id).update({status:st,closed:st==='Closed'?today():''});toast('Saved.')}catch(err){toast('Could not save.')}el.disabled=false;return}
  if(a==='co'||a==='codate'||a==='conote'){const k=el.dataset.k,row=el.closest('.chk'),done=row.querySelector('[data-a=co]').checked;let dt=row.querySelector('[data-a=codate]').value;const note=row.querySelector('[data-a=conote]').value;if(a==='co'&&done&&!dt){dt=today();row.querySelector('[data-a=codate]').value=dt}
   try{if(k==='cosp')await db.doc('projects/'+S.pid).update({sp:done?dt:'',closeout:{cosp:{note}}});else await db.doc('projects/'+S.pid).update({closeout:{[k]:{done,date:dt,note}}});toast('Saved.')}catch(err){toast('Could not save.')}return}
@@ -8494,12 +8920,12 @@ function adUtilNow(s){if(!s)return null;const wk=adMon(),cap=adCap(s,wk);if(!cap
 /* ---------- views ---------- */
 function vAdmin(){
  if(!A.unlocked||!adAllowed())return adLockView();
- const P=adPerms(),tabs=[['overview','Project health',P.has('health')||P.has('fin')],['project','Project detail',P.has('health')||P.has('fin')],['staff','Staff utilization',P.has('staff')],['commit','Commitments',P.has('staff')],['hours','Hours',P.has('hours')],['users','Users and access',P.has('users')],['settings','Settings',P.has('users')]].filter(t=>t[2]);
+ const P=adPerms(),tabs=[['overview','Project health',P.has('health')||P.has('fin')],['project','Project detail',P.has('health')||P.has('fin')],['staff','Staff utilization',P.has('staff')],['commit','Commitments',P.has('staff')],['hours','Hours',P.has('hours')],['emails','Email templates',P.has('edit')||P.has('users')],['users','Users and access',P.has('users')],['settings','Settings',P.has('users')]].filter(t=>t[2]);
  if(!tabs.length)return '<div class="empty">Your portal account has no permissions yet. Ask the administrator.</div>';
  if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
  const u=adMe(),role=A.owner?'Owner · Administrator':(AD_ROLES[u&&u.role]||['Custom'])[0];
  const head=`<div class="adwho"><span>Admin portal · ${esc(role)}</span><span class="sp"></span><button class="btn sm" data-ad="lock">Lock</button></div><nav class="subnav" aria-label="Admin portal">${tabs.map(([k,l])=>`<a href="#admin" data-ad="tab" data-v="${k}"${A.tab===k?' aria-current="page"':''}>${esc(l)}</a>`).join('')}</nav>`;
- const body=({overview:adOverview,project:adProject,staff:adUtil,commit:adCommitView,hours:adHoursView,users:adUsers,settings:adSettings})[A.tab]();
+ const body=({overview:adOverview,project:adProject,staff:adUtil,commit:adCommitView,hours:adHoursView,emails:adEmails,users:adUsers,settings:adSettings})[A.tab]();
  setTimeout(adResolveNames,0);
  return head+body;
 }
@@ -8672,11 +9098,31 @@ function adSecurityCard(){return `<section class="sec"><div class="card adwarn">
  <p><b>Enforced by the server:</b> portal data (fees, invoices, rates, staff, hours, users) sits in a part of the database that only the page owner and people with <b>Editor</b> access can read or change. Viewers and Contributors cannot read it at all, even with developer tools, and the portal doesn’t appear for them. Sign-in is each person’s own claude.ai account.</p>
  <p><b>Enforced by the page only:</b> roles, permissions, project limits and passcodes. They decide what each portal user sees and can change, and stop someone using an unattended, signed-in computer. But any Editor could read the raw portal data with developer tools, or publish a changed page, so give Editor access only to people you would trust with all the portal’s information.</p>
  <p class="sub" style="margin:0">For per-person access enforced by a server (for example, project managers who must not see salaries even technically), the portal needs a back end with its own sign-in: Microsoft 365 (SharePoint lists + Entra ID sign-in) fits the office best; Firebase or Supabase with Microsoft sign-in also work.</p></div></section>`}
+/* email templates (the mailtpl collection, readable by everyone who issues documents; edited here) */
+A.mt={};
+const mtNow=t=>A.mt[t]||mtOf(t);
+const mtBad=x=>[...new Set([...(x.subj+'\n'+x.body).matchAll(/\{([^{}\n]{1,40})\}/g)].filter(m=>!MT_F.some(f=>f[0]===m[1].trim().toLowerCase())).map(m=>m[0]))];
+function mtSample(t){
+ const L=Object.entries(S.items).filter(([,i])=>i.type===t&&(t==='RFI'?i.rpdf:i.ret)&&S.projects[i.pid]).sort((a,b)=>String(b[1].updated||'').localeCompare(String(a[1].updated||'')));
+ if(L.length)return {it:{id:L[0][0],...L[0][1]},p:S.projects[L[0][1].pid]};
+ return {it:{type:t,num:12,title:'Door frame anchors',spec:'08 11 00',result:'Reviewed as Modified',impact:'none',rdate:today(),closed:today(),distl:[{name:'Jordan Lee',co:'Contractor',email:'jordan@example.com',cc:0}]},p:{...PDEF,no:'0000',name:'Sample project',contractor:'Contractor'},made:1};
+}
+function mtPrev(t){const s=mtSample(t),m=mlMake(s.it,s.p,mtNow(t));return `<p class="sub">${s.made?'Shown with made-up details.':'Shown with '+esc(ref(s.it,s.p))+', the latest one issued.'}</p><div class="mtp"><b>${esc(m.subj)}</b><div>${esc(m.body)}</div></div>`}
+function adEmails(){
+ return `<section class="sec"><div class="sh"><h2>Email templates</h2><span class="note">The wording of the Outlook draft that Issue starts. Addresses come from the document’s distribution list, and the draft is never sent by the platform.</span></div>${Object.keys(MT).map(t=>{const x=mtNow(t),sv=(S.mailtpl||{})[t];
+ return `<div class="card" style="margin-bottom:16px"><h4 class="adsec" style="margin-top:0">${esc(MT[t].n)}</h4><div class="fg"><label class="w">Subject<input class="f" id="mt_subj_${t}" data-mt="${t}|subj" value="${esc(x.subj)}"></label><label class="w">Message<textarea class="f" id="mt_body_${t}" data-mt="${t}|body" rows="10">${esc(x.body)}</textarea></label></div>
+ <div class="filters" style="margin:10px 0 0" aria-label="Fields to insert">${MT_F.filter(f=>!f[2]||f[2]===t).map(f=>`<button class="btn sm" data-ad="mtf" data-v="${t}|${f[0]}" title="${esc(f[1])}">{${esc(f[0])}}</button>`).join('')}</div>
+ <p class="sub">Press a field to put it where the cursor is. A line whose fields are all empty is left out.</p>
+ <div id="mtp_${t}">${mtPrev(t)}</div>
+ <div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="mtsave" data-v="${t}">Save template</button>${sv||A.mt[t]?`<button class="btn" data-ad="mtreset" data-v="${t}">Put the starting wording back</button>`:''}${sv?`<span class="sub">Changed ${esc(fd(dayOf(Date.parse(sv.updated))))} by ${esc(adName(sv.by))}</span>`:'<span class="sub">Starting wording, not changed yet</span>'}</div></div>`}).join('')}</section>`;
+}
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.mt)A.mtf=e.target.id});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mt;if(!k)return;const [t,f]=k.split('|');A.mt[t]={...mtNow(t),[f]:e.target.value};const b=document.getElementById('mtp_'+t);if(b)b.innerHTML=mtPrev(t)});
 function adSettings(){const c=adCfg();const F=(k,l,s)=>`<label>${esc(l)}<input class="f" type="number" id="ac_${k}" value="${esc(c[k])}" step="${s||1}"></label>`;
  return `<section class="sec"><div class="sh"><h2>Settings</h2></div><div class="card"><div class="fg">${F('over','Over-utilized above (%)')}${F('under','Under-utilized below (%)')}${F('hrs','Standard weekly hours',0.5)}${F('terms','Invoice payment terms (days)')}${F('idle','Lock the portal after idle (minutes)')}</div><h4 class="adsec">Staff workload</h4><div class="fg">${F('loadHi','Over-committed above (% of the average items in court)')}${F('loadLo','Under-committed below (% of the average)')}${F('lateHi','Over-committed at this many overdue items')}</div><div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="savecfg">Save settings</button></div></div></section>${adSecurityCard()}`}
 
 /* names of the people the portal shows */
-async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u),...adStaff().map(x=>x.uid),...Object.values(S.items).map(i=>i.asg)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
+async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u),...Object.values(S.mailtpl||{}).map(x=>x.by),...adStaff().map(x=>x.uid),...Object.values(S.items).map(i=>i.asg)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
 
 /* ---------- dialogs ---------- */
 const adV=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value):''};
@@ -8834,6 +9280,10 @@ document.addEventListener('click',async e=>{
   case 'ovcsv':adCsv('overview');break;
   case 'utcsv':adCsv('util');break;
   case 'dsave':busy(adSaveDlg);break;
+  case 'mtf':{const [t,f]=v.split('|'),e=document.getElementById(A.mtf&&A.mtf.endsWith('_'+t)?A.mtf:'mt_body_'+t);if(!e)break;const i=e.selectionStart??e.value.length,j=e.selectionEnd??i;e.setRangeText('{'+f+'}',i,j,'end');e.focus();e.dispatchEvent(new Event('input',{bubbles:true}));break}
+  case 'mtsave':if(adCan('edit')||need('users')){const x=mtNow(v);if(!x.subj.trim()||!x.body.trim()){toast('Write a subject and a message first.');break}const bad=mtBad(x);if(bad.length&&!await ask(`These fields are not known, so they would print as typed: ${bad.join(', ')}.\n\nSave anyway?`,'Save'))break;
+   el.disabled=true;try{const d={subj:x.subj.replace(/\s*\n\s*/g,' ').trim(),body:x.body.trim(),by:ME||'',updated:new Date().toISOString()};await db.doc('mailtpl/'+v).set(d);(S.mailtpl=S.mailtpl||{})[v]=d;delete A.mt[v];adLog('Changed the email template: '+MT[v].n);toast('Saved. New emails use this wording.');render()}catch(err){console.error(err);toast(saveErr(err))}el.disabled=false}break;
+  case 'mtreset':if((adCan('edit')||need('users'))&&await ask('Put the starting wording back for '+MT[v].n+'?','Put it back')){try{if((S.mailtpl||{})[v])await db.doc('mailtpl/'+v).delete();if(S.mailtpl)delete S.mailtpl[v];delete A.mt[v];adLog('Reset the email template: '+MT[v].n);render()}catch(err){toast(saveErr(err))}}break;
  }
 },true);
 function adStaffDlg2(){const d=D.data;adStaffDlg(A.docs[d.id]?d.id:'',d)}
@@ -8986,7 +9436,7 @@ const JB_RUN={ads:adsJob,spec:specJob,specupd:specUpdJob,lf:lfJob};
 
 /* ---------- data ---------- */
 let rq=0,pend=0;const typing=()=>{const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
-const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(dlg.open||typing()){pend=1;header()}else render()})};
+const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{rvTick()}catch(e){console.warn('reviews',e)}if(dlg.open||typing()){pend=1;header()}else render()})};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!dlg.open&&!typing()){pend=0;render()}},0));
 dlg.addEventListener('close',()=>{pend=0});
 (async()=>{
@@ -8998,12 +9448,12 @@ dlg.addEventListener('close',()=>{pend=0});
  try{dl=await claude.use('downloads')}catch(e){}
  try{assets=await claude.use('assets')}catch(e){}
  txBoot();spcBoot();
- if(user){try{ME=await user.id()}catch(e){};if(ME&&user.profiles)user.profiles([ME]).then(ps=>{MYNAME=(ps&&ps[ME]&&ps[ME].name)||'';if(MYNAME)render()}).catch(()=>{});try{const c=await user.can('data.write');CAN=c!==false}catch(e){}}
+ if(user){try{ME=await user.id()}catch(e){};if(ME&&user.profiles)user.profiles([ME]).then(ps=>{MYNAME=(ps&&ps[ME]&&ps[ME].name)||'';if(MYNAME)render()}).catch(()=>{});try{const c=await user.can('data.write');CAN=c!==false}catch(e){};{const b=document.getElementById('mysig');if(b){b.hidden=!(ME&&CAN);b.onclick=()=>sgnOpen()}}}
  jbBoot();
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
  const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=thaw(d.data())});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
- sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');sub('oforms','oforms');
+ sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');sub('oforms','oforms');sub('mailtpl','mailtpl');
  admBoot();
  render();
 })();
@@ -10966,7 +11416,7 @@ document.addEventListener('click',e=>{
    opens a full-screen compare view: the submittal page on the left and the cited specification clause (whole section,
    clause highlighted), drawing detail (or whole sheet), AP detail or schedule row on the right. The bottom bar has the
    comment (editable for Claude's items, with Accept / Dismiss), previous / next comment, the review result buttons,
-   Return and PDF. The submittal form's footer carries the same result buttons, Return and PDF. */
+   Preview, PDF and Issue. The submittal form's footer carries the same result buttons. */
 let SCMP=null;
 const SCMP_RES=RESULTS.filter(Boolean);
 function scmpDlg(){let d=document.getElementById('scmp');if(!d){d=document.createElement('dialog');d.id='scmp';d.setAttribute('aria-label','Compare a review comment with its source');document.body.appendChild(d);
@@ -11013,7 +11463,7 @@ function scmpHtml(){
  return `<div class="sch"><button class="btn sm" data-scmp="close" title="Back to the submittal (Esc)">← Back</button><h3>${esc(ref(it,p))}${it.title?' · '+esc(it.title):''}</h3><span class="sub">Review comments against their source</span><span class="sp"></span><label class="scpick"><span class="sub">Comment</span><select data-scmp="pick" aria-label="Comment">${SCMP.list.map((c,j)=>`<option value="${j}"${j===SCMP.i?' selected':''}>${j+1}. ${esc(String(c.f?(c.f.topic||c.f.comment||''):c.text).slice(0,70))}</option>`).join('')}</select></label><button class="btn sm" data-scmp="prev" aria-label="Previous comment">‹ Prev</button><button class="btn sm" data-scmp="next" aria-label="Next comment">Next ›</button></div>
  <div class="scgrid"><section class="scl"><div class="scbar"><b>Submittal</b><span class="sub" data-scp></span><span class="sp"></span><button class="btn sm" data-scmp="pp" aria-label="Previous page">‹</button><button class="btn sm" data-scmp="np" aria-label="Next page">›</button><button class="btn sm" data-scmp="zo" aria-label="Zoom out">−</button><button class="btn sm" data-scmp="zi" aria-label="Zoom in">+</button>${CAN?'<button class="btn sm" data-scmp="mk">Mark up</button>':''}</div><div class="scbody" tabindex="0"><p class="sub">Opening the submittal…</p></div></section>
  <section class="scr"><div class="scbar"><b>Source</b><span class="sub" data-scs></span><span class="sp"></span><span data-scsb></span></div><div class="scbody" tabindex="0"></div></section></div>
- <div class="scft">${scmpCmt()}<div class="scrow2">${CAN?`<span class="sub">Review result</span>${scmpResBtns()}<span class="sp"></span><button class="btn sm" data-subx="pdf">PDF</button><button class="btn sm pri" data-subx="ret">Return</button>`:'<span class="sp"></span>'}<button class="btn sm" data-scmp="close">Close</button></div></div>`;
+ <div class="scft">${scmpCmt()}<div class="scrow2">${CAN?`<span class="sub">Review result</span>${scmpResBtns()}<span class="sp"></span><button class="btn sm" data-subx="prev">Preview</button><button class="btn sm" data-subx="pdf">PDF</button><button class="btn sm pri" data-subx="ret">Issue</button>`:'<span class="sp"></span>'}<button class="btn sm" data-scmp="close">Close</button></div></div>`;
 }
 function scmpCmt(){
  const c=SCMP.list[SCMP.i],ro=!CAN,ref_=c.src?saiRefLabel(c.src):'';
@@ -11110,12 +11560,12 @@ function scmpChange(e){
   c.src=s;if(c.f){c.f.src=s||{};saiSaveSoon()}SCMP.whole=false;SCMP.dz=1;scmpSrc();if(v&&!s)toast('That reference could not be read. Try 08 71 00 2.3.1 or Detail 4 / A5.5.')}
 }
 document.addEventListener('keydown',e=>{if(!SCMP||e.target.closest('textarea,input,select'))return;if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();scmpMove(SCMP.i+1)}else if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();scmpMove(SCMP.i-1)}else if(e.key==='PageDown'){e.preventDefault();scmpGo(SCMP.cur+1)}else if(e.key==='PageUp'){e.preventDefault();scmpGo(SCMP.cur-1)}});
-/* ---------- the submittal form's footer: result buttons, Return and PDF ---------- */
+/* ---------- the submittal form's footer: result buttons, then the save and issue buttons ---------- */
 function subFoot(it,extra){
  const ex=String(extra||'').replace('<button class="btn sm" data-x="dlpdf">Download PDF</button>','');
  const r=resNorm(it.result);
- const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${it.status==='Returned'&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
- return `<div class="df subft">${res}<div class="subft2">${ex}<span class="sp"></span><button class="btn" data-subx="pdf" title="The review sheet with the comments, then the submittal with its markups">PDF</button>${CAN?'<button class="btn" data-subx="ret" title="Return the reviewed submittal to the contractor">Return</button>':''}<button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-a="save">Save</button>':''}</div></div>`;
+ const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${['Returned','Closed'].includes(it.status)&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
+ return `<div class="df subft">${res}<div class="subft2">${ex}${docBtns(['Returned','Closed'].includes(it.status)&&it.ret,'Issue the reviewed submittal to the contractor: saves it, closes it and makes the PDF')}</div></div>`;
 }
 function subSetRes(v){
  if(!D||D.kind!=='item')return;const h=dlg.querySelector('#f_result');const cur=h?h.value:D.data.result;const nv=cur===v?'':v;
@@ -11128,31 +11578,102 @@ async function subReviewBytes(it,res,by,date){
  return {bytes:files.length?await pdfAppend(sheet,files,mk):sheet,notes};
 }
 async function subWho(it){if(it.rby)return it.rby;try{if(user&&ME){const ps=await user.profiles([ME]);return ps[ME]?.name||''}}catch(e){}return ''}
-async function subPdf(){
- syncRows();readF();const it=D.data;
- toast('Building the PDF…');const {bytes}=await subReviewBytes(it,resNorm(it.result)||'Not Reviewed',await subWho(it),today());
- await save(`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -'),pdfBlob(bytes));
+/* ---------- Save, Save & close, Preview, PDF and Issue, on the submittal and RFI forms (Jan 1) ----------
+   Save keeps the form open where it is. Preview shows the PDF with what is on the form, saving nothing. PDF saves, then
+   downloads. Issue saves, sets the status, stores the PDF with the record and downloads it. */
+function docBtns(again,tip){
+ return `${again&&CAN?'<button class="btn sm" data-subx="mail" title="Draft the email again, with the issued PDF">Email</button>':''}<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn" data-subx="keep" title="Save and stay on this page">Save</button><button class="btn" data-a="save" title="Save and go back to the list">Save &amp; close</button>':''}<button class="btn" data-subx="prev" title="See the PDF before it goes out. Nothing is saved or issued.">Preview</button><button class="btn" data-subx="pdf" title="${CAN?'Save, then download the PDF':'Download the PDF'}">PDF</button>${CAN?`<button class="btn pri" data-subx="ret" title="${esc(tip)}">${again?'Issue again':'Issue'}</button>`:''}`;
+}
+
+/* save and stay; the form is redrawn so a new record gets its number, files and history */
+async function docSave(){
+ const d=D;syncRows();readF();keepLinks();if(await saveItem()===false||D!==d)return false;
+ const sd=document.getElementById('scmp');if(!(sd&&sd.open))drawItem();try{render()}catch(e){console.warn(e)}return true;
+}
+async function docBytes(it){
+ if(it.type==='RFI')return rfiPdf({...it,rdate:it.rdate||today()});
+ const m=MK&&!MK.rfi?MK:null;
+ return (await subReviewBytes(it,m?m.res:resNorm(it.result)||'Not Reviewed',m&&m.by||await subWho(it),m&&m.date||today())).bytes;
+}
+const docFile=it=>it.type==='RFI'?rfiFile(it):`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -');
+async function docPdf1(){
+ if(CAN&&await docSave()===false)return;
+ if(!CAN){syncRows();readF()}
+ const it=D.data;toast('Building the PDF…');await save(docFile(it),pdfBlob(await docBytes(it)));
+}
+async function docIssue(b){
+ if(D.data.type!=='RFI')return subReturn();
+ if(MK){await mkClose();if(MK||!D)return}
+ return rfiIssue(b);
+}
+async function docPreview(){
+ if(MK){if(MK.ed)mkEdClose(true);await mkSaveNow()}
+ const d=D;syncRows();readF();keepLinks();const it=D.data;toast('Building the preview…');
+ const bytes=new Uint8Array(await docBytes(it));if(D!==d)return;await pvOpen(`${ref(it,P())}${it.title?' – '+it.title:''}`,bytes);
+}
+let PV=null;
+async function pvOpen(title,bytes){
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false,cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+ const pages=[];for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1});pages.push({pg,w:v.width,h:v.height})}
+ let el=document.getElementById('pvw');
+ if(!el){el=document.createElement('dialog');el.id='pvw';el.setAttribute('aria-label','Preview of the PDF');document.body.appendChild(el);
+  el.addEventListener('close',()=>{const v=PV;PV=null;if(v){v.io.disconnect();try{v.pdf.destroy()}catch(e){}}el.innerHTML=''});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b||!PV)return;if(b.dataset.pv==='close')el.close();else{PV.z=Math.max(0.4,Math.min(4,PV.z*(b.dataset.pv==='in'?1.25:0.8)));pvSize()}})}
+ const mkv=!!MK,sub=D.data.type==='SUB';
+ el.innerHTML=`<div class="pvbar"><button class="btn sm" data-pv="close">← Back</button><b>${esc(title)}</b><span class="sub">Preview only · ${pages.length} page${pages.length===1?'':'s'} </span><span class="sp"></span><button class="btn sm" data-pv="out" aria-label="Zoom out">−</button><button class="btn sm" data-pv="in" aria-label="Zoom in">+</button>${mkv?'':'<button class="btn sm" data-subx="pdf">PDF</button>'}${!CAN?'':mkv&&sub?'<button class="btn sm pri" data-subx="mkret">Issue</button>':'<button class="btn sm pri" data-subx="ret">Issue</button>'}</div><div class="pvs" tabindex="0">${pages.map((p,i)=>`<div class="pvp" data-i="${i}"><canvas role="img" aria-label="Page ${i+1} of ${pages.length}"></canvas></div>`).join('')}</div>`;
+ el.showModal();const sc=el.querySelector('.pvs');
+ PV={el,pdf,pages,z:1,io:new IntersectionObserver(es=>es.forEach(x=>{x.target._on=x.isIntersecting;pvDraw(x.target)}),{root:sc,rootMargin:'900px 0px'})};
+ pvSize();el.querySelectorAll('.pvp').forEach(x=>PV.io.observe(x));sc.focus();
+}
+function pvSize(){
+ const sc=PV.el.querySelector('.pvs'),f=sc.scrollHeight?sc.scrollTop/sc.scrollHeight:0,w=Math.min(sc.clientWidth-32,960)*PV.z;
+ PV.el.querySelectorAll('.pvp').forEach(x=>{const p=PV.pages[+x.dataset.i];x.style.width=w+'px';x.style.height=w*p.h/p.w+'px'});
+ sc.scrollTop=f*sc.scrollHeight;PV.el.querySelectorAll('.pvp').forEach(pvDraw);
+}
+async function pvDraw(x){
+ if(!PV)return;const c=x.querySelector('canvas'),p=PV.pages[+x.dataset.i];if(x._t){try{x._t.cancel()}catch(e){}x._t=null}
+ if(!x._on){c.width=c.height=1;x._w=0;return}
+ const w=x.clientWidth*Math.min(2,devicePixelRatio||1),s=Math.min(w/p.w,4096/p.w,4096/p.h);if(x._w===s)return;x._w=s;
+ const v=p.pg.getViewport({scale:s});c.width=Math.round(v.width);c.height=Math.round(v.height);
+ try{x._t=p.pg.render({canvasContext:c.getContext('2d'),viewport:v});await x._t.promise;x._t=null}catch(e){if(e&&e.name!=='RenderingCancelledException'){x._w=0;console.warn('preview page',e)}}
+}
+/* one action at a time; the form can't be typed in while it is being saved, so nothing typed is lost when it is redrawn */
+let docBusy=false;
+async function docRun(x,b){
+ if(docBusy)return;docBusy=true;b.disabled=true;dlg.inert=true;
+ try{
+  if(x!=='prev'&&PV)PV.el.close();
+  const sd=document.getElementById('scmp');if(x==='ret'&&sd&&sd.open)sd.close();
+  if(x==='keep'){if(await docSave())toast('Saved.')}
+  else if(x==='prev')await docPreview();
+  else if(x==='pdf')await docPdf1();
+  else if(x==='mkret')await mkExport(true);
+  else if(x==='ret')await docIssue(b);
+  else if(x==='mail'){syncRows();readF();await mlAgain({...D.data,id:D.id})}
+ }catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
+ finally{docBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}
 }
 async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
  if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
- if(!await ask(`Return ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this returns it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Return'))return;
+ if(!await rvGate(it,D.id))return;
+ const sg=await sgnAsk({ref:ref(it,p),as:it.result,text:`This saves the submittal, signs the review, closes the submittal and makes the returned PDF and the email.${it.ret?' It was already issued; this issues it again with the current comments.':''}`,cur:it.rby});if(!sg)return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');
- const by=await subWho(it),date=today(),{bytes,notes}=await subReviewBytes(it,it.result,by,date);
+ const by=sg.name,date=today(),{bytes,notes}=await subReviewBytes({...it,_sig:sg},it.result,by,date);
  const a=await storePdf(bytes),now=new Date().toISOString();
- const u={status:'Returned',result:it.result,rby:by,closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
+ const u={status:'Closed',result:it.result,rby:by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
  try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
  await save(retFile(it),pdfBlob(bytes));
- const keep=dlg.scrollTop;drawItem();dlg.scrollTop=keep;if(typeof render==='function')try{render()}catch(e){}
- toast(a?'Returned. The PDF is saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');
+ drawItem();try{render()}catch(e){}
+ toast(a?'Issued and closed. The PDF is saved with the submittal.':'Issued and closed. The PDF is over 20 MB, so only the download was kept.');
+ await mlIssued({...it,id:D.id},bytes,retFile(it));
 }
 document.addEventListener('click',async e=>{
  const r=e.target.closest&&e.target.closest('[data-subres]');if(r&&D&&D.kind==='item'){e.preventDefault();e.stopPropagation();if(CAN)subSetRes(r.dataset.subres);return}
  const b=e.target.closest&&e.target.closest('[data-subx],[data-scmp=refs]');if(!b||!D||D.kind!=='item')return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
  if(b.dataset.scmp==='refs')return scmpOpen('resp');
- const x=b.dataset.subx,sd=document.getElementById('scmp');
- b.disabled=true;try{if(x==='ret'){if(sd&&sd.open)sd.close();await subReturn()}else if(x==='pdf')await subPdf()}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.')}finally{if(b.isConnected)b.disabled=false}
+ return docRun(b.dataset.subx,b);
 },true);
 }
 </script>
@@ -11190,6 +11711,8 @@ document.addEventListener('click',async e=>{
 .saisrc .cl{white-space:pre-wrap}
 .saicm{display:block;font-size:13px;color:var(--mute);margin-top:6px}.saicm textarea{display:block;width:100%;min-height:54px;font-size:14px;margin-top:4px}
 .saifa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.known{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}.known .btn[aria-pressed=true]{background:var(--accs,#215aa8)!important;border-color:var(--accs,#215aa8)!important;color:#fff!important}.known .btn[aria-pressed=true]::before{content:"✓";margin-right:6px}
+.knownn{margin:0 0 10px}.knownn b{font-size:24px;font-weight:700;margin-right:2px}
 .saifa .btn[aria-pressed=true]{background:var(--accsoft);border-color:var(--sky)}
 .saibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .saiok{font-size:13.5px;margin:4px 0 0;padding-left:18px}.saiok li{margin:2px 0}
@@ -11571,7 +12094,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accs)}
 
 /* forms: a centred sheet with a coloured document badge, numbered sections and a sticky action bar */
 #dlg[open]:not(:modal){background:var(--bg)}
-#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:max(20px,calc((100% - var(--sheet))/2))}
+#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:min(var(--gut),max(20px,calc((100% - var(--sheet))/2)))}
 #dlg[open]:not(:modal) .dh{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;border-bottom:1px solid var(--line);padding-block:14px}
 #dlg[open]:not(:modal) .dh::after{display:none}
 #dlg[open]:not(:modal) .db{padding-block:22px 28px}
@@ -11834,6 +12357,23 @@ label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:
 .subft .subft2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .subft .subft2 .sp{flex:1}
 .saifa [data-sai=cmp]{margin-right:4px}
+@media (max-width:900px){.subft{gap:6px}.subft .subres{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.subft .scres{flex-wrap:nowrap}.subft .subres>*,.subft .scres .btn{flex:none}#dlg .df .btn{min-height:44px;padding-inline:10px;font-size:14px}#dlg .df:has([data-subx]) .btn[data-a=close]{display:none}}
+#sgw{width:min(560px,96vw);max-height:92vh;overflow:auto}#sgw .warn:empty{display:none}
+#sgw .sgp{background:#fff;color:#5c5e61;border:1px solid var(--line);border-radius:12px;height:130px;display:flex;align-items:center;justify-content:center;padding:12px;margin-top:10px}#sgw .sgp img{max-width:100%;max-height:100%}
+#sgw .sgd{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}#sgw .sgd canvas{display:block;width:100%;height:200px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}#sgw .sgd i{position:absolute;left:24px;right:24px;bottom:46px;border-bottom:1.5px solid #c9ccd1;pointer-events:none}
+#sgw .sgc{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15.5px;cursor:pointer}#sgw .sgc input{width:22px;height:22px;flex:none}#sgw label.btn{display:inline-flex;align-items:center;cursor:pointer}
+#mlw{width:min(720px,96vw);max-height:92vh;overflow:auto}
+#mlw .mlr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}#mlw .mlb{align-items:start}
+#mlw .mlr .f{width:100%;min-height:44px;padding:9px 13px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);color:var(--ink);font:inherit;font-size:15px}#mlw .mlr .f:focus{border-color:var(--sky)}#mlw textarea.f{resize:vertical}#mlw .mlr label{font-weight:600;font-size:14px}#mlw .mlb label{padding-top:10px}#mlw .warn:empty{display:none}
+#mlw a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.mtp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px;font-size:14.5px;line-height:1.5}.mtp div{white-space:pre-wrap;margin-top:8px}
+#pvw{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#2a2b2e;overflow:hidden}
+#pvw[open]{display:flex;flex-direction:column}
+#pvw .pvbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+#pvw .pvbar .sp{flex:1}
+#pvw .pvs{flex:1;min-height:0;overflow:auto;padding:16px;outline:none}
+#pvw .pvp{margin:0 auto 14px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#pvw .pvp canvas{display:block;width:100%;height:100%}
 .scmpbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
 @media (max-width:900px){#scmp .scgrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#scmp .scsrc{margin-left:0;width:100%}#scmp .scsrc input{flex:1;min-width:0}.subft .subft2 .sp{display:none}}
 </style>
