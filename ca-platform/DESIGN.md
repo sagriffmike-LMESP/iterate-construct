@@ -41,7 +41,7 @@ Built Dec 3, 2026; renamed from "ITERATE Contract Admin" to **iterate-construct*
 | Office templates (Dec 23) | SI, PCN, CD, CO, RFI response, submittal cover sheet and certificate for payment PDFs follow the office standard templates; an owner's own form can replace any of them per project. Replaces the Dec 4 layouts (quotes keep theirs). See **Office templates and owner forms**. |
 | Field review integration (Dec 3) | `field-review-plan-tool` viewer as **Drawings**. |
 | Linking via Claude (Dec 3) | Still available for the full set-up through a linked office PC. The project drive is read-only to the Claude app. |
-| FSRs (Dec 3) | One per site review day; Finalize and PDF. |
+| FSRs (Dec 3) | One per site review day; the same Save, Preview, PDF and Issue buttons as RFIs. |
 
 ## Data model (artifact db)
 `projects/{id}` (incl. `team[]`, `fr`, `fsrStd`, `subStamp`, `qDays`, `sov[]`, `ownerAddr`, `conAddr`, `cdate`), `items/{id}` (types RFI, SUB, SI, PC, CD, CO, QT, FSR, MIN; PC/CD `inCO`; CO `linked[]`, `quotes[]`; QT `for`, `co`, `cref`; PC/CD/CO `distl`, `distx`), `marks/{itemId}_{fileId}`, `sheetrevs/{id}`, `claims` (`pct`, `cpct`, `cm`, `cco`, `cmos`, `adj[]`, `gcm`, `distl`, `cert`, `nnp`, `src`), `defs`, `pins`, `pinphotos`, `acts`, `visits/{pid}_{day}`, `fstate/{pid}`. Folder-built sets/specs/file lists live in assets. Libraries from cdnjs: jsPDF 2.5.1, pdf.js 3.11.174, pdf-lib 1.17.1, SheetJS 0.18.5.
@@ -233,7 +233,7 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **RFIs, submittals, SIs, PCNs, CDs, COs, FSRs and certificates for payment** have a **Reviewer** on the form. It is optional; without one, nothing changes.
 - **Send for review** saves the record and notifies the reviewer: a bell in the header with a count, a message when it arrives or the next time they open the platform, and **Reviews for you** on the project dashboard. Nothing is emailed. The reviewer's answer comes back to the sender the same way.
 - The reviewer presses **Mark reviewed and sign** (the same signing prompt as Issue) or **Return with comment**. Only the assigned person gets these.
-- **Nothing is issued until they sign**: Issue, Finalize, Certify, a status change to an issued status (form, RFI register, or a quote moving its PCN / CD along) and the markup viewer all go through `rvGate()`. `RV_NOT` lists the statuses that count as not issued.
+- **Nothing is issued until they sign**: Issue, Certify, a status change to an issued status (form, RFI register, or a quote moving its PCN / CD along) and the markup viewer all go through `rvGate()`. `RV_NOT` lists the statuses that count as not issued.
 - **A change after the review needs a new review.** Signing stores a fingerprint of everything that prints (`rvPrint`), including markups, site notes and photos; the message names what changed. Status, issue dates, who issued and the distribution list are left out, because issuing sets them or they aren't part of the review.
 - **Reviewed By** prints on the PDF with the signature, name and date. A PDF made before that says it is not reviewed yet. On an owner's form it goes on the attached page.
 - Data: `rv {uid, st ''|sent|ok|back, by, at, note, done{by, name, c, p, at, date, h}}` on the item or claim, written only by `rvSet`, so a form left open can't undo a review. The signature picture is copied to `rvsig/<record id>` when the reviewer signs, since the person issuing can't read someone else's own copy; everyone who can open the platform can read that copy.
@@ -250,3 +250,21 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Wording is the office's template**, `mailtpl/RFI` and `mailtpl/SUB`, edited in Admin portal > Email templates. It is not under `adm`, because everyone who issues a document has to read it. `MT` holds the starting wording and `MT_F` the fields. A line whose fields are all empty is left out.
 - **Windows app**: the PDF and a JSON file go to a new temp folder, and a fixed PowerShell script opens the draft in classic Outlook with the PDF attached and the person's own signature, then the folder is deleted. Typed text stays in the JSON file, never in the command. If Outlook can't be reached, the email window opens with the reason.
 - **Browser**: a page can't attach files or create a draft, so a window shows the email with links that fill in Outlook, Copy buttons, and the name of the PDF to attach. The new Outlook has no automation for other apps, so it works this way too.
+
+## FSR form pick lists and formatted notes (Jan 1)
+- **Reviewed by** lists everyone from LM-ESP on the project team (`fsrRevOpts`). It prints a name; the **Reviewer** at the bottom is the sign-off that blocks issuing.
+- **Attendees** are picked from the project team or typed for anyone else. Saved as one line in `attend`, `Name (Company); Name (Company)`, so the site notes, PDF and older reports read the same way.
+- **Purpose of review** offers `FSR_PUR` (General Review, Deficiency Review, Mockup, Occupancy, Substantial) plus *Other*, which opens a box to type in. **Next anticipated review** is a date (`YYYY-MM-DD`); words typed on an older report stay as text.
+- **Standard wording** opens for editing only with an administrator's passcode (`stdUnlock`, `askAdmin`). Like deleting a project, the page does this check, not the database.
+- **General notes** use the formatted editor. `visits.notes` stays plain text for the Drawings tab and `visits.notesH` holds the formatting, used only while its words match `notes` (`notesRich`). Editing the notes on the Drawings tab drops the formatting.
+- **Distribution** is the same list as RFIs (`distl`, `distx`), starting with the whole team. An older typed `dist` is matched to the team when the report is opened, and the rest goes under *Others*.
+- The sign-off **Reviewer** is a drop-down on every document that has one: the organization's accounts without guests, plus accounts the admin portal knows (`rvPeople`).
+- `pdfRich` draws formatted text for both `docPdf` and the FSR PDF.
+
+## FSR buttons match the RFI (Jan 1)
+- The FSR footer uses `docBtns`: **Save**, **Save & close**, **Preview**, **PDF**, **Issue**, and **Email** once issued, plus Send for review when a Reviewer is set. Copy report text, Issued PDF, Reopen draft and Delete stay.
+- **Issue** (`fsrIssue`) replaced Finalize. The signing prompt lists what is missing, the signer is named first in Prepared by, and the item numbers are fixed. The signature prints above their name. `sgn`, `pdf` and the history are saved with the report.
+- **Preview** shows what is typed but not saved: `fsrBytes` passes the form's items, notes and wording to `buildFsrPdf` as `_ch`, `_gn` and `_std`.
+- **Email** uses the template `mailtpl/FSR`, with the extra field `{review date}`.
+- **Prepared by** fills itself in (`fsrPrep`) from user profiles: whoever logged the day's items on the drawings, else whoever added items to the report, else whoever has the draft open. On Issue the signer goes first and the other observers stay. Issued reports keep their names. It can be typed only when no name can be read.
+- Prepared By is left out of what a reviewer signs (`rvPrint`), because issuing sets it.
