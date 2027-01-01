@@ -218,3 +218,9 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - The copy button names the project. A PDF whose name starts with another project's number is stopped, with an offer to copy it to that project's folder.
 - `SPD` holds the site address and drive id; they are placeholders in this repository.
 
+## The email that goes with an issued document (Jan 1)
+- **Issue starts an Outlook draft; the platform never sends it.** It covers RFI responses and submittal reviews, from the form, Preview, and the markup viewer. **Email** in the form's footer drafts it again with the issued PDF.
+- **Addresses come from the document's distribution list**, To and Cc as marked (`distOf`). RFIs and submittals now have that list; until one is saved it starts with the contractor's people. Anyone marked without an email address is named, not skipped silently.
+- **Wording is the office's template**, `mailtpl/RFI` and `mailtpl/SUB`, edited in Admin portal > Email templates. It is not under `adm`, because everyone who issues a document has to read it. `MT` holds the starting wording and `MT_F` the fields. A line whose fields are all empty is left out.
+- **Windows app**: the PDF and a JSON file go to a new temp folder, and a fixed PowerShell script opens the draft in classic Outlook with the PDF attached and the person's own signature, then the folder is deleted. Typed text stays in the JSON file, never in the command. If Outlook can't be reached, the email window opens with the reason.
+- **Browser**: a page can't attach files or create a draft, so a window shows the email with links that fill in Outlook, Copy buttons, and the name of the PDF to attach. The new Outlook has no automation for other apps, so it works this way too.

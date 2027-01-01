@@ -5172,7 +5172,7 @@ function drawRfiR(){
  body+=`<div class="fg" style="margin-top:12px">${RT('desc','Question (as asked by the contractor)',{h:120,ph:'Optional: paste the question here so it prints on the response.'})}</div>`;
  body+=`<h4>Response</h4><div class="fg">${RT('resp','LM-ESP response',{h:300,ph:'Write the response to the contractor.'})}
  ${F('rby','Response by')}${F('pcred','Certifications (e.g. CET CT(Arch))')}${F('ppos','Position / title')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`;
- body+=filesBox('ratt','Attachments to the response (sketches, marked-up details)',{markup:1,empty:'None. Pictures print in the response; PDFs are added at the end.'});
+ body+=filesBox('ratt','Attachments to the response (sketches, marked-up details)',{markup:1,empty:'None. Pictures print in the response; PDFs are added at the end.'})+distBox(it);
  body+=`<details class="rt"${(D.rows.reviews||[]).length?' open':''}><summary>Send to a consultant${(D.rows.reviews||[]).length?' ('+D.rows.reviews.length+')':''}</summary>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route RFIs to them.</p>'}</details>`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
  const issued=!!it.rpdf;
@@ -5214,10 +5214,98 @@ async function rfiIssue(btn){
   const bytes=await rfiPdf(D.data),a=await storePdf(bytes);
   if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:first?'Response issued':'Response PDF updated'}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
   else toast('PDF made, but it could not be stored with the RFI.');
-  drawItem();await save(rfiFile(D.data),pdfBlob(bytes));if(a)toast(first?'Response issued. The PDF is saved with the RFI.':'Response issued again with the current PDF.');
+  const sent={...D.data,id:D.id};drawItem();await save(rfiFile(sent),pdfBlob(bytes));if(a)toast(first?'Response issued. The PDF is saved with the RFI.':'Response issued again with the current PDF.');
+  await mlIssued(sent,bytes,rfiFile(sent));
  }catch(e){console.error(e);toast(e&&e.message?e.message:'The response could not be issued.')}
  finally{btn.disabled=false}
 }
+
+/* ---------- the email that goes with an issued document (Jan 1) ----------
+   Issue starts an Outlook draft: addresses from the document's distribution list, wording from the office's template (mailtpl/<type>, edited in
+   Admin portal > Email templates; MT is the starting wording). In the installed Windows app the draft opens in classic Outlook, from the
+   person's own account, with the issued PDF attached. A browser page can't reach Outlook's drafts or attach a file, so there the email is
+   shown to open in Outlook or copy. The platform never sends it. */
+const MT={
+ RFI:{n:'RFI response',subj:'{project no} {project} – {number} Response: {title}',body:'Hello {contact},\n\nPlease find attached our response to {number}, {title}, for {project}.\n\n{price and time}\n\nPlease forward it to the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'},
+ SUB:{n:'Submittal review',subj:'{project no} {project} – {number} {title}: {result}',body:'Hello {contact},\n\nPlease find attached our review of {number}, {title}, for {project}.\n\nReview result: {result}\n\nPlease forward it to the supplier and the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'}};
+const MT_F=[['number','Document number, such as RFI-012'],['title','Title or subject of the document'],['project','Project name'],['project no','Project number'],['contractor','Contractor'],['contact','First names of the people in To'],['date','Date issued'],['spec section','Specification section'],['result','Review result','SUB'],['price and time','The Contract Price and Contract Time statement','RFI'],['sender','Name of the person issuing it'],['position','Their position']];
+const mtOf=t=>{const s=(S.mailtpl||{})[t];return s&&s.subj&&s.body?{subj:s.subj,body:s.body}:{subj:MT[t].subj,body:MT[t].body}};
+const mlOk=e=>/^[^\s@<>;,"]+@[^\s@<>;,"]+\.[^\s@<>;,"]+$/.test(String(e||'').trim());
+function mlMake(it,p,tpl){
+ const g=distOf(it),seen=new Set(),pick=L=>L.filter(d=>mlOk(d.email)).map(d=>d.email.trim()).filter(e=>{const k=e.toLowerCase();return seen.has(k)?false:seen.add(k)}),to=pick(g.to),cc=pick(g.cc);
+ const first=[...new Set(g.to.filter(d=>mlOk(d.email)).map(d=>String(d.name||'').trim().split(/\s+/)[0]).filter(Boolean))],who=MYNAME||it.rby||'';
+ const v={number:ref(it,p),title:it.title,project:p.name,'project no':p.no,contractor:p.contractor,contact:first.length>3?'all':first.length>1?first.slice(0,-1).join(', ')+' and '+first[first.length-1]:first[0]||'',date:fdLong((it.type==='RFI'?it.rdate:it.closed)||today()),'spec section':it.spec,result:resNorm(it.result),'price and time':RFI_IMPT[it.impact]||'',sender:who,position:sigOf(who).p};
+ const line=l=>{let n=0,got=0;const t=l.replace(/\{([^{}\n]{1,40})\}/g,(m,k)=>{k=k.trim().toLowerCase();if(!(k in v))return m;n++;const x=String(v[k]||'').replace(/\s+/g,' ').trim();if(x)got++;return x});return n&&!got?null:n?t.replace(/ {2,}/g,' ').replace(/ +([,.;:])/g,'$1').trim():l};
+ return {to,cc,none:[...g.to,...g.cc].filter(d=>!mlOk(d.email)).map(d=>d.name||d.co||d.email),subj:line(tpl.subj)||'',body:tpl.body.split('\n').map(line).filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
+}
+let ML=null;
+async function mlIssued(it,bytes,name){
+ if(!MT[it.type])return;
+ try{const p=pj(it.pid)||P(),m={...mlMake(it,p,mtOf(it.type)),name:fileName(name),bytes,ref:ref(it,p),err:''};
+  if(SPC.cp&&m.to.length){try{await mlOutlook(m);return}catch(e){console.warn('outlook',e);m.err=mlErr(e)}}
+  mlShow(m)}
+ catch(e){console.error(e);toast('The document was issued, but its email could not be drafted.')}
+}
+/* later, from the form: the same email, with the PDF as it was issued */
+async function mlAgain(it){
+ const a=it.type==='RFI'?it.rpdf:it.ret&&it.ret.a,name=it.type==='RFI'?rfiFile(it):retFile(it);let b=null;
+ if(a)try{b=await blobBytes(a)}catch(e){console.warn(e)}
+ return mlIssued(it,b,name);
+}
+const mlErr=e=>{const m=String(e&&e.message||e);return /80040154|not registered|REGDB/i.test(m)?'Classic Outlook was not found on this computer, and the new Outlook can’t take a draft from another app.':/^EPERM/.test(m)?'This app was not allowed to use programs and files on this computer.':'Outlook did not open the draft ('+m.replace(/^IC-ERR\s*/,'').slice(0,160)+').'};
+/* the script reads everything from a file, so nothing typed in the platform is ever part of a command */
+const ML_PS=`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+try{$d='@DIR@'
+$j=Get-Content -LiteralPath (Join-Path $d 'mail.json') -Raw -Encoding UTF8|ConvertFrom-Json
+$o=New-Object -ComObject Outlook.Application
+$m=$o.CreateItem(0)
+$m.To=$j.to;$m.CC=$j.cc;$m.Subject=$j.subj
+if($j.file){$null=$m.Attachments.Add((Join-Path $d $j.file))}
+$m.Display()
+$h=[string]$m.HTMLBody
+$x=[regex]::Match($h,'(?i)<body[^>]*>')
+if($x.Success){$m.HTMLBody=$h.Insert($x.Index+$x.Length,$j.html)}else{$m.HTMLBody=$j.html+$h}
+$m.Save()
+'IC-OK'}catch{'IC-ERR '+$_.Exception.Message}`;
+const mlEnc=t=>{let b='';for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);b+=String.fromCharCode(c&255,c>>8)}return btoa(b)};
+async function mlOutlook(m){
+ toast('Opening the draft in Outlook…');
+ const dir=spcJoin((await SPC.os.info()).tmpdir,'ic-mail-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+ await SPC.fs.mkdir(dir,{recursive:true});
+ try{
+  if(m.bytes){const u=new Uint8Array(m.bytes),f=spcJoin(dir,m.name),Z=4194304;for(let i=0;i<u.length;i+=Z)await SPC.fs[i?'appendFile':'writeFile'](f,u.slice(i,i+Z));if((await SPC.fs.stat(f)).size!==u.length)throw new Error('the PDF was not written completely')}
+  await SPC.fs.writeFile(spcJoin(dir,'mail.json'),JSON.stringify({to:m.to.join('; '),cc:m.cc.join('; '),subj:m.subj,file:m.bytes?m.name:'',html:`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${esc(m.body).replace(/\n/g,'<br>')}<br><br></div>`}),'utf8');
+  const r=await SPC.cp.exec('powershell.exe -NoProfile -NonInteractive -EncodedCommand '+mlEnc(ML_PS.replace('@DIR@',()=>dir.replace(/'/g,"''"))),{timeout:90000}),out=String(r.stdout||'');
+  if(!/IC-OK/.test(out))throw new Error((out.match(/IC-ERR.*/)||[String(r.stderr||'').trim()||'no answer'])[0]);
+  toast(`The draft is open in Outlook${m.bytes?' with the PDF attached':'. Attach the PDF before you send it'}.${m.none.length?' No email address for '+m.none.join(', ')+'.':''}`);
+ }finally{SPC.fs.rm(dir,{recursive:true,force:true}).catch(()=>{})}
+}
+const mlHref=m=>{const e=encodeURIComponent,a=L=>L.map(x=>e(x).replace(/%40/g,'@')).join(','),q=[m.cc.length?'cc='+a(m.cc):'','subject='+e(m.subj),'body='+e(m.body.replace(/\n/g,'\r\n'))].filter(Boolean).join('&');
+ return {app:'mailto:'+a(m.to)+'?'+q,web:'https://outlook.office.com/mail/deeplink/compose?'+['to='+a(m.to),q].join('&')}};
+function mlShow(m){
+ ML=m;let el=document.getElementById('mlw');
+ if(!el){el=document.createElement('dialog');el.id='mlw';el.setAttribute('aria-labelledby','mlh');document.body.appendChild(el);
+  el.addEventListener('close',()=>{ML=null;el.innerHTML=''});
+  el.addEventListener('input',()=>{mlRead();mlLinks()});
+  el.addEventListener('click',async e=>{const b=e.target.closest('[data-ml]');if(!b||!ML)return;const k=b.dataset.ml;
+   if(k==='close'){el.close();return}
+   if(k==='inst'){const i=SPC.d&&SPC.d.install;if(i)(SPC.inst==='installed'&&i.open?i.open():i.request()).then(async()=>{SPC.inst=await i.state()}).catch(err=>{console.warn(err);toast('The app could not be opened from here.')});return}
+   mlRead();
+   if(k==='go'){const M=ML;b.disabled=true;try{await mlOutlook(M);if(ML===M)el.close()}catch(err){console.warn(err);const x=el.querySelector('#mle');if(x)x.textContent=mlErr(err)}finally{b.disabled=false}return}
+   const t={to:ML.to.join('; '),cc:ML.cc.join('; '),subj:ML.subj,body:ML.body}[k];if(t==null)return;
+   if(!t){toast('That box is empty.');return}
+   try{await navigator.clipboard.writeText(t);toast('Copied.')}catch(err){toast('Copy is not available here. Select the text and copy it.')}})}
+ const row=(k,l,v)=>`<div class="mlr"><label for="ml_${k}">${l}</label><input class="f" id="ml_${k}" value="${esc(v)}"><button class="btn sm" data-ml="${k}" aria-label="Copy ${l}">Copy</button></div>`,app=!!SPC.cp,inst=!app&&['available','installed'].includes(SPC.inst);
+ el.innerHTML=`<div class="dh"><h3 id="mlh">Email ${esc(m.ref)}</h3><span class="sub">Nothing is sent until you send it in Outlook</span></div><div class="db">
+ <p class="warn" id="mle" role="alert">${esc(m.err||'')}</p>${m.to.length?'':'<p class="warn">Nobody with an email address is marked To on this document’s distribution list. Add the addresses here, or mark people on the list.</p>'}${m.none.length?`<p class="warn">No email address for ${esc(m.none.join(', '))}. Add it on the Project &amp; team page.</p>`:''}
+ ${row('to','To',m.to.join('; '))}${row('cc','Cc',m.cc.join('; '))}${row('subj','Subject',m.subj)}
+ <div class="mlr mlb"><label for="ml_body">Message</label><textarea class="f" id="ml_body" rows="10">${esc(m.body)}</textarea><button class="btn sm" data-ml="body" aria-label="Copy the message">Copy</button></div>
+ ${app?'':`<p class="sub"><b>Attach ${esc(m.name)}</b> before you send it: a web page can’t attach files. It is in your Downloads folder if you saved it.${inst?' The Windows app attaches it for you.':''}</p><p class="sub">If Outlook on the web leaves Cc empty, copy it from here.</p>`}</div>
+ <div class="df">${inst?`<button class="btn sm" data-ml="inst">${SPC.inst==='installed'?'Open the Windows app':'Install the Windows app'}</button>`:''}<span class="sp"></span><button class="btn" data-ml="close">Close</button>${app?'<button class="btn pri" data-ml="go">Open draft in Outlook</button>':'<a class="btn" data-mlh="web" target="_blank" rel="noopener">Outlook on the web</a><a class="btn pri" data-mlh="app" target="_blank" rel="noopener">Open draft in Outlook</a>'}</div>`;
+ mlLinks();if(!el.open)el.showModal();
+}
+function mlRead(){const g=k=>document.getElementById('ml_'+k).value,L=t=>t.split(/[;,\n]+/).map(x=>(x.match(/<([^<>]+)>/)||[0,x])[1].trim()).filter(Boolean);Object.assign(ML,{to:L(g('to')),cc:L(g('cc')),subj:g('subj'),body:g('body')})}
+function mlLinks(){const h=mlHref(ML);document.querySelectorAll('#mlw [data-mlh]').forEach(a=>{a.href=h[a.dataset.mlh]})}
 
 /* ---------- submittal markup: review comments drawn on the contractor's PDF ---------- */
 const SUB_STAMP_OLD='Review is for general conformance with the design concept and general compliance with the information given in the Contract Documents. It does not relieve the Contractor of responsibility for errors or omissions, for confirming and correlating dimensions and quantities, for fabrication processes and techniques of construction, for coordinating the Work of all trades, and for compliance with the Contract Documents.';
@@ -5585,7 +5673,7 @@ async function mkExport(finish){
   try{await db.doc('items/'+MK.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[MK.id])Object.assign(S.items[MK.id],u)}catch(e){mkStat('The PDF was made but the submittal could not be updated.')}
   mkStat(a?'Returned. PDF saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');mkSide();
  }else mkStat('PDF ready.');
- await save(name,pdfBlob(bytes));
+ const sent={...it,id:MK.id};await save(name,pdfBlob(bytes));if(finish)await mlIssued(sent,bytes,name);
 }
 
 async function markSheet(it,notes){
@@ -7110,7 +7198,7 @@ S.store=null;
 function storeLine(){if(!assets||!CAN)return '';const u=S.store,full=u&&u.maxBytes&&u.bytes>u.maxBytes*0.97,pct=u&&u.maxBytes?Math.min(100,u.bytes/u.maxBytes*100):0;
  return `<div class="card store${full?' full':''}" data-store><span>${u?`File storage: <b>${fmtMB(u.bytes)}</b> of ${fmtMB(u.maxBytes)} used${full?'. <b>Storage is full</b>: delete what is no longer needed before uploading more.':'.'}`:'File storage: checking…'}</span>${u?`<span class="sbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<button class="btn sm" data-x="storeopen">Free up space…</button></div>`}
 async function storeRefresh(){const u=await assetUsage();if(!u)return;S.store=u;document.querySelectorAll('[data-store]').forEach(e=>{e.outerHTML=storeLine()})}
-const STORE_COLS=['projects','items','claims','defs','pins','pinphotos','acts','visits','sheetrevs','sched','subreqs','omr','contract','codes','marks','oforms','adm'];
+const STORE_COLS=['projects','items','claims','defs','pins','pinphotos','acts','visits','sheetrevs','sched','subreqs','omr','contract','codes','marks','oforms','mailtpl','adm'];
 async function storeScan(say){
  const L=await assets.list(),all=(L&&L.assets)||[];S.store=L&&L.usage||S.store;
  const docs={};let txt='';
@@ -7460,7 +7548,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(!
 document.addEventListener('change',e=>{const el=e.target.closest('[data-cx]');if(!el)return;const a=el.dataset.cx;if(a!=='st'&&a!=='x')return;const f=cfOf(ctabNow());f[a]=el.value;render()});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-cx=q]');if(!el)return;clearTimeout(chQT);const v=el.value;chQT=setTimeout(()=>{cfOf(ctabNow()).q=v;render();const q=document.querySelector('[data-cx=q]');if(q){q.focus();q.setSelectionRange(v.length,v.length)}},250)});
 
-/* ---------- distribution lists on PCN / CD / CO ---------- */
+/* ---------- distribution lists on PCN / CD / CO, RFIs and submittals (these start with the contractor) ---------- */
 const DROLES=['Owner','Contractor','Consultant','LM-ESP'];
 const dRole=r=>{const i=DROLES.indexOf(r);return i<0?DROLES.length:i};
 const dKey=m=>String(m.email||'').trim().toLowerCase()||(String(m.name||'').trim().toLowerCase()+'|'+String(m.co||'').trim().toLowerCase());
@@ -7468,7 +7556,7 @@ const distTeam=p=>(p.team||[]).filter(m=>String(m.name||'').trim()||String(m.ema
 const dSnap=(m,cc)=>({name:m.name||'',co:m.co||'',email:m.email||'',role:m.role||'',disc:m.disc||'',cc:cc?1:0});
 const distDefault=p=>distTeam(p).filter(m=>m.role==='Owner'||m.role==='Contractor').map(m=>dSnap(m,0));
 function distBox(it){
- const p=P();if(!D.id&&!Array.isArray(it.distl))it.distl=distDefault(p);
+ const p=P();if(!Array.isArray(it.distl)){if(['RFI','SUB'].includes(it.type))it.distl=distTeam(p).filter(m=>m.role==='Contractor').map(m=>dSnap(m,0));else if(!D.id)it.distl=distDefault(p)}
  const sel=Object.fromEntries((it.distl||[]).map(d=>[dKey(d),d])),team=distTeam(p),tk=new Set(team.map(dKey));
  const rows=[...team.map(m=>({m,s:sel[dKey(m)]})),...(it.distl||[]).filter(d=>!tk.has(dKey(d))).map(d=>({m:d,s:d,gone:1}))].sort((a,b)=>dRole(a.m.role)-dRole(b.m.role));
  const dis=CAN?'':' disabled';let lastR=null;
@@ -8007,7 +8095,7 @@ function drawItem(){
  if(t==='SUB'&&typeof scmpOpen==='function')body+=`<div class="scmpbar"><button type="button" class="btn sm" data-scmp="refs">Compare review comments with their sources</button><span class="sub">Shows each numbered comment beside the specification clause or drawing it cites.</span></div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here. The form is filled in from it.'})+afBoxHtml(it)+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
- if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);
+ if(['PC','CD','CO'].includes(t))body+=quotesBox(it)+distBox(it);else if(t==='SUB')body+=distBox(it);
  if(['RFI','SUB','PC','CD'].includes(t)){const cs=consultants(p);body+=`<h4>Consultant reviews</h4>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Result / note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route reviews.</p>'}`}
  if(t==='MIN')body+=`<h4>Action items</h4>${rowsEd('actions',[{k:'t',l:'Action'},{k:'who',l:'Who',w:'9em'},{k:'due',l:'Due',t:'date',w:'10em'},{k:'done',l:'Done',t:'cb',w:'3em'}])}`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
@@ -8521,12 +8609,12 @@ function adUtilNow(s){if(!s)return null;const wk=adMon(),cap=adCap(s,wk);if(!cap
 /* ---------- views ---------- */
 function vAdmin(){
  if(!A.unlocked||!adAllowed())return adLockView();
- const P=adPerms(),tabs=[['overview','Project health',P.has('health')||P.has('fin')],['project','Project detail',P.has('health')||P.has('fin')],['staff','Staff utilization',P.has('staff')],['commit','Commitments',P.has('staff')],['hours','Hours',P.has('hours')],['users','Users and access',P.has('users')],['settings','Settings',P.has('users')]].filter(t=>t[2]);
+ const P=adPerms(),tabs=[['overview','Project health',P.has('health')||P.has('fin')],['project','Project detail',P.has('health')||P.has('fin')],['staff','Staff utilization',P.has('staff')],['commit','Commitments',P.has('staff')],['hours','Hours',P.has('hours')],['emails','Email templates',P.has('edit')||P.has('users')],['users','Users and access',P.has('users')],['settings','Settings',P.has('users')]].filter(t=>t[2]);
  if(!tabs.length)return '<div class="empty">Your portal account has no permissions yet. Ask the administrator.</div>';
  if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
  const u=adMe(),role=A.owner?'Owner · Administrator':(AD_ROLES[u&&u.role]||['Custom'])[0];
  const head=`<div class="adwho"><span>Admin portal · ${esc(role)}</span><span class="sp"></span><button class="btn sm" data-ad="lock">Lock</button></div><nav class="subnav" aria-label="Admin portal">${tabs.map(([k,l])=>`<a href="#admin" data-ad="tab" data-v="${k}"${A.tab===k?' aria-current="page"':''}>${esc(l)}</a>`).join('')}</nav>`;
- const body=({overview:adOverview,project:adProject,staff:adUtil,commit:adCommitView,hours:adHoursView,users:adUsers,settings:adSettings})[A.tab]();
+ const body=({overview:adOverview,project:adProject,staff:adUtil,commit:adCommitView,hours:adHoursView,emails:adEmails,users:adUsers,settings:adSettings})[A.tab]();
  setTimeout(adResolveNames,0);
  return head+body;
 }
@@ -8699,11 +8787,31 @@ function adSecurityCard(){return `<section class="sec"><div class="card adwarn">
  <p><b>Enforced by the server:</b> portal data (fees, invoices, rates, staff, hours, users) sits in a part of the database that only the page owner and people with <b>Editor</b> access can read or change. Viewers and Contributors cannot read it at all, even with developer tools, and the portal doesn’t appear for them. Sign-in is each person’s own claude.ai account.</p>
  <p><b>Enforced by the page only:</b> roles, permissions, project limits and passcodes. They decide what each portal user sees and can change, and stop someone using an unattended, signed-in computer. But any Editor could read the raw portal data with developer tools, or publish a changed page, so give Editor access only to people you would trust with all the portal’s information.</p>
  <p class="sub" style="margin:0">For per-person access enforced by a server (for example, project managers who must not see salaries even technically), the portal needs a back end with its own sign-in: Microsoft 365 (SharePoint lists + Entra ID sign-in) fits the office best; Firebase or Supabase with Microsoft sign-in also work.</p></div></section>`}
+/* email templates (the mailtpl collection, readable by everyone who issues documents; edited here) */
+A.mt={};
+const mtNow=t=>A.mt[t]||mtOf(t);
+const mtBad=x=>[...new Set([...(x.subj+'\n'+x.body).matchAll(/\{([^{}\n]{1,40})\}/g)].filter(m=>!MT_F.some(f=>f[0]===m[1].trim().toLowerCase())).map(m=>m[0]))];
+function mtSample(t){
+ const L=Object.entries(S.items).filter(([,i])=>i.type===t&&(t==='RFI'?i.rpdf:i.ret)&&S.projects[i.pid]).sort((a,b)=>String(b[1].updated||'').localeCompare(String(a[1].updated||'')));
+ if(L.length)return {it:{id:L[0][0],...L[0][1]},p:S.projects[L[0][1].pid]};
+ return {it:{type:t,num:12,title:'Door frame anchors',spec:'08 11 00',result:'Reviewed as Modified',impact:'none',rdate:today(),closed:today(),distl:[{name:'Jordan Lee',co:'Contractor',email:'jordan@example.com',cc:0}]},p:{...PDEF,no:'0000',name:'Sample project',contractor:'Contractor'},made:1};
+}
+function mtPrev(t){const s=mtSample(t),m=mlMake(s.it,s.p,mtNow(t));return `<p class="sub">${s.made?'Shown with made-up details.':'Shown with '+esc(ref(s.it,s.p))+', the latest one issued.'}</p><div class="mtp"><b>${esc(m.subj)}</b><div>${esc(m.body)}</div></div>`}
+function adEmails(){
+ return `<section class="sec"><div class="sh"><h2>Email templates</h2><span class="note">The wording of the Outlook draft that Issue starts. Addresses come from the document’s distribution list, and the draft is never sent by the platform.</span></div>${Object.keys(MT).map(t=>{const x=mtNow(t),sv=(S.mailtpl||{})[t];
+ return `<div class="card" style="margin-bottom:16px"><h4 class="adsec" style="margin-top:0">${esc(MT[t].n)}</h4><div class="fg"><label class="w">Subject<input class="f" id="mt_subj_${t}" data-mt="${t}|subj" value="${esc(x.subj)}"></label><label class="w">Message<textarea class="f" id="mt_body_${t}" data-mt="${t}|body" rows="10">${esc(x.body)}</textarea></label></div>
+ <div class="filters" style="margin:10px 0 0" aria-label="Fields to insert">${MT_F.filter(f=>!f[2]||f[2]===t).map(f=>`<button class="btn sm" data-ad="mtf" data-v="${t}|${f[0]}" title="${esc(f[1])}">{${esc(f[0])}}</button>`).join('')}</div>
+ <p class="sub">Press a field to put it where the cursor is. A line whose fields are all empty is left out.</p>
+ <div id="mtp_${t}">${mtPrev(t)}</div>
+ <div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="mtsave" data-v="${t}">Save template</button>${sv||A.mt[t]?`<button class="btn" data-ad="mtreset" data-v="${t}">Put the starting wording back</button>`:''}${sv?`<span class="sub">Changed ${esc(fd(dayOf(Date.parse(sv.updated))))} by ${esc(adName(sv.by))}</span>`:'<span class="sub">Starting wording, not changed yet</span>'}</div></div>`}).join('')}</section>`;
+}
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.mt)A.mtf=e.target.id});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.mt;if(!k)return;const [t,f]=k.split('|');A.mt[t]={...mtNow(t),[f]:e.target.value};const b=document.getElementById('mtp_'+t);if(b)b.innerHTML=mtPrev(t)});
 function adSettings(){const c=adCfg();const F=(k,l,s)=>`<label>${esc(l)}<input class="f" type="number" id="ac_${k}" value="${esc(c[k])}" step="${s||1}"></label>`;
  return `<section class="sec"><div class="sh"><h2>Settings</h2></div><div class="card"><div class="fg">${F('over','Over-utilized above (%)')}${F('under','Under-utilized below (%)')}${F('hrs','Standard weekly hours',0.5)}${F('terms','Invoice payment terms (days)')}${F('idle','Lock the portal after idle (minutes)')}</div><h4 class="adsec">Staff workload</h4><div class="fg">${F('loadHi','Over-committed above (% of the average items in court)')}${F('loadLo','Under-committed below (% of the average)')}${F('lateHi','Over-committed at this many overdue items')}</div><div class="filters" style="margin-top:12px"><button class="btn pri" data-ad="savecfg">Save settings</button></div></div></section>${adSecurityCard()}`}
 
 /* names of the people the portal shows */
-async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u),...adStaff().map(x=>x.uid),...Object.values(S.items).map(i=>i.asg)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
+async function adResolveNames(){if(!user||!user.profiles)return;const ids=[...new Set([...adOf('u_').map(u=>u.uid),...((A.docs.audit||{}).ev||[]).map(x=>x.u),...Object.values(S.mailtpl||{}).map(x=>x.by),...adStaff().map(x=>x.uid),...Object.values(S.items).map(i=>i.asg)].filter(Boolean))].filter(id=>!A.asked.has(id));if(!ids.length)return;ids.forEach(id=>A.asked.add(id));try{const ps=await user.profiles(ids);let ch=0;ids.forEach(id=>{const n=ps&&ps[id]&&ps[id].name;if(n){A.names[id]=n;ch=1}});if(ch&&view()==='admin'&&!dlg.open)render()}catch(e){}}
 
 /* ---------- dialogs ---------- */
 const adV=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value):''};
@@ -8861,6 +8969,10 @@ document.addEventListener('click',async e=>{
   case 'ovcsv':adCsv('overview');break;
   case 'utcsv':adCsv('util');break;
   case 'dsave':busy(adSaveDlg);break;
+  case 'mtf':{const [t,f]=v.split('|'),e=document.getElementById(A.mtf&&A.mtf.endsWith('_'+t)?A.mtf:'mt_body_'+t);if(!e)break;const i=e.selectionStart??e.value.length,j=e.selectionEnd??i;e.setRangeText('{'+f+'}',i,j,'end');e.focus();e.dispatchEvent(new Event('input',{bubbles:true}));break}
+  case 'mtsave':if(adCan('edit')||need('users')){const x=mtNow(v);if(!x.subj.trim()||!x.body.trim()){toast('Write a subject and a message first.');break}const bad=mtBad(x);if(bad.length&&!await ask(`These fields are not known, so they would print as typed: ${bad.join(', ')}.\n\nSave anyway?`,'Save'))break;
+   el.disabled=true;try{const d={subj:x.subj.replace(/\s*\n\s*/g,' ').trim(),body:x.body.trim(),by:ME||'',updated:new Date().toISOString()};await db.doc('mailtpl/'+v).set(d);(S.mailtpl=S.mailtpl||{})[v]=d;delete A.mt[v];adLog('Changed the email template: '+MT[v].n);toast('Saved. New emails use this wording.');render()}catch(err){console.error(err);toast(saveErr(err))}el.disabled=false}break;
+  case 'mtreset':if((adCan('edit')||need('users'))&&await ask('Put the starting wording back for '+MT[v].n+'?','Put it back')){try{if((S.mailtpl||{})[v])await db.doc('mailtpl/'+v).delete();if(S.mailtpl)delete S.mailtpl[v];delete A.mt[v];adLog('Reset the email template: '+MT[v].n);render()}catch(err){toast(saveErr(err))}}break;
  }
 },true);
 function adStaffDlg2(){const d=D.data;adStaffDlg(A.docs[d.id]?d.id:'',d)}
@@ -9030,7 +9142,7 @@ dlg.addEventListener('close',()=>{pend=0});
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
  const sub=(col,key)=>{let first=1;db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=thaw(d.data())});S[key]=m;if(key==='pphRaw'){const g={};Object.entries(m).forEach(([id,p])=>{(g[p.item]=g[p.item]||[]).push({id,...p})});Object.values(g).forEach(a=>a.sort((x,y)=>(x.at||0)-(y.at||0)));S.pph=g}if(first&&!s.metadata.fromCache){first=0;fresh()}queue()},err=>{if(first){first=0;fresh()}console.warn(col,err)})};
- sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');sub('oforms','oforms');
+ sub('projects','projects');sub('items','items');sub('claims','claims');sub('defs','defs');sub('pins','pins');sub('acts','acts');sub('pinphotos','pphRaw');sub('visits','visits');sub('sheetrevs','srevs');sub('sched','sched');sub('subreqs','subreqs');sub('omr','omr');sub('contract','contract');sub('codes','codes');sub('oforms','oforms');sub('mailtpl','mailtpl');
  admBoot();
  render();
 })();
@@ -11159,7 +11271,7 @@ async function subWho(it){if(it.rby)return it.rby;try{if(user&&ME){const ps=awai
    Save keeps the form open where it is. Preview shows the PDF with what is on the form, saving nothing. PDF saves, then
    downloads. Issue saves, sets the status, stores the PDF with the record and downloads it. */
 function docBtns(again,tip){
- return `<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn" data-subx="keep" title="Save and stay on this page">Save</button><button class="btn" data-a="save" title="Save and go back to the list">Save &amp; close</button>':''}<button class="btn" data-subx="prev" title="See the PDF before it goes out. Nothing is saved or issued.">Preview</button><button class="btn" data-subx="pdf" title="${CAN?'Save, then download the PDF':'Download the PDF'}">PDF</button>${CAN?`<button class="btn pri" data-subx="ret" title="${esc(tip)}">${again?'Issue again':'Issue'}</button>`:''}`;
+ return `${again&&CAN?'<button class="btn sm" data-subx="mail" title="Draft the email again, with the issued PDF">Email</button>':''}<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn" data-subx="keep" title="Save and stay on this page">Save</button><button class="btn" data-a="save" title="Save and go back to the list">Save &amp; close</button>':''}<button class="btn" data-subx="prev" title="See the PDF before it goes out. Nothing is saved or issued.">Preview</button><button class="btn" data-subx="pdf" title="${CAN?'Save, then download the PDF':'Download the PDF'}">PDF</button>${CAN?`<button class="btn pri" data-subx="ret" title="${esc(tip)}">${again?'Issue again':'Issue'}</button>`:''}`;
 }
 
 /* save and stay; the form is redrawn so a new record gets its number, files and history */
@@ -11226,6 +11338,7 @@ async function docRun(x,b){
   else if(x==='pdf')await docPdf1();
   else if(x==='mkret')await mkExport(true);
   else if(x==='ret')await docIssue(b);
+  else if(x==='mail'){syncRows();readF();await mlAgain({...D.data,id:D.id})}
  }catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
  finally{docBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}
 }
@@ -11241,7 +11354,8 @@ async function subReturn(){
  try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
  await save(retFile(it),pdfBlob(bytes));
  drawItem();try{render()}catch(e){}
- toast(a?'Issued. The PDF is saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');
+ toast(a?'Issued. The PDF is saved with the submittal.':'Issued. The PDF is over 20 MB, so only the download was kept.');
+ await mlIssued({...it,id:D.id},bytes,retFile(it));
 }
 document.addEventListener('click',async e=>{
  const r=e.target.closest&&e.target.closest('[data-subres]');if(r&&D&&D.kind==='item'){e.preventDefault();e.stopPropagation();if(CAN)subSetRes(r.dataset.subres);return}
@@ -11930,6 +12044,11 @@ label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:
 .subft .subft2 .sp{flex:1}
 .saifa [data-sai=cmp]{margin-right:4px}
 @media (max-width:900px){.subft{gap:6px}.subft .subres{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.subft .scres{flex-wrap:nowrap}.subft .subres>*,.subft .scres .btn{flex:none}#dlg .df .btn{min-height:44px;padding-inline:10px;font-size:14px}#dlg .df:has([data-subx]) .btn[data-a=close]{display:none}}
+#mlw{width:min(720px,96vw);max-height:92vh;overflow:auto}
+#mlw .mlr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}#mlw .mlb{align-items:start}
+#mlw .mlr .f{width:100%;min-height:44px;padding:9px 13px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);color:var(--ink);font:inherit;font-size:15px}#mlw .mlr .f:focus{border-color:var(--sky)}#mlw textarea.f{resize:vertical}#mlw .mlr label{font-weight:600;font-size:14px}#mlw .mlb label{padding-top:10px}#mlw .warn:empty{display:none}
+#mlw a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.mtp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px;font-size:14.5px;line-height:1.5}.mtp div{white-space:pre-wrap;margin-top:8px}
 #pvw{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#2a2b2e;overflow:hidden}
 #pvw[open]{display:flex;flex-direction:column}
 #pvw .pvbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
