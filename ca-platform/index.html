@@ -3460,6 +3460,9 @@ function obsCard(pid,o,X,cap,ro){
  ${ro?'':`<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">+ Photo<input type="file" accept="image/*" multiple data-addph="${esc(x.id)}" hidden></label>${man?`<button class="btn sm warn" data-a="fsrdel" data-id="${esc(x.id)}">Remove item</button>`:''}</div>`}</div>
  <div class="ph">${ph.length?ph.map(q=>/^[\w.-]+$/.test(q.a||'')?`<figure><img src="/_blob/${esc(q.a)}" alt="" loading="lazy"><figcaption>${esc(cap(x))}</figcaption></figure>`:'').join(''):'<span class="sub">No photo. The photo box is removed for this item.</span>'}</div></div>`;
 }
+/* who can be named as reviewer: anyone from LM-ESP on the project team; a name saved earlier stays in the list */
+function fsrRevOpts(p,cur){const n=[...new Set((p.team||[]).filter(m=>m.role==='LM-ESP').map(m=>String(m.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ if(cur&&!n.includes(cur))n.unshift(cur);return [['',n.length?'Choose a person':'No LM-ESP people on the project team'],...n]}
 function drawFsr(){
  const p=P(),it=D.data,pid=S.pid,obs=fsrObs(pid,it),car=fsrCarried(pid,it),X=String(it.num).padStart(2,'0'),vis=visitOf(pid,it.rday)||{};
  const prog=pinsOf(pid).filter(x=>x.rday===it.rday&&x.kind==='cond');
@@ -3471,7 +3474,7 @@ function drawFsr(){
  let areas='',lastA='';
  obs.forEach(o=>{if(o.area!==lastA){areas+=`<div class="area">${esc(o.area)}</div>`;lastA=o.area}areas+=obsCard(pid,o,X,cap,ro)});
  const progCards=prog.map(x=>obsCard(pid,{p:x,no:'photo',area:''},X,cap,ro)).join('');
- const body=`<div class="fsr"><div class="fg">${F('num','FSR No.',{t:'number'})}${F('issued','Site review date',{t:'date'})}${F('dissued','Date issued',{t:'date'})}${F('weather','Weather')}${F('prep','Prepared by (contract administrator)')}${F('revby','Reviewed by (partner)')}${F('attend','Attendees (name and company)',{w:1})}${F('purpose','Purpose of review',{w:1})}${F('next','Next anticipated review')}</div>
+ const body=`<div class="fsr"><div class="fg">${F('num','FSR No.',{t:'number'})}${F('issued','Site review date',{t:'date'})}${F('dissued','Date issued',{t:'date'})}${F('weather','Weather')}${F('prep','Prepared by (contract administrator)')}${F('revby','Reviewed by',{t:'sel',opts:fsrRevOpts(p,it.revby)})}${F('attend','Attendees (name and company)',{w:1})}${F('purpose','Purpose of review',{w:1})}${F('next','Next anticipated review')}</div>
  <p class="sub" style="margin:10px 0 0">${esc(p.name)} · ${esc(p.address||'')} · Comm. ${esc(p.no||'')} · Client ${esc(p.owner||'—')} · Contractor ${esc(p.contractor||'—')}</p>
  <div class="notice" style="margin-top:12px">${esc(fsrStd(p).n)}<br><b>${esc(fsrStd(p).d)}</b></div>
  ${stdEditor(p,ro)}
