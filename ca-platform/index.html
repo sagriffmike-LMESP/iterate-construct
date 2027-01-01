@@ -3176,28 +3176,28 @@ function vDocs(t){
  its.sort((a,b)=>(b.num||0)-(a.num||0)||(b.rev||0)-(a.rev||0));
  const R=i=>`<span class="ref">${esc(ref(i,p))}</span>`,TI=i=>esc(i.title)+(i.spec||(t==='SUB'&&i.disc)?`<div class="sub">${esc([i.spec,t==='SUB'?i.disc:'',t==='SUB'?((i.reqs||[]).length?(i.reqs.length===1?'1 spec requirement':i.reqs.length+' spec requirements'):'not linked to a spec requirement'):''].filter(Boolean).join(' · '))}</div>`:''),
   DT=k=>i=>esc(fd(i[k])),ST=i=>esc(stLabel(i))+(i.result?`<div class="sub">${esc(i.result)}</div>`:''),BA=i=>isOpen(i)?ballChip(ballOf(i),p):'',DU=i=>dueChip(i.due,!isOpen(i)),AM=i=>money$(i.amount),
-  LK=i=>{const u=String(i.links||'').split(/\s+/).map(safeUrl).find(Boolean);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open</a>`:''},
+  LKC=i=>lkCell(i.links),
   RS=i=>CAN?`<select class="f sm" data-a="rstat" data-id="${esc(i.id)}" aria-label="Status of ${esc(ref(i,p))}">${TYPES.RFI.st.filter(s=>s!=='Draft'||i.status==='Draft').map(s=>`<option${i.status===s?' selected':''}>${s}</option>`).join('')}</select>`:esc(i.status);
  const COLS={
-  RFI:[['RFI',R],['Subject',TI],['Received',DT('issued')],['Response due',DU,'n'],['Status',RS],['Answered',i=>i.closed?esc(fd(i.closed)):''],['Response',rfiRespCell],['With',BA],['Document',LK]],
-  SUB:[['Ref',R],['Title',TI],['Received',DT('issued')],['Due',DU,'n'],['Status',ST],['Ball in court',BA],['Review',subRevCell],['Document',LK]],
+  RFI:[['RFI',R],['Subject',TI],['Received',DT('issued')],['Response due',DU,'n'],['Status',RS],['Answered',i=>i.closed?esc(fd(i.closed)):''],['Response',rfiRespCell],['With',BA],['Document',LKC]],
+  SUB:[['Ref',R],['Title',TI],['Received',DT('issued')],['Due',DU,'n'],['Status',ST],['Ball in court',BA],['Review',subRevCell],['Document',LKC]],
   SI:[['Ref',R],['Title',TI],['Issued',DT('issued')],['Status',ST]],
   PC:[['Ref',R],['Title',TI],['Issued',DT('issued')],['Status',ST],['Ball in court',BA],['Due',DU,'n']],
   CD:[['Ref',R],['Title',TI],['Issued',DT('issued')],['Status',ST],['Ball in court',BA],['Estimate',AM,'n']],
   CO:[['Ref',R],['Title',TI],['Issued',DT('issued')],['Status',ST],['Days',i=>i.days?esc(i.days):'','n'],['Amount',AM,'n']],
   FSR:[['Ref',R],['Title',TI],['Review date',DT('issued')],['Status',ST]],
   MIN:[['Ref',R],['Title',TI],['Meeting date',DT('issued')],['Open actions',i=>{const n=(i.actions||[]).filter(a=>a.t&&!a.done).length;return n?String(n):''},'n'],['Status',ST]]}[t];
- const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="url" placeholder="https://…sharepoint.com/…"></label><button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
+ const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="text" autocomplete="off" spellcheck="false" placeholder="L:\\… server file or https://…"></label>${SPC.fs?'<button class="btn" type="button" data-lk="pick" data-to="qa_link">Choose file…</button>':''}<button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
  const newBtn=(t!=='RFI'&&CAN?`<button class="btn pri sm" data-a="new" data-v="${t}">New ${esc(code(p,t))}</button>`:'')+afNewBtn(t);
- return `${t==='SUB'?srTabs():t==='RFI'?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button><span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
+ return `${t==='SUB'?srTabs():t==='RFI'?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button>${lkBtn()}<span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
  <div class="filters"><select class="f" data-a="fstate" aria-label="Status filter"><option value="open"${f.state==='open'?' selected':''}>${t==='RFI'||t==='SUB'?'Open':'Open and drafts'}</option><option value="late"${f.state==='late'?' selected':''}>Overdue</option><option value="all"${f.state==='all'?' selected':''}>Everything</option></select>
  <input class="q" type="search" placeholder="Search number or ${t==='RFI'?'subject':'title, spec section'}" value="${esc(f.q)}" data-a="q" aria-label="Search"></div>
  ${its.length?`<table class="stack"><thead><tr>${COLS.map(c=>`<th${c[2]?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${its.map(i=>`<tr class="go" data-item="${esc(i.id)}">${COLS.map(c=>`<td${c[2]?' class="n"':''}>${c[1](i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<div class="empty">${total?'Nothing matches this filter.':t==='RFI'?'No RFIs logged yet. Add the first one above.':'Nothing logged yet.'}</div>`}</section>`;
 }
 async function addRfi(btn){
- const p=P(),n=parseInt($('#qa_num').value)||nextNum(S.pid,'RFI'),title=$('#qa_title').value.trim(),rec=$('#qa_date').value||today(),link=$('#qa_link').value.trim();
+ const p=P(),n=parseInt($('#qa_num').value)||nextNum(S.pid,'RFI'),title=$('#qa_title').value.trim(),rec=$('#qa_date').value||today(),link=lkClean($('#qa_link').value);
  if(!title){toast('Add the subject.');$('#qa_title').focus();return}
- if(link&&!safeUrl(link)){toast('Links must start with https://');$('#qa_link').focus();return}
+ if(link==null){$('#qa_link').focus();return}
  if(itemsOf(S.pid).some(i=>i.type==='RFI'&&+i.num===n)){toast('RFI '+n+' is already logged.');$('#qa_num').focus();return}
  const it={pid:S.pid,type:'RFI',num:n,rev:0,title,status:'Open',issued:rec,due:addDays(rec,p.rfiDays,p.work),closed:'',from:p.contractor||'',disc:'Architectural',links:link,reviews:[],actions:[],linked:[],log:[{t:new Date().toISOString(),u:ME||'',m:'Logged as received'}],updated:new Date().toISOString()};
  btn.disabled=true;
@@ -4870,7 +4870,7 @@ async function itemPdf(it){
   tiles:[[code(p,t)+' No.',n3(it.num)],['Received',fdLong(it.issued)],['Status',stLabel(it)]],
   fields:[['Owner',p.owner],['Contractor',p.contractor],['Contract',p.form],['Spec section',it.spec],['Discipline',it.disc],['Review due',TYPES[t].open.length&&it.due?fdLong(it.due):''],['Revised drawings',it.rdw],['For',q?ref({id:it.for,...q},p)+' '+(q.title||''):''],['From',it.from],['Contractor’s quote no.',it.cref],['Quoted amount (excl. tax)',money$(it.amount)],['Change in Contract Time',(num(it.days)||0)+' days']],
   blocks:[{h:'Scope and breakdown',html:it.desc},{h:'Review comments',html:it.resp}],sigs:[['LM-ESP','Consultant']]};
- const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);if(links.length)o.blocks.push({h:'Linked files',list:links});
+ const links=lkWeb(it.links);if(links.length)o.blocks.push({h:'Linked files',list:links});
  return docPdf(o);
 }
 const itemFile=it=>{const p=P();return `${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''}.pdf`.replace(/\s+\.pdf$/,'.pdf')};
@@ -5428,9 +5428,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-known]');i
 const rfiFile=it=>{const p=P();return `${p.no?p.no+' ':''}RFI ${String(it.num||0).padStart(3,'0')} response${it.title?' - '+it.title:''}.pdf`};
 function drawRfiR(){
  const p=P(),it=D.data,cs=consultants(p);if(it.rappend==null)it.rappend=true;
- let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('rqby','Response requested by (contractor)',{t:'date'})}${F('title','Subject',{w:1})}${F('from','From (contractor / trade)')}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('dref','Drawing / detail',{ph:'e.g. 5/A5.3'})}${F('links','Link to the RFI document (https, one per line)',{t:'ta',rows:2})}</div>`;
- const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
- if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
+ let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('rqby','Response requested by (contractor)',{t:'date'})}${F('title','Subject',{w:1})}${F('from','From (contractor / trade)')}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('spec','Spec section',{ph:'e.g. 08 71 00'})}${F('dref','Drawing / detail',{ph:'e.g. 5/A5.3'})}${lkField('Link to the RFI document')}</div>`;
+ body+=lkList(it.links);
  body+=filesBox('rfiDoc','Contractor’s RFI document',{markup:1,empty:'Attach the RFI as received (PDF), so it can go back with the response. Its number, subject, dates, spec section, drawings and question are filled in from it.'})+afBoxHtml(it);
  body+=`<div class="fg" style="margin-top:12px">${RT('desc','Question (as asked by the contractor)',{h:120,ph:'Optional: paste the question here so it prints on the response.'})}</div>`;
  body+=`<h4>Response</h4><div class="fg">${RT('resp','LM-ESP response',{h:300,ph:'Write the response to the contractor.'})}
@@ -7688,7 +7687,7 @@ const SPC={fs:null,os:null,cp:null,inst:'',stat:{},q:Promise.resolve()};
 const spcJoin=(a,b)=>a.replace(/[\\/]+$/,'')+'\\'+b,spcDir=d=>d.isDirectory||d.isSymbolicLink;
 const spcLs=async p=>{try{return await SPC.fs.readdir(p)}catch(e){return []}};
 async function spcBoot(){try{const d=await claude.use('desktop');if(!d)return;
- if(d.fs){SPC.fs=d.fs;SPC.os=d.os;SPC.cp=d.childProcess;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#121314';x.fillRect(0,0,256,256);x.strokeStyle=x.fillStyle='#d4837a';x.lineWidth=8;const N=[[46,150,16],[92,70,13],[140,160,18],[176,84,14],[212,170,13]];x.beginPath();[[0,1],[1,2],[0,2],[1,3],[2,3],[3,4],[2,4]].forEach(([a,b])=>{x.moveTo(N[a][0],N[a][1]);x.lineTo(N[b][0],N[b][1])});x.stroke();N.forEach(([a,b,q])=>{x.beginPath();x.arc(a,b,q,0,7);x.fill()});d.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}
+ if(d.fs){SPC.fs=d.fs;SPC.os=d.os;SPC.sh=d.shell;SPC.cp=d.childProcess;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#121314';x.fillRect(0,0,256,256);x.strokeStyle=x.fillStyle='#d4837a';x.lineWidth=8;const N=[[46,150,16],[92,70,13],[140,160,18],[176,84,14],[212,170,13]];x.beginPath();[[0,1],[1,2],[0,2],[1,3],[2,3],[3,4],[2,4]].forEach(([a,b])=>{x.moveTo(N[a][0],N[a][1]);x.lineTo(N[b][0],N[b][1])});x.stroke();N.forEach(([a,b,q])=>{x.beginPath();x.arc(a,b,q,0,7);x.fill()});d.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{});queue()}
  else if(d.install){SPC.d=d;SPC.inst=await d.install.state()}}catch(e){console.warn('desktop',e)}}
 /* OneDrive records what it syncs, and where, in the registry; these commands only read it */
 async function spcReg(key){try{const r=await SPC.cp.exec('reg query "'+key+'" /s',{timeout:15000}),out=[];let cur=null;
@@ -7708,12 +7707,13 @@ async function spcPut(f,to,tmp){const Z=4194304;try{
  if((await SPC.fs.stat(tmp)).size!==f.size)throw new Error('it was not written completely');
  await SPC.fs.copyFile(tmp,to);if((await SPC.fs.stat(to)).size!==f.size)throw new Error('it was not copied completely')}
  finally{SPC.fs.rm(tmp,{force:true}).catch(()=>{})}}
+async function spcProj(p){const root=await spcRoot(),had=spdFolder((await spcLs(root)).filter(spcDir).map(x=>({name:x.name,dir:true})),p);
+ const nm=had?had.name:((p.no?p.no+' ':'')+(p.name||'')).replace(/[\\/:*?"<>|#%\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120).replace(/[. ]+$/,''),dir=spcJoin(root,nm);
+ if(!had)await SPC.fs.mkdir(dir,{recursive:true});return {dir,nm}}
 async function spcCopy(pid,files,no0){
  const p={...pj(pid)};if(!p.no&&no0)p.no=no0;const say=(t,bad)=>{SPC.stat[pid]={t,bad};if(D&&D.kind==='spd'&&D.data.pid===pid&&!D.data.busy)drawSpd()};
  if(!p.no&&!p.name){say('Give the project a number, then copy the PDFs from here.',1);return}
- try{say('Copying to SharePoint…');const root=await spcRoot(),L=(await spcLs(root)).filter(spcDir).map(x=>({name:x.name,dir:true})),had=spdFolder(L,p);
-  const nm=(had?had.name:((p.no?p.no+' ':'')+(p.name||'')).replace(/[\\/:*?"<>|#%\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120).replace(/[. ]+$/,'')),dir=spcJoin(root,nm);
-  if(!had)await SPC.fs.mkdir(dir,{recursive:true});const tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];
+ try{say('Copying to SharePoint…');const {dir}=await spcProj(p),tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];
   for(const f of files){let to=spcJoin(dir,f.name);say(`Copying ${f.name} (${n+same+bad.length+1} of ${files.length})…`);
    try{let k=0,skip=false;while(await SPC.fs.exists(to)){if((await SPC.fs.stat(to)).size===f.size){skip=true;break}to=spcJoin(dir,f.name.replace(/\.pdf$/i,'')+` (${today()}${k?' '+(k+1):''}).pdf`);k++}
     if(skip){same++;continue}await spcPut(f,to,spcJoin(tmpd,'ic-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.pdf'));n++}
@@ -7740,6 +7740,251 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-x=spcinst]'))r
  (SPC.inst==='installed'&&i.open?i.open():i.request()).then(r=>{if(r==='installed'){SPC.inst=r;if(D&&D.kind==='spd')drawSpd()}else if(r!=='opened'&&r!=='cancelled')toast('The app could not be installed from here. Open this page in the Claude desktop app.')}).catch(x=>toast(x.message||String(x)))},true);
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('[data-spcadd]'))return;e.stopPropagation();const L=[...t.files];if(D&&D.kind==='spd'&&L.length)spcAdd(D.data.pid,L)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x=spdopen],[data-x=spdagain]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='spdopen')openSpd(b.dataset.k);else if(D&&D.kind==='spd'&&!D.data.busy)spdLoad(D)},true);
+/* ---------- documents on the office server ----------
+   The "Link to the document" boxes take https links and file server paths (L:\… or \\server\share\…), one per line in `links`.
+   A web page can't open a path on the server, so what a link does depends on where the platform runs:
+   - Installed Windows app (the desktop capability): opens the file itself. "Keep offline" copies it to
+     <home>\Iterate Construct Offline\<project>\, with a "Linked documents.html" list, so the copies also open from File Explorer when the
+     platform can't be reached. The server file is only ever read. A copy someone has edited is never written over.
+   - Browser: the path can be copied, and a copy the person chooses is kept in this browser.
+   - Phones and tablets: they can't reach the server and can't open the platform without a connection. "Copy for phones" in the Windows app
+     puts the linked files in <project folder>\Linked documents in SharePoint, and the OneDrive app on the phone keeps that folder offline.
+     projects.lkph = {d: project folder name, at, L:[{p: server path, n: file name there, s: size, m: server file time, at}]}.
+   Which files have a copy on this computer is recorded here (IndexedDB 'ic-lk': m = record by path, b = the browser's copies).
+   Paths come from shared records: nothing is opened or read until the person clicks, and only document types are opened.
+   Paths are internal, so they are left out of every PDF that is issued. */
+document.head.insertAdjacentHTML('beforeend',`<style id="lkcss">
+.fg .lkb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lkl{margin-top:10px;display:grid;gap:8px}
+.lkr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 13px;background:var(--s1)}
+.lkr>div{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.lkr .lnk,.lkp .lnk{text-align:left;overflow-wrap:anywhere}
+#lkd{width:min(720px,96vw);overflow:auto}.lkp{border:1px solid var(--line);border-radius:14px;max-height:46vh;overflow:auto;margin:10px 0}
+.lkp button{display:flex;gap:10px;width:100%;padding:9px 13px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;font-size:15px;cursor:pointer;align-items:center}
+.lkp button:hover,.lkp button:focus-visible{background:var(--s2)}.lkp button>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.lkp p{padding:12px 13px;margin:0}
+.lkd1{display:flex;flex-wrap:wrap;gap:8px}.lkd1 input{flex:1 1 240px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;padding:9px 13px;background:var(--s1);color:var(--ink);font-size:15px}
+</style>`);
+const LK_EXT=/\.(pdf|docx?|docm|rtf|txt|csv|xlsx?|xlsm|pptx?|msg|eml|jpe?g|png|gif|bmp|tiff?|webp|heic|dwg|dxf|dwf|dwfx|rvt|ifc|skp|zip|mp4|mov|vsdx?)$/i;
+const LK={m:{},busy:new Set(),all:null,home:''};
+const lkName=p=>p.replace(/\\+$/,'').split('\\').pop(),lkDir=p=>p.slice(0,p.length-lkName(p).length);
+/* a server path in one form, or '' when the text is not one */
+function lkNorm(s){
+ s=String(s||'').trim().replace(/^["'“]+|["'”]+$/g,'').trim();
+ if(/^file:/i.test(s)){s=s.replace(/^file:/i,'');try{s=decodeURIComponent(s)}catch(e){}const r=s.replace(/^[\\/]+/,'');s=/^[a-z]:/i.test(r)?r:'\\\\'+r}
+ if(!/^([a-z]:[\\/]|[\\/]{2})/i.test(s))return '';
+ s=s.replace(/\//g,'\\');const unc=s.startsWith('\\\\');s=(unc?'\\\\':'')+s.replace(/^\\+/,'').replace(/\\{2,}/g,'\\');
+ if(/[<>"|?*\x00-\x1f]/.test(s)||/(^|\\)\.\.?(\\|$)/.test(s)||s.slice(2).includes(':'))return '';
+ if(unc&&!/^\\\\[\w-][\w.-]*\\[^\\]+/.test(s))return '';
+ return s.length>3?s.replace(/\\+$/,''):s;
+}
+/* a line is one server path (spaces allowed) or one or more https links */
+function lkParse(v){const out=[];String(v||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const f=lkNorm(l);if(f)out.push({f});else l.split(/\s+/).forEach(x=>{const u=safeUrl(x);out.push(u?{u}:{bad:x})})});return out}
+const lkWeb=v=>lkParse(v).map(x=>x.u).filter(Boolean),lkFiles=v=>[...new Set(lkParse(v).map(x=>x.f).filter(Boolean))];
+const lkIsDoc=p=>LK_EXT.test(p)||!/\.[a-z0-9]{1,8}$/i.test(lkName(p));/* a name without an extension is a folder */
+/* the text to save, or null after saying what is wrong with it */
+function lkClean(v){
+ const L=lkParse(v),bad=L.find(x=>x.bad),no=L.find(x=>x.f&&!lkIsDoc(x.f));
+ if(bad){toast('“'+bad.bad.slice(0,40)+'” is not a link. Use a server path (L:\\… or \\\\server\\…) or a link that starts with https://');return null}
+ if(no){toast(lkName(no.f)+' is not a document type that can be linked.');return null}
+ return [...new Set(L.map(x=>x.f||x.u))].join('\n');
+}
+/* ---- this computer's records ---- */
+let LKDB=null;
+function lkDb(){if(!LKDB)LKDB=new Promise(res=>{try{const r=indexedDB.open('ic-lk',1);r.onupgradeneeded=()=>['m','b'].forEach(n=>r.result.createObjectStore(n));r.onsuccess=()=>res(r.result);r.onerror=r.onblocked=()=>res(null)}catch(e){res(null)}});return LKDB}
+async function lkTx(st,mode,fn){const d=await lkDb();if(!d)throw new Error('this browser does not allow pages to keep files');return new Promise((res,rej)=>{const t=d.transaction(st,mode),q=fn(t);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error('not enough room on this computer'))})}
+const lkKey=p=>p.toLowerCase(),lkRec=p=>LK.m[lkKey(p)];
+async function lkPut(r,blob){await lkTx(['m','b'],'readwrite',t=>{t.objectStore('m').put(r,lkKey(r.p));if(blob)t.objectStore('b').put(blob,lkKey(r.p))});LK.m[lkKey(r.p)]=r}
+async function lkDel(p){await lkTx(['m','b'],'readwrite',t=>{t.objectStore('m').delete(lkKey(p));t.objectStore('b').delete(lkKey(p))});delete LK.m[lkKey(p)]}
+(async()=>{try{(await lkTx('m','readonly',t=>t.objectStore('m').getAll())||[]).forEach(r=>{LK.m[lkKey(r.p)]=r});if(Object.keys(LK.m).length)queue()}catch(e){console.warn('offline copies',e)}})();
+/* ---- server links in the forms and registers ---- */
+function lkField(label){
+ return F('links',label+' (server file or https link, one per line)',{t:'ta',rows:2})+(CAN?`<div class="lkb">${SPC.fs?'<button type="button" class="btn sm" data-lk="pick" data-to="f_links">Choose from the server…</button>':''}<span class="sub">${LK_HOW}</span></div>`:'');
+}
+const LK_HOW='To paste a server path: in File Explorer, right-click the file and choose Copy as path.';
+const lkWhen=r=>'Saved offline '+fd(dayOf(r.at));
+function lkRow(p){
+ const r=lkRec(p),b=LK.busy.has(lkKey(p)),q=`data-p="${esc(p)}"`,file=LK_EXT.test(p);
+ return `<div class="lkr" data-lkr="${esc(lkKey(p))}"><div><button type="button" class="lnk" data-lk="open" ${q}>${esc(lkName(p))}</button><div class="sub">${esc(lkDir(p))}${r?' · '+esc(lkWhen(r)):''}</div></div>${b?'<span class="sub" role="status">Saving…</span>'
+  :`${file?SPC.fs?`<button type="button" class="btn sm" data-lk="keep" ${q}>${r?'Update offline copy':'Keep offline'}</button>`:`<label class="btn sm" style="cursor:pointer;display:inline-flex;align-items:center">${r?'Replace offline copy…':'Keep offline…'}<input type="file" hidden data-lkfile="${esc(p)}"></label>`:''}${r?`<button type="button" class="btn sm" data-lk="drop" ${q}>Remove copy</button>`:''}`}<button type="button" class="btn sm" data-lk="copy" ${q}>Copy path</button></div>`;
+}
+function lkList(v){
+ const L=lkParse(v).filter(x=>!x.bad);if(!L.length)return '';
+ return `<div class="links sub lkl">${L.map(x=>x.f?lkRow(x.f):`<div><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
+}
+function lkCell(v){
+ const x=lkParse(v).find(x=>!x.bad);if(!x)return '';
+ return x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">Open</a>`:`<button type="button" class="lnk" data-lk="open" data-p="${esc(x.f)}" title="${esc(x.f)}">Open</button>${lkRec(x.f)?'<div class="sub">Saved offline</div>':''}`;
+}
+/* every server file linked in a project, with the documents that link to it */
+function lkOf(pid){const m=new Map();itemsOf(pid).forEach(i=>lkFiles(i.links).filter(p=>LK_EXT.test(p)).forEach(p=>{const k=lkKey(p);if(!m.has(k))m.set(k,{p,its:[]});m.get(k).its.push(i)}));return [...m.values()]}
+function lkBtn(){const L=lkOf(S.pid);return L.length?`<button type="button" class="btn sm" data-lk="all">Offline files (${L.filter(x=>lkRec(x.p)).length} of ${L.length})</button>`:''}
+function lkRefresh(p){
+ document.querySelectorAll('[data-lkr]').forEach(e=>{if(e.dataset.lkr===lkKey(p))e.outerHTML=lkRow(p)});
+ const d=document.getElementById('lkd');if(d&&d.open&&LK.all)lkAllDraw();queue();
+}
+/* ---- opening ---- */
+const lkWait=(pr,ms)=>{let t;return Promise.race([pr,new Promise((_,j)=>{t=setTimeout(()=>j(new Error('ETIMEDOUT')),ms)})]).finally(()=>clearTimeout(t))};
+const lkErr=e=>{const m=String(e&&e.message||e);return /^EPERM/.test(m)?'this app was not allowed to use files on this computer.':/^ENOENT|^ENOTDIR/.test(m)?'it was not found. It may have been moved or renamed, or the server is not connected.':/^ETIMEDOUT|^ENETUNREACH|^EHOSTUNREACH|^UNKNOWN|^EIO/.test(m)?'the server can’t be reached.':/^EBUSY/.test(m)?'it is in use. Close it and try again.':m};
+async function lkOpen(p){
+ if(!lkIsDoc(p)){toast('That file type is not opened from here.');return}
+ const r=lkRec(p);
+ if(!SPC.fs){if(r&&!r.disk)return lkOpenKept(r);return lkTell(p)}
+ let st=null,err=null;
+ toast('Opening '+lkName(p)+'…');
+ try{await SPC.os.info();/* asks for access to files once, before the clock starts */st=await lkWait(SPC.fs.stat(p),r?5000:25000)}catch(e){err=e}
+ if(st&&!st.isDirectory&&!LK_EXT.test(p)){toast('That file type is not opened from here.');return}
+ if(st){try{await SPC.sh.openPath(p)}catch(e){toast('The file was not opened: '+lkErr(e));return}
+  if(r&&(st.mtimeMs!==r.sm||st.size!==r.size))lkKeep(p,1);return}
+ if(!r){toast('The file was not opened: '+lkErr(err)+' There is no offline copy on this computer.');return}
+ try{if(r.disk)await SPC.sh.openPath(r.disk);else await lkOpenKept(r);toast('The server file can’t be reached. This is the offline copy saved '+fd(dayOf(r.at))+'.')}
+ catch(e){toast('The offline copy was not opened: '+lkErr(e))}
+}
+async function lkOpenKept(r){
+ const b=await lkTx('b','readonly',t=>t.objectStore('b').get(lkKey(r.p))).catch(()=>null);
+ if(!b){toast('The offline copy is no longer in this browser.');return}
+ if(/\.pdf$/i.test(r.p)){try{await pvOpen(lkName(r.p)+' (offline copy, '+fd(dayOf(r.at))+')',new Uint8Array(await b.arrayBuffer()));return}catch(e){console.warn('offline PDF',e)}}
+ await save(lkName(r.p),b);
+}
+function lkDlg(html){
+ let d=document.getElementById('lkd');
+ if(!d){d=document.createElement('dialog');d.id='lkd';document.body.appendChild(d);d.addEventListener('close',()=>{LK.pick=null;LK.all=null;d.innerHTML='';if(pend&&!dlg.open){pend=0;render()}})}
+ d.innerHTML=html;if(!d.open)d.showModal();return d;
+}
+const lkShut=()=>{const d=document.getElementById('lkd');if(d&&d.open)d.close()};
+function lkTell(p){
+ const app=['available','installed'].includes(SPC.inst),ph=lkPhRec(S.pid,p);
+ lkDlg(`<div class="dh"><h3>${esc(lkName(p))}</h3><span class="sub">On the office server</span></div><div class="db">${ph?`<p>A copy from ${esc(fd(dayOf(ph.at)))} is in SharePoint and opens on any phone or computer with a connection.</p><p><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(lkPhWeb(S.pid,ph))}" target="_blank" rel="noopener">Open the SharePoint copy</a></p>`:''}<p>A web page can’t open files on the server. ${ph?'On an office computer, copy':'Copy'} the path and paste it into the File Explorer address bar${app?', or use the Windows app, which opens it directly and can keep an offline copy':''}.</p><div class="lkr"><div>${esc(p)}</div></div></div><div class="df">${app?`<button type="button" class="btn" data-x="spcinst">${SPC.inst==='installed'?'Open the app':'Install as app'}</button>`:''}<span class="sp"></span><button type="button" class="btn" data-lk="shut">Close</button><button type="button" class="btn${ph?'':' pri'}" data-lk="copy" data-p="${esc(p)}">Copy path</button></div>`);
+}
+async function lkCopy(p){try{await navigator.clipboard.writeText(p);toast('Path copied.')}catch(e){toast('The path could not be copied. Select it and press Ctrl+C.')}}
+/* ---- offline copies ---- */
+const lkSafe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'');
+async function lkRoot(){if(!LK.home)LK.home=(await SPC.os.info()).homedir;return spcJoin(LK.home,'Iterate Construct Offline')}
+const lkPdir=p=>lkSafe(((p.no||'')+' '+(p.name||'')).trim())||'Project';
+/* one at a time, so two copies never take the same name; resolves true when the copy is up to date */
+function lkKeep(p,quiet){
+ const k=lkKey(p),pid=S.pid;if(LK.busy.has(k))return Promise.resolve(false);LK.busy.add(k);lkRefresh(p);
+ const job=(LK.q||Promise.resolve()).then(async()=>{
+  await SPC.os.info();const st=await lkWait(SPC.fs.stat(p),25000);if(st.isDirectory)throw new Error('it is a folder.');
+  const old=lkRec(p),dir=old&&old.disk?lkDir(old.disk).replace(/\\$/,''):spcJoin(await lkRoot(),lkPdir(pj(pid)));
+  await SPC.fs.mkdir(dir,{recursive:true});
+  const used=new Set(Object.values(LK.m).filter(r=>r.disk&&lkKey(r.p)!==k).map(r=>r.disk.toLowerCase())),nm=lkName(p),dot=nm.lastIndexOf('.');
+  let to=old&&old.disk,kept=false;
+  if(to){const c=await SPC.fs.stat(to).catch(()=>null);if(c&&(c.mtimeMs!==old.dm||c.size!==old.size)){kept=true;to=''}else if(c&&st.mtimeMs===old.sm&&st.size===old.size)return 'same'}
+  if(!to)for(let n=1;;n++){to=spcJoin(dir,n>1?`${nm.slice(0,dot)} (${n})${nm.slice(dot)}`:nm);if(!used.has(to.toLowerCase())&&!await SPC.fs.exists(to))break}
+  await SPC.fs.copyFile(p,to);const c=await SPC.fs.stat(to);if(c.size!==st.size)throw new Error('it was not copied completely.');
+  await lkPut({p,pid:old?old.pid:pid,disk:to,size:st.size,sm:st.mtimeMs,dm:c.mtimeMs,at:Date.now()});
+  await lkIndex(dir,old?old.pid:pid).catch(e=>console.warn('offline list',e));
+  return kept?'kept':'new'});
+ LK.q=job.catch(()=>{});
+ return job.then(r=>{if(!quiet)toast(r==='same'?'The offline copy is already up to date.':r==='kept'?'Saved as a new offline copy, because the earlier one was changed on this computer.':'Saved for offline use.');return true},e=>{console.warn('offline copy',p,e);if(!quiet)toast(lkName(p)+' was not saved: '+lkErr(e));return false}).finally(()=>{LK.busy.delete(k);lkRefresh(p)});
+}
+/* the list beside the copies, for when the platform itself can't be opened */
+async function lkIndex(dir,pid){
+ const p=pj(pid),by=new Map(lkOf(pid).map(x=>[lkKey(x.p),x.its])),rows=Object.values(LK.m).filter(r=>r.disk&&r.pid===pid&&lkDir(r.disk).toLowerCase()===(dir+'\\').toLowerCase())
+  .map(r=>({r,t:(by.get(lkKey(r.p))||[]).map(i=>ref(i,p)+(i.title?' '+i.title:'')).join('; ')})).sort((a,b)=>a.t.localeCompare(b.t,undefined,{numeric:true})||a.r.p.localeCompare(b.r.p));
+ const h=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc((p.no||'')+' linked documents')}</title><style>body{font:16px/1.45 Segoe UI,Arial,sans-serif;margin:32px auto;max-width:1000px;padding:0 20px;color:#1b1b1b}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}small{color:#666}</style></head><body><h1>${esc(((p.no||'')+' '+(p.name||'')).trim())}</h1><p>Offline copies of documents on the office server. Changes made to these copies do not go back to the server.</p><table><thead><tr><th>Linked from</th><th>Document</th><th>Saved</th></tr></thead><tbody>${rows.map(({r,t})=>`<tr><td>${esc(t||'—')}</td><td><a href="${esc(encodeURIComponent(lkName(r.disk)))}">${esc(lkName(r.disk))}</a><br><small>${esc(r.p)}</small></td><td>${esc(fd(dayOf(r.at)))}</td></tr>`).join('')}</tbody></table></body></html>`;
+ await SPC.fs.writeFile(spcJoin(dir,'Linked documents.html'),h,'utf8');
+}
+async function lkDrop(p){
+ const r=lkRec(p);if(!r)return;
+ if(r.disk){if(!SPC.fs){toast('Open the Windows app to remove this copy.');return}
+  try{if(await SPC.fs.exists(r.disk))await SPC.sh.trashItem(r.disk)}catch(e){toast('The copy was not removed: '+lkErr(e));return}}
+ await lkDel(p);if(r.disk)lkIndex(lkDir(r.disk).replace(/\\$/,''),r.pid).catch(e=>console.warn('offline list',e));
+ toast(r.disk?'Offline copy moved to the Recycle Bin.':'Offline copy removed.');lkRefresh(p);
+}
+/* in a browser the person chooses the file, because a page can't read the path itself */
+async function lkTake(p,f){
+ if(f.name.toLowerCase()!==lkName(p).toLowerCase()&&!await ask(`The link is to “${lkName(p)}”, but you chose “${f.name}”. Keep it as the offline copy anyway?`,'Keep it'))return;
+ try{await lkPut({p,pid:S.pid,size:f.size,sm:f.lastModified||0,at:Date.now()},new Blob([await f.arrayBuffer()],{type:f.type}));toast('Saved in this browser for offline use.');if(/\.pdf$/i.test(p))loadPdfJs().catch(()=>{})}
+ catch(e){toast(lkName(p)+' was not saved: '+lkErr(e))}
+ lkRefresh(p);
+}
+function lkAllDraw(){
+ const A=LK.all,L=lkOf(A.pid),p=pj(A.pid),n=L.filter(x=>lkRec(x.p)).length;
+ const WHERE=SPC.fs?'Copies are kept in the <b>Iterate Construct Offline</b> folder of your user folder. Open <b>Linked documents</b> there when the platform can’t be reached. Changes made to a copy do not go back to the server.':'Copies chosen here are kept in this browser. They open only while the platform is already open, so for field use rely on OneDrive on a phone, or the Windows app on a computer.';
+ const body=`${A.msg?`<p class="${A.bad?'warn':'sub'}" role="status">${esc(A.msg)}</p>`:''}${lkPhBox(A.pid,L)}<h4>${SPC.fs?'This computer':'This device'}</h4><p>${WHERE}</p><div class="lkl">${L.map(x=>`<div><div class="sub" style="margin-bottom:3px">${esc(x.its.map(i=>ref(i,p)).join(', '))}</div>${lkRow(x.p)}</div>`).join('')||'<p>No server files are linked in this project yet.</p>'}</div>`;
+ const d=document.getElementById('lkd'),y=d?d.scrollTop:0;
+ lkDlg(`<div class="dh"><h3>Offline files</h3><span class="sub">${esc([p.no,p.name].filter(Boolean).join(' · '))} · ${n} of ${L.length} saved on this ${SPC.fs?'computer':'device'}</span></div><div class="db">${body}</div><div class="df">${SPC.fs&&n?'<button type="button" class="btn" data-lk="folder">Open the offline folder</button>':''}<span class="sp"></span><button type="button" class="btn" data-lk="shut">Close</button>${SPC.fs&&L.length?`<button type="button" class="btn pri" data-lk="keepall"${A.run?' disabled':''}>${n===L.length?'Update copies here':'Save all on this computer'}</button>`:''}</div>`).scrollTop=y;
+}
+async function lkKeepAll(){
+ const A=LK.all,L=lkOf(A.pid);A.run=1;A.bad=0;let ok=0;const bad=[];
+ for(let i=0;i<L.length;i++){A.msg=`Saving ${i+1} of ${L.length}…`;if(await lkKeep(L[i].p,1))ok++;else bad.push(lkName(L[i].p))}
+ A.run=0;A.bad=bad.length;A.msg=`${ok} of ${L.length} saved and up to date.${bad.length?' Not saved: '+bad.join(', ')+'. Check that the server is connected and the files have not moved.':''}`;
+ if(LK.all===A)lkAllDraw();else toast(A.msg);
+}
+async function lkFolder(){const r=Object.values(LK.m).find(r=>r.disk&&r.pid===(LK.all?LK.all.pid:S.pid));if(!r)return;try{await SPC.sh.openPath(lkDir(r.disk).replace(/\\$/,''))}catch(e){toast('The folder was not opened: '+lkErr(e))}}
+/* ---- copies for phones and tablets, in the project's SharePoint folder ---- */
+const LK_PH='Linked documents',lkPh=pid=>pj(pid).lkph||{},lkPhRec=(pid,p)=>(lkPh(pid).L||[]).find(x=>lkKey(x.p)===lkKey(p));
+const lkPhWeb=(pid,x)=>SPD.web+'/'+[lkPh(pid).d,LK_PH,...(x?[x.n]:[])].map(encodeURIComponent).join('/')+(x?'?web=1':'');
+async function lkPhone(){
+ const A=LK.all,pid=A.pid,p=pj(pid),L=lkOf(pid);if(!p.no&&!p.name){toast('Give the project a number first.');return}
+ const say=(t,bad)=>{A.msg=t;A.bad=bad;if(LK.all===A)lkAllDraw()},old=(lkPh(pid).L||[]),out=[],bad=[];let n=0;A.run=1;say('Looking for the project’s SharePoint folder…');
+ try{
+  const {dir:pd,nm}=await spcProj(p),dir=spcJoin(pd,LK_PH);await SPC.fs.mkdir(dir,{recursive:true});
+  for(let i=0;i<L.length;i++){const {p:src,its}=L[i],rec=old.find(x=>lkKey(x.p)===lkKey(src));say(`Copying ${i+1} of ${L.length} for phones…`);
+   try{const st=await lkWait(SPC.fs.stat(src),25000);if(st.isDirectory)throw new Error('it is a folder.');
+    const base=rec?rec.n:lkSafe(ref(its[0],p))+' - '+lkName(src),dot=base.lastIndexOf('.'),taken=x=>[...old.filter(o=>o!==rec),...out].some(o=>o.n.toLowerCase()===x.toLowerCase());
+    let name=base,skip=false;
+    /* a copy that someone marked up on a phone is never written over: the newer server file goes beside it */
+    for(let k=1;;k++){const to=spcJoin(dir,name),c=await SPC.fs.exists(to)?await SPC.fs.stat(to):null;
+     if(!taken(name)){if(!c)break;if(k===1&&rec&&rec.s===st.size&&rec.m===st.mtimeMs){skip=true;break}if(k===1&&rec&&c.size===rec.s)break;if(!rec&&c.size===st.size){skip=true;break}}
+     name=`${base.slice(0,dot)} (${today()}${k>1?' '+k:''})${base.slice(dot)}`}
+    if(!skip){const to=spcJoin(dir,name);await SPC.fs.copyFile(src,to);if((await SPC.fs.stat(to)).size!==st.size)throw new Error('it was not copied completely.');n++}
+    out.push({p:src,n:name,s:st.size,m:st.mtimeMs,at:skip&&rec?rec.at:Date.now()})}
+   catch(e){console.warn('phone copy',src,e);bad.push(lkName(src)+': '+lkErr(e));if(rec)out.push(rec)}}
+  const v={d:nm,at:Date.now(),L:out};await db.doc('projects/'+pid).update({lkph:v});S.projects[pid]={...S.projects[pid],lkph:v};
+  A.run=0;say(`${out.length} of ${L.length} ready for phones${n?'. OneDrive is uploading '+n+'.':bad.length?'.':', already up to date.'}${bad.length?' Not updated: '+bad.join(' '):''}`,bad.length);
+ }catch(e){console.warn('phone copies',e);A.run=0;say('The files were not copied for phones: '+lkErr(e),1)}
+ if(LK.all!==A)toast(A.msg);queue();
+}
+function lkPhBox(pid,L){
+ const P_=lkPh(pid),n=L.filter(x=>lkPhRec(pid,x.p)).length;if(!L.length)return '';
+ const how=`<p class="sub">On the phone, while it has a connection: open <b>OneDrive</b>, go to <b>${esc(SPD.site)}</b> › <b>${esc(P_.d||'the project folder')}</b> › <b>${LK_PH}</b>, tap <b>⋮</b> and choose <b>Make available offline</b> (Android may say <b>Keep offline</b>). Choose the project folder instead to take its drawing and specification PDFs too. Open OneDrive again with a connection to get newer copies.</p>`;
+ return `<h4>Phones and tablets</h4><p>${n?`${n} of ${L.length} linked files are in the project’s SharePoint folder, updated ${esc(fd(dayOf(P_.at)))}.`:'The linked files are not in SharePoint yet.'} ${SPC.fs?'Phones can’t reach the office server, so copies go to SharePoint for the OneDrive app to keep offline.':n?'':'In the Windows app, open Offline files and press Copy for phones.'}</p>${n?how:''}<p style="display:flex;flex-wrap:wrap;gap:8px">${SPC.fs&&CAN?`<button type="button" class="btn" data-lk="phone"${LK.all.run?' disabled':''}>${n?'Update phone copies':'Copy for phones'}</button>`:''}${n?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(lkPhWeb(pid))}" target="_blank" rel="noopener">Open the phone folder</a>`:''}</p>`;
+}
+/* ---- choosing a file on the server (Windows app) ---- */
+async function lkPick(to){
+ const start=lkNorm(ls.get('ca.lkdir.'+S.pid)||'')||lkNorm((P().fr||{}).path||'');
+ LK.pick={to,pid:S.pid,dir:start,L:null,err:'',q:'',keep:true};lkPickDraw();if(start)lkPickGo(start);
+}
+async function lkPickGo(dir){
+ const K=LK.pick;if(!K)return;const n=lkNorm(dir);
+ if(!n){K.err='Type a folder on the server, such as L:\\2024 or \\\\server\\share.';K.dir=dir;K.L=null;lkPickDraw();return}
+ K.dir=n;K.L=null;K.err='';K.q='';K.busy=n;lkPickDraw();
+ try{await SPC.os.info();const st=await lkWait(SPC.fs.stat(n),25000);if(!st.isDirectory){if(LK.pick===K&&K.busy===n)lkPickTake(n);return}
+  const L=(await lkWait(SPC.fs.readdir(n),25000)).filter(x=>!/^[.$~]|^(thumbs\.db|desktop\.ini|system volume information)$/i.test(x.name)).map(x=>({n:x.name,d:spcDir(x)})).filter(x=>x.d||LK_EXT.test(x.n));
+  if(LK.pick!==K||K.busy!==n)return;K.L=L.sort((a,b)=>b.d-a.d||a.n.localeCompare(b.n,undefined,{numeric:true}));ls.set('ca.lkdir.'+K.pid,n)}
+ catch(e){if(LK.pick!==K||K.busy!==n)return;K.err='The folder was not opened: '+lkErr(e)}
+ K.busy='';lkPickDraw();
+}
+const lkUp=p=>{const d=lkDir(p).replace(/\\+$/,'');return /^[a-z]:$/i.test(d)?(p.length>3?d+'\\':''):/^\\\\[^\\]+\\[^\\]+/.test(d)?d:''};
+function lkPickRows(){
+ const K=LK.pick,q=K.q.toLowerCase(),L=(K.L||[]).filter(x=>x.n.toLowerCase().includes(q));
+ return K.busy?'<p class="sub" role="status">Opening the folder…</p>':K.err?`<p class="warn" role="status">${esc(K.err)}</p>`:!K.L?'<p class="sub">Type the folder above and press Go.</p>':L.slice(0,500).map(x=>`<button type="button" data-lk="${x.d?'cd':'take'}" data-p="${esc(spcJoin(K.dir,x.n))}"><span>${esc(x.n)}</span><span class="sub">${x.d?'Folder ›':''}</span></button>`).join('')+(L.length>500?`<p class="sub">${L.length-500} more. Type part of the name to find them.</p>`:'')||'<p class="sub">No documents here.</p>';
+}
+function lkPickDraw(){
+ const K=LK.pick,up=K.dir&&lkUp(K.dir);
+ lkDlg(`<div class="dh"><h3>Choose a file on the server</h3></div><div class="db"><form class="lkd1" data-lkgo><input id="lk_dir" aria-label="Folder on the server" autocomplete="off" spellcheck="false" placeholder="L:\\…  or  \\\\server\\share" value="${esc(K.dir||'')}"><button class="btn" type="submit">Go</button>${up?`<button type="button" class="btn" data-lk="cd" data-p="${esc(up)}">Up one folder</button>`:''}</form>
+ <div class="lkd1" style="margin-top:8px"><input id="lk_q" type="search" aria-label="Find in this folder" placeholder="Find in this folder" value="${esc(K.q)}"></div><div class="lkp">${lkPickRows()}</div>
+ <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="lk_keep" style="width:22px;height:22px"${K.keep?' checked':''}> Keep a copy on this computer for offline use</label></div><div class="df"><span class="sp"></span><button type="button" class="btn" data-lk="shut">Cancel</button></div>`);
+}
+function lkPickTake(p){
+ const K=LK.pick;if(!K)return;if(!LK_EXT.test(p)){toast('Choose a document.');return}
+ const e=document.getElementById(K.to),keep=K.keep;lkShut();if(!e)return;
+ if(K.to==='qa_link'){e.value=p;e.focus()}
+ else{const v=e.value.trim();e.value=v.split(/\r?\n/).some(l=>lkKey(lkNorm(l))===lkKey(p))?v:(v?v+'\n':'')+p;
+  if(D&&D.kind==='item'){const y=dlg.scrollTop;syncRows();readF();keepLinks();redraw();dlg.scrollTop=y}}
+ if(keep)lkKeep(p);
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lk]');if(!b)return;e.preventDefault();e.stopPropagation();const p=b.dataset.p;
+ switch(b.dataset.lk){
+  case 'open':lkOpen(p);break;case 'copy':lkCopy(p);break;case 'keep':lkKeep(p);break;
+  case 'drop':lkDrop(p).catch(x=>toast('The copy was not removed: '+lkErr(x)));break;
+  case 'all':LK.all={pid:S.pid};lkAllDraw();break;case 'keepall':lkKeepAll();break;case 'phone':lkPhone();break;case 'folder':lkFolder();break;case 'shut':lkShut();break;
+  case 'pick':lkPick(b.dataset.to);break;case 'cd':lkPickGo(p);break;case 'take':lkPickTake(p);break}},true);
+document.addEventListener('submit',e=>{if(!e.target.matches('[data-lkgo]'))return;e.preventDefault();e.stopPropagation();lkPickGo(document.getElementById('lk_dir').value)},true);
+document.addEventListener('input',e=>{const K=LK.pick;if(!K||e.target.id!=='lk_q')return;K.q=e.target.value;document.querySelector('#lkd .lkp').innerHTML=lkPickRows()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='lk_keep'&&LK.pick){LK.pick.keep=t.checked;return}
+ if(!t.dataset||t.dataset.lkfile==null||!t.files||!t.files[0])return;e.stopPropagation();const f=t.files[0];t.value='';lkTake(t.dataset.lkfile,f)},true);
+const lkUpNow=()=>{const d=document.getElementById('lkd');return !!(d&&d.open)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsupd]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else openAddSets('upd')},true);
 document.addEventListener('change',e=>{const t=e.target;if(D&&D.kind==='ads'&&t.id==='f_mode'){readF();drawAddSets();return}if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
 /* ---- manage the drawing set: delete one sheet, a selection, an upload package, a discipline or every drawing ----
@@ -8203,7 +8448,7 @@ function vChanges(){
  const foot=its.length>1?`<tfoot><tr class="tot">${cols.map((c,i)=>`<td${c[3]?' class="n"':''}>${i===0?`<b>${its.length} shown</b>`:i===ai&&sumA?`<b>${money(sumA)}</b>`:i===di&&sumD?`<b>${sumD}</b>`:''}</td>`).join('')}</tr></tfoot>`:'';
  const head=cols.map(c=>{const on=f.sort===c[0];return `<th${c[3]?' class="n"':''} aria-sort="${on?(f.dir>0?'ascending':'descending'):'none'}"><button class="thsort" data-cx="sort" data-v="${esc(c[0])}">${esc(c[0])}</button></th>`}).join('');
  const table=its.length?`<table class="stack chreg"><thead><tr>${head}</tr></thead><tbody>${its.map(i=>`<tr class="go" data-item="${esc(i.id)}">${cols.map(c=>`<td${c[3]?' class="n"':''}>${c[1](i)}</td>`).join('')}</tr>`).join('')}</tbody>${foot}</table>`:`<div class="empty">${total?'Nothing matches these filters.':T==='QT'?'No quotes logged yet. Log a quote when the contractor prices a '+esc(code(p,'PC'))+' or '+esc(code(p,'CD'))+'.':'No '+esc(plural(p,T))+' yet.'}</div>`;
- return `${recon}${nav}<section class="sec"><div class="sh"><h2>${esc(tabName[T])}</h2>${newB}<button class="btn sm" data-cx="csv">Export CSV</button><span class="note">${note} ${total} logged.</span></div>
+ return `${recon}${nav}<section class="sec"><div class="sh"><h2>${esc(tabName[T])}</h2>${newB}<button class="btn sm" data-cx="csv">Export CSV</button>${lkBtn()}<span class="note">${note} ${total} logged.</span></div>
  <div class="filters">${stSel}${xSel}<input class="q" type="search" placeholder="Search number, title, trade, people" value="${esc(f.q)}" data-cx="q" aria-label="Search">${f.st!=='active'||f.x||f.q?'<button class="btn sm" data-cx="reset">Clear filters</button>':''}</div>
  ${table}</section>`;
 }
@@ -8807,10 +9052,9 @@ function drawItem(){
  body+=`<div class="fg" style="margin-top:12px"><label class="pick">Assigned at LM-ESP<input id="asg" type="search" autocomplete="off" placeholder="Search people" ${CAN?'':'disabled'}><ul id="asgl" hidden></ul></label></div>`;
  if(t==='SUB')body+=srBox(it);
  const tx={RFI:[['desc','Question'],['resp','Response']],SUB:[['desc','Description'],['resp','Review comments']],SI:[['desc','Instruction']],PC:[['desc','Description of proposed change']],CO:[['desc','Description of change']],CD:[['desc','Description of change'],['resp','Basis for valuation']],FSR:[['desc','Observations'],['resp','Instructions and actions required']],MIN:[['desc','Minutes']]}[t]||[];
- body+=`<div class="fg" style="margin-top:12px">${t==='SUB'&&typeof subFoot!=='function'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${F('links','Links to files (SharePoint or other https links, one per line)',{t:'ta',rows:2})}</div>`;
+ body+=`<div class="fg" style="margin-top:12px">${t==='SUB'&&typeof subFoot!=='function'?F('result','Review result',{t:'sel',opts:RESULTS}):''}${['SI','PC','CD','CO'].includes(t)?F('rdw','Revised drawings issued with this (sheet numbers)',{w:1,ph:'e.g. A2.1A, A5.3'})+rdwStatus(it)+filesBox('rdwf','Reissued drawing sheets (PDF)',{accept:'application/pdf',empty:'Attach the reissued sheets here and they are added to the drawing set straight away, with the notes on the old sheets carried forward.'})+rdwFilesNote(it):''}${T.money&&t!=='PC'?F('amount',t==='CD'?'Estimated value ($)':'Amount ($, excl. tax)',{t:'number'})+F('days','Change in contract time (days)',{t:'number'}):''}${t==='FSR'?F('weather','Weather'):''}${t==='FSR'||t==='MIN'?F('attend','Attendees',{w:1}):''}${tx.map(([k,l])=>RTT.includes(t)?RT(k,l,{h:k==='desc'?(t==='SUB'?140:340):(t==='SUB'?260:200)}):F(k,l,{t:'ta',rows:k==='desc'&&(t==='MIN'||t==='FSR')?8:4})).join('')}${lkField('Links to files')}</div>`;
  if(ATT_T.includes(t))body+=attBox(it);
- const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
- if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
+ body+=lkList(it.links);
  if(t==='SUB'&&typeof scmpOpen==='function')body+=`<div class="scmpbar"><button type="button" class="btn sm" data-scmp="refs">Compare review comments with their sources</button><span class="sub">Shows each numbered comment beside the specification clause or drawing it cites.</span></div>`;
  if(t==='SUB')body+=filesBox('files','Submittal documents',{markup:1,markupPri:1,empty:'Attach the contractor’s submittal (PDF or pictures) to review and mark it up here. The form is filled in from it.'})+afBoxHtml(it)+(it.ret&&it.ret.at?`<p class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))} as ${esc(it.result||'')}${it.ret.a?' · marked-up PDF saved':''}.</p>`:'')+(typeof saiBoxHtml==='function'?saiBoxHtml(it):'');
  if(t==='CO')body+=`<h4>${esc(code(p,'PC'))}s and ${esc(code(p,'CD'))}s included</h4>${pcs.length?pcs.map(c=>`<label class="sub" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" data-a="link" value="${esc(c.id)}"${(it.linked||[]).includes(c.id)?' checked':''} style="width:20px;height:20px"${CAN?'':' disabled'}> ${esc(ref(c,p))} ${esc(c.title)} · ${money$(c.amount)} · ${esc(c.status)}</label>`).join('')+(CAN&&pcs.some(c=>changeAmt(c))?'<button class="btn sm" data-a="sumlinked">Set amount and days from the ticked items</button>':''):'<p class="sub">No quoted or approved changes to include.</p>'}`;
@@ -8828,9 +9072,8 @@ function drawItem(){
 }
 function drawRfi(){
  const p=P(),it=D.data,cs=consultants(p);
- let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('title','Subject',{w:1})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${F('links','Link to the RFI document (https, one per line)',{t:'ta',rows:2})}</div>`;
- const links=String(it.links||'').split(/\s+/).map(safeUrl).filter(Boolean);
- if(links.length)body+=`<div class="links sub" style="margin-top:6px">${links.map(u=>`<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').slice(0,80))}</a></div>`).join('')}</div>`;
+ let body=`<div class="fg">${F('num','RFI no.',{t:'number'})}${F('title','Subject',{w:1})}${F('issued','Received',{t:'date'})}${F('due','Response due',{t:'date'})}${F('status','Status',{t:'sel',opts:TYPES.RFI.st})}${F('closed','Answered on',{t:'date'})}${F('disc','Discipline',{t:'sel',opts:DISC})}${lkField('Link to the RFI document')}</div>`;
+ body+=lkList(it.links);
  body+=`<details class="rt"${(D.rows.reviews||[]).length?' open':''}><summary>Send to a consultant${(D.rows.reviews||[]).length?' ('+D.rows.reviews.length+')':''}</summary>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Note'}]):'<p class="sub">Add consultants on the Project &amp; team page to route RFIs to them.</p>'}</details>`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
  openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'Log an RFI'}</h3><span class="sub">Received from the contractor</span></div><div class="db">${body}</div>${foot(D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':'')}`);
@@ -8860,7 +9103,7 @@ async function saveItem(){
  if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if(it.type==='RFI'&&!!old.known!==!!it.known)push(it.known?'Marked as already answered in the documents':'No longer marked as already answered in the documents');if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
  if(['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status)&&!it.closed)it.closed=today();
  if(it.type==='RFI'&&['Open','Draft'].includes(it.status))it.closed='';
- if(it.links&&String(it.links).split(/\s+/).filter(Boolean).some(u=>!safeUrl(u))){toast('Links must start with https://');return false}
+ if(it.links){const l=lkClean(it.links);if(l==null)return false;it.links=l}
  it.log=log.slice(-60);it.updated=new Date().toISOString();
  const d_=D,ref_=D.id?db.doc('items/'+D.id):db.collection('items').doc();
  await ref_.set(JSON.parse(JSON.stringify(it)));d_.id=ref_.id;S.items[ref_.id]=JSON.parse(JSON.stringify(it));
@@ -9851,8 +10094,8 @@ const JB_RUN={ads:adsJob,spec:specJob,specupd:specUpdJob,lf:lfJob};
 
 /* ---------- data ---------- */
 let rq=0,pend=0;const typing=()=>{const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
-const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{rvTick()}catch(e){console.warn('reviews',e)}if(dlg.open||typing()){pend=1;header()}else render()})};
-document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!dlg.open&&!typing()){pend=0;render()}},0));
+const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{rvTick()}catch(e){console.warn('reviews',e)}if(dlg.open||lkUpNow()||typing()){pend=1;header()}else render()})};
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!dlg.open&&!lkUpNow()&&!typing()){pend=0;render()}},0));
 dlg.addEventListener('close',()=>{pend=0});
 (async()=>{
  render();
