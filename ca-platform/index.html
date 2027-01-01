@@ -13,7 +13,7 @@
    IDEA: the ITERATE shell from iterate-hub.com: top bar with the network mark and wordmark, dark canvas, panels.
    PICTURE: the project title block with live figures in panels; the registers sit under it.
    COLOUR and TYPE: canvas #121314, panel #1c1d1f, ink #ededee, accent #7ea6e6 / #2f6bc0; Avenir Next LT Pro (Nunito Sans fallback), Montserrat wordmark.
-   LAYOUT: 56px bar, title block, tabs, one working column up to 1240px; tables stack under 600px. */
+   LAYOUT: 56px bar, title block, tabs, one working column that fills the screen less --gut each side; tables stack under 600px. */
 :root{color-scheme:dark;--bg:#121314;--card:#1c1d1f;--panel2:#18191b;--s1:#ffffff0a;--s2:#ffffff14;--s3:#ffffff21;--line:#ffffff1a;--edge2:#ffffff2e;--ink:#ededee;--mute:#b0b3b8;--soft:#9a9da2;--faint:#ffffff61;--sky:#7ea6e6;--accs:#2f6bc0;--accsoft:#7ea6e629;--acc:#f08a80;--acci:#ff9f0a;--ok:#32d74b;--hud:#2c2d30;--mark:#d4837a}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f4f5;--card:#fff;--panel2:#f8f9fa;--s1:#14141308;--s2:#1414130f;--s3:#1414131a;--line:#1414131a;--edge2:#1414132e;--ink:#1f2022;--mute:#4b4d4f;--soft:#5c5e61;--faint:#14141361;--sky:#215aa8;--accsoft:#215aa81f;--acc:#b44137;--acci:#8a5300;--ok:#176c32;--hud:#2c2d30;--mark:#215aa8}
 *{box-sizing:border-box;min-width:0}
@@ -43,8 +43,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.sm{min-height:36px;padding:0 13px;font-size:14px;border-radius:12px}
 .btn.warn{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
 :focus-visible{outline:2px solid var(--sky);outline-offset:2px}
-.hero{padding:26px max(4vw,16px) 22px}
-.tb{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:20px;align-items:end}
+/* Empty space at each side of the page (title block, every tab, document forms). --area is the width beside the 236px menu.
+   --gut is half of what the old 1240px column left over, capped at 8% of the window so wide and ultrawide screens fill too. */
+:root{--area:calc(100vw - 236px);--gut:clamp(12px,calc(max(0px,(var(--area) - 1240px)/4) + 2vw),8vw)}
+@media(max-width:900px){:root{--area:100vw}}
+.hero{padding:26px var(--gut) 22px}
+.tb{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:20px;align-items:end}
 .tb h1{font-size:clamp(26px,3.4vw,38px)}
 .tb .meta{font-size:13.5px;color:var(--mute);margin-top:6px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -111,7 +115,7 @@ tr.gg td{background:var(--s2);font-weight:600}
 .gac{position:absolute;top:2px;height:3px;border-radius:2px;background:var(--ink);opacity:.85;z-index:2}
 .ga{font-size:10px;color:var(--ok);font-weight:700;margin-left:2px}
 /* full-width schedule with sticky names and header */
-main:has(.schsec){max-width:none}
+main:has(.schsec),main:has(.sched){--gut:max(2vw,12px)}
 .schsec .gwrap{scroll-margin-top:calc(var(--hdr,60px) + 8px);max-height:calc(100vh - var(--hdr,60px) - 40px);min-height:360px;overflow:auto;overscroll-behavior:contain;cursor:grab}
 .schsec .gwrap.drag{cursor:grabbing;user-select:none}
 .schsec table.gant{border-collapse:separate;border-spacing:0}
@@ -165,7 +169,7 @@ main:has(.schsec){max-width:none}
 .hero.hp-on .fig1 .l{color:rgba(255,255,255,.78)}
 .hero.hp-on .fig1.hot{border-color:rgba(240,138,128,.6)}
 .hero.hp-on .fig1.hot .v{color:#ffa399}
-.hp-ctl{position:absolute;top:12px;inset-inline-end:max(4vw,16px);display:flex;gap:6px;z-index:1}
+.hp-ctl{position:absolute;top:12px;inset-inline-end:max(2vw,12px);display:flex;gap:6px;z-index:1}
 .hp-ctl .btn{background:rgba(14,15,18,.55);color:#fff;border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .hp-ctl .btn:hover{background:rgba(14,15,18,.75)}
 .hp-add{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:32px;padding:0 11px;border-radius:10px;border:1px dashed var(--edge2);background:none;color:var(--mute);font-size:13px;font-weight:600;cursor:pointer}
@@ -184,7 +188,7 @@ main:has(.schsec){max-width:none}
 
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+main{padding:24px var(--gut) 64px}
 .sec{margin-bottom:34px}
 .sh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .sh h2{font-size:20px;margin-inline-end:auto}
@@ -1765,7 +1769,6 @@ return { destroy(){ try{ flushVisit(); }catch(e){} OFFS.forEach(f=>f()); IV.forE
 .scd.rm,.srm>.scd{border:1px solid var(--edge2);border-radius:99px;padding:0 7px;font-size:12px;font-weight:600;margin:1px 0;display:inline-block}
 .scd.rm:hover,.scd.rm.on{border-color:var(--sky);background:var(--accsoft)}
 .srm{min-width:120px}.srm .ssep{display:none}
-main:has(.sched){max-width:1640px}
 .sdoor th,.sdoor td{padding:7px 7px}.sdoor .snm{min-width:120px}.sdoor .srm{min-width:110px}
 .shw{cursor:pointer;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sky);background:var(--accsoft);border:1px solid color-mix(in srgb,var(--sky) 40%,transparent);border-radius:8px;padding:1px 9px}
 .shw:hover,.shw.on{background:color-mix(in srgb,var(--sky) 26%,transparent)}.shw.miss{color:var(--acc);background:none;border-style:dashed}
@@ -11663,7 +11666,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accs)}
 
 /* forms: a centred sheet with a coloured document badge, numbered sections and a sticky action bar */
 #dlg[open]:not(:modal){background:var(--bg)}
-#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:max(20px,calc((100% - var(--sheet))/2))}
+#dlg[open]:not(:modal) .dh,#dlg[open]:not(:modal) .db,#dlg[open]:not(:modal) .df{padding-inline:min(var(--gut),max(20px,calc((100% - var(--sheet))/2)))}
 #dlg[open]:not(:modal) .dh{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;border-bottom:1px solid var(--line);padding-block:14px}
 #dlg[open]:not(:modal) .dh::after{display:none}
 #dlg[open]:not(:modal) .db{padding-block:22px 28px}
