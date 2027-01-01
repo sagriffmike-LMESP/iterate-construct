@@ -5239,7 +5239,7 @@ async function rfiIssue(btn){
 }
 
 /* ---------- signatures (Jan 1) ----------
-   Each person uploads their own, kept in data/users/<their id>/signature: the platform lets nobody else read it, not even the owner.
+   Each person draws theirs (finger, pen or mouse) or uploads a picture of it, kept in data/users/<their id>/signature: the platform lets nobody else read it, not even the owner.
    Issue asks the signed-in person to sign and confirm, then the signature, their name and the date go on the PDF as it is made.
    The record keeps who signed and when (sgn), never the picture. */
 const sgnDoc=()=>db.doc('data/users/'+ME+'/signature');
@@ -5274,30 +5274,48 @@ async function sgnRun(q){
  try{have=await sgnGet()}catch(e){console.error(e);SGN=null;toast('Your signature could not be loaded. Check the connection and try again.');return null}
  const s0=sigOf((q&&q.cur)||MYNAME),same=!q||!q.cur||nmz(q.cur)===nmz(MYNAME),mine=sigOf(MYNAME);
  return new Promise(done=>{
-  const S_=SGN={q,have,edit:!have,pic:have?{img:have.img,w:have.w,h:have.h}:null,f:have?{name:have.name||MYNAME,c:have.c||'',p:have.p||''}:{name:MYNAME,c:(same&&s0.c)||mine.c,p:(same&&s0.p)||mine.p},out:null,ok:false,err:''};
+  const S_=SGN={q,have,edit:!have,draw:!have,ink:[],pic:have?{img:have.img,w:have.w,h:have.h}:null,f:have?{name:have.name||MYNAME,c:have.c||'',p:have.p||''}:{name:MYNAME,c:(same&&s0.c)||mine.c,p:(same&&s0.p)||mine.p},out:null,ok:false,err:''};
   const el=document.createElement('dialog');el.id='sgw';el.setAttribute('aria-labelledby','sgh');document.body.appendChild(el);
   const read=()=>{['name','c','p'].forEach(k=>{const e=el.querySelector('#sg_'+k);if(e)S_.f[k]=e.value.trim()});const o=el.querySelector('#sg_ok');if(o)S_.ok=o.checked};
   const draw=()=>{const E=S_.edit,f=S_.f,chg=q&&q.cur&&!E&&nmz(q.cur)!==nmz(f.name);
    el.innerHTML=`<div class="dh"><h3 id="sgh">${q?E?'Add your signature for '+esc(q.ref):esc(q.title||'Sign and issue '+q.ref):'My signature'}</h3></div><div class="db">
-   ${q&&!E?`${q.as?`<p>Result: <b>${esc(q.as)}</b></p>`:''}<p class="sub">${esc(q.text)}</p>${(q.warn||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`:`<p class="sub">Sign in dark ink on plain white paper, then add a photo or scan of it. Only you can see and use this picture, until you sign a document with it.</p>`}
-   <div class="sgp">${S_.pic?`<img src="${esc(S_.pic.img)}" alt="Your signature">`:'<span>No signature yet</span>'}</div>
-   ${E?`<p style="margin:10px 0"><label class="btn${S_.pic?'':' pri'}">${S_.pic?'Choose another picture':'Upload signature'}<input type="file" id="sg_file" accept="image/png,image/jpeg,image/webp" hidden></label></p>
+   ${q&&!E?`${q.as?`<p>Result: <b>${esc(q.as)}</b></p>`:''}<p class="sub">${esc(q.text)}</p>${(q.warn||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`:`<p class="sub">Sign in the box with your finger, a pen or the mouse, or upload a photo or scan of your signature in dark ink on white paper. Only you can see and use it, until you sign a document with it.</p>`}
+   ${E&&S_.draw?'<div class="sgd"><canvas id="sg_pad" role="img" aria-label="Box to sign in with a finger, pen or mouse"></canvas><i aria-hidden="true"></i></div>':`<div class="sgp"><img src="${esc(S_.pic.img)}" alt="Your signature"></div>`}
+   ${E?`<div class="filters" style="margin:10px 0">${S_.draw?`<button class="btn sm" data-sg="undo">Undo</button><button class="btn sm" data-sg="clear">Clear</button>${S_.pic?'<button class="btn sm" data-sg="keep">Keep the current one</button>':''}`:'<button class="btn sm" data-sg="draw">Draw it instead</button>'}<label class="btn sm">${S_.pic&&!S_.draw?'Choose another picture':'Upload a picture'}<input type="file" id="sg_file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
    <div class="fg"><label class="w">Name as it prints<input id="sg_name" value="${esc(f.name)}" autocomplete="name"></label><label>Certifications<input id="sg_c" value="${esc(f.c)}"></label><label>Position<input id="sg_p" value="${esc(f.p)}"></label></div>`
    :`<p><b>${esc([f.name,f.c].filter(Boolean).join(', '))}</b>${f.p?' · '+esc(f.p):''}${q?' · '+esc(fdLong(today())):''} <button class="btn sm" data-sg="edit">Change</button></p>${chg?`<p class="warn">Issued By changes from ${esc(q.cur)} to ${esc(f.name)}, because you are signing.</p>`:''}${q?`<label class="sgc"><input type="checkbox" id="sg_ok"${S_.ok?' checked':''}> <span>${esc(q.confirm||'I have reviewed this document and I am signing it.')}</span></label>`:''}`}
    <p class="warn" role="alert" id="sge">${esc(S_.err)}</p></div>
-   <div class="df">${!q&&have?'<button class="btn danger" data-sg="del">Remove</button>':''}<span class="sp"></span><button class="btn" data-sg="close">${q?'Cancel':'Close'}</button>${E?`<button class="btn pri" data-sg="save">${q?'Save and continue':'Save signature'}</button>`:q?`<button class="btn pri" data-sg="sign"${S_.ok?'':' disabled'}>${esc(q.btn||'Sign and issue')}</button>`:''}</div>`};
+   <div class="df">${!q&&have?'<button class="btn danger" data-sg="del">Remove</button>':''}<span class="sp"></span><button class="btn" data-sg="close">${q?'Cancel':'Close'}</button>${E?`<button class="btn pri" data-sg="save">${q?'Save and continue':'Save signature'}</button>`:q?`<button class="btn pri" data-sg="sign"${S_.ok?'':' disabled'}>${esc(q.btn||'Sign and issue')}</button>`:''}</div>`;
+   const c=el.querySelector('#sg_pad');if(c)pad(c)};
+  /* the pad: strokes are kept in fractions of its width, so turning a phone keeps them. While a pen is in use, touches (a resting palm) are ignored */
+  let ro=null,penAt=0;
+  const ink=(c,g)=>{g.clearRect(0,0,c.width,c.height);g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#14213d';const w=c.width,b=w*0.0078;
+   S_.ink.forEach(k=>{const L=k.map(([x,y,f])=>[x*w,y*w,b*(0.55+0.9*f)]);if(L.length<2){g.beginPath();g.arc(L[0][0],L[0][1],L[0][2]/2,0,7);g.fill();return}
+    for(let i=1;i<L.length;i++){const p=L[i-1],q=L[i],a=i>1?[(L[i-2][0]+p[0])/2,(L[i-2][1]+p[1])/2]:p,m=i<L.length-1?[(p[0]+q[0])/2,(p[1]+q[1])/2]:q;g.beginPath();g.lineWidth=(p[2]+q[2])/2;g.moveTo(a[0],a[1]);g.quadraticCurveTo(p[0],p[1],m[0],m[1]);g.stroke()}})};
+  const pad=c=>{const g=c.getContext('2d');let cur=null,id=null,rect=null;
+   const fit=()=>{const R=c.getBoundingClientRect(),d=Math.max(2,window.devicePixelRatio||1);if(!R.width)return;c.width=Math.round(R.width*d);c.height=Math.round(R.height*d);ink(c,g)};
+   const add=e=>{const L=e.getCoalescedEvents?e.getCoalescedEvents():[];(L.length?L:[e]).forEach(v=>{const x=(v.clientX-rect.left)/rect.width,y=(v.clientY-rect.top)/rect.width,z=cur[cur.length-1];if(z&&Math.hypot(x-z[0],y-z[1])<0.0015)return;const f=e.pointerType==='pen'&&v.pressure?v.pressure:0.5;cur.push([x,y,z?z[2]*0.6+f*0.4:f])})};
+   c.addEventListener('pointerdown',e=>{if(e.pointerType==='pen'){penAt=Date.now();if(cur&&id!==e.pointerId){S_.ink.pop();cur=null}}else if(e.pointerType==='touch'&&Date.now()-penAt<1500)return;
+    if(cur||e.button>0)return;e.preventDefault();rect=c.getBoundingClientRect();id=e.pointerId;cur=[];S_.ink.push(cur);try{c.setPointerCapture(id)}catch(x){}add(e);ink(c,g);err('')});
+   c.addEventListener('pointermove',e=>{if(e.pointerType==='pen')penAt=Date.now();if(!cur||e.pointerId!==id)return;e.preventDefault();add(e);ink(c,g)});
+   const end=e=>{if(cur&&e.pointerId===id){cur=null;id=null}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+   if(ro)ro.disconnect();ro=new ResizeObserver(fit);ro.observe(c);fit()};
+  const redo=()=>{const c=el.querySelector('#sg_pad');if(c)ink(c,c.getContext('2d'))};
   const err=t=>{S_.err=t;const e=el.querySelector('#sge');if(e)e.textContent=t};
-  el.addEventListener('close',()=>{SGN=null;el.remove();done(S_.out)});
+  el.addEventListener('close',()=>{SGN=null;if(ro)ro.disconnect();el.remove();done(S_.out)});
   el.addEventListener('change',async e=>{
    if(e.target.id==='sg_ok'){S_.ok=e.target.checked;el.querySelector('[data-sg=sign]').disabled=!S_.ok;return}
-   if(e.target.id!=='sg_file'||!e.target.files.length)return;const fl=e.target.files[0];read();S_.err='';try{S_.pic=await sgnInk(fl)}catch(x){S_.err=x.message||'This picture could not be used.'}draw()});
+   if(e.target.id!=='sg_file'||!e.target.files.length)return;const fl=e.target.files[0];read();S_.err='';try{S_.pic=await sgnInk(fl);S_.draw=false}catch(x){S_.err=x.message||'This picture could not be used.'}draw()});
   el.addEventListener('click',async e=>{const b=e.target.closest('[data-sg]');if(!b||b.disabled)return;const k=b.dataset.sg;read();
    if(k==='close')return el.close();
    if(k==='edit'){S_.edit=true;S_.ok=false;S_.err='';return draw()}
+   if(k==='undo'||k==='clear'){if(k==='undo')S_.ink.pop();else S_.ink=[];return redo()}
+   if(k==='draw'||k==='keep'){S_.draw=k==='draw';S_.err='';return draw()}
    if(k==='sign'){if(!S_.ok)return;S_.out={...S_.pic,...S_.f,date:today()};return el.close()}
    if(k==='del'){if(!await ask('Remove your signature? Documents already issued keep it.','Remove'))return;b.disabled=true;try{await sgnDoc().delete();toast('Signature removed.');el.close()}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}return}
-   if(k==='save'){if(!S_.pic)return err('Upload a picture of your signature first.');if(!S_.f.name)return err('Enter your name as it should print.');
-    b.disabled=true;try{await sgnDoc().set({...S_.pic,...S_.f,at:new Date().toISOString()});S_.have=S_.pic;S_.edit=false;S_.err='';if(q)draw();else{toast('Signature saved. You will be asked to sign each time you issue.');el.close()}}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}}});
+   if(k==='save'){if(S_.draw&&!S_.ink.length)return err('Sign in the box, or upload a picture of your signature first.');if(!S_.f.name)return err('Enter your name as it should print.');
+    b.disabled=true;if(S_.draw)try{S_.pic=await sgnInk(el.querySelector('#sg_pad'))}catch(x){b.disabled=false;return err('The signature is too small. Clear the box and sign again.')}
+    try{await sgnDoc().set({...S_.pic,...S_.f,at:new Date().toISOString()});S_.have=S_.pic;S_.edit=S_.draw=false;S_.ink=[];S_.err='';if(q)draw();else{toast('Signature saved. You will be asked to sign each time you issue.');el.close()}}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}}});
   draw();el.showModal();
  });
 }
@@ -12327,6 +12345,7 @@ label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:
 @media (max-width:900px){.subft{gap:6px}.subft .subres{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.subft .scres{flex-wrap:nowrap}.subft .subres>*,.subft .scres .btn{flex:none}#dlg .df .btn{min-height:44px;padding-inline:10px;font-size:14px}#dlg .df:has([data-subx]) .btn[data-a=close]{display:none}}
 #sgw{width:min(560px,96vw);max-height:92vh;overflow:auto}#sgw .warn:empty{display:none}
 #sgw .sgp{background:#fff;color:#5c5e61;border:1px solid var(--line);border-radius:12px;height:130px;display:flex;align-items:center;justify-content:center;padding:12px;margin-top:10px}#sgw .sgp img{max-width:100%;max-height:100%}
+#sgw .sgd{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}#sgw .sgd canvas{display:block;width:100%;height:200px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}#sgw .sgd i{position:absolute;left:24px;right:24px;bottom:46px;border-bottom:1.5px solid #c9ccd1;pointer-events:none}
 #sgw .sgc{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15.5px;cursor:pointer}#sgw .sgc input{width:22px;height:22px;flex:none}#sgw label.btn{display:inline-flex;align-items:center;cursor:pointer}
 #mlw{width:min(720px,96vw);max-height:92vh;overflow:auto}
 #mlw .mlr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}#mlw .mlb{align-items:start}

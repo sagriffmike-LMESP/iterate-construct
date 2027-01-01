@@ -220,7 +220,7 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - `SPD` holds the site address and drive id; they are placeholders in this repository.
 
 ## Signatures (Jan 1)
-- **Everyone uploads their own**, with the pen button in the header or the first time they issue. The photo or scan is turned into ink on a clear background and cut to size. It is stored in `data/users/<id>/signature`, which nobody else can read, the owner included.
+- **Everyone adds their own**, with the pen button in the header or the first time they issue: drawn in the box with a finger, pen or mouse (a pen's pressure sets the line width, and a resting palm is ignored while a pen is in use), or uploaded as a picture. A photo or scan is turned into ink on a clear background and cut to size. It is stored in `data/users/<id>/signature`, which nobody else can read, the owner included.
 - **Issue asks the signed-in person to sign**: their signature, name, position and date, and a box to tick before **Sign and issue** works. The signature and date are then drawn on the PDF as it is made, before it is stored and emailed. Cancel leaves the document as it was.
 - **The signature always belongs to the name beside it.** If Issued By names someone else, the prompt says it will change to the signer.
 - **The record keeps who signed and when** (`sgn`, and the history), not the picture. Preview and PDF make unsigned copies; the issued PDF is the signed one.
