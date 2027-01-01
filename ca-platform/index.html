@@ -143,6 +143,7 @@ main:has(.schsec),main:has(.sched){--gut:max(2vw,12px)}
     <div class="brand" aria-label="iterate-construct"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".95"><path d="M12.4 70.4 41.6 25.6M12.9 66.6l21.2 26.8M11.1 68.7l53.8-13.4M37.7 28.4l42.6-6.8M31.3 94.2l32.4-40.4M31.5 92.6l28-11.2M61 58l18-38M59.8 55.2l40.4 15.6M76 21.2l38 15.6M72.2 99.4l-41.4-7.8M70.5 101.6l-9-48.2M97.2 72l15.6-38M99.7 68.3l-31.4 32.4M96.7 70.5l24.6-9M109.7 34.6l42.6 26.8M126.7 91.8l24.6-33.6M129.8 91.2 96.2 68.8M141.7 16.9l-31.4 20.2M138.1 16.6l35.8 26.8M150.6 62.5l-11.2-47M147.8 58.7l40.4 24.6M170.8 42.8l22.4-15.6M55.6 82.7l44.8-13.4M120.5 63.6l-9-29.2M119.5 60.3l9 31.4"/></g><g fill="currentColor"><circle cx="14" cy="68" r="7"/><circle cx="40" cy="28" r="5"/><circle cx="33" cy="92" r="9"/><circle cx="62" cy="56" r="4"/><circle cx="78" cy="22" r="6"/><circle cx="70" cy="99" r="5"/><circle cx="98" cy="70" r="8"/><circle cx="112" cy="36" r="4"/><circle cx="128" cy="90" r="6"/><circle cx="140" cy="18" r="5"/><circle cx="150" cy="60" r="9"/><circle cx="172" cy="42" r="5"/><circle cx="186" cy="82" r="6"/><circle cx="192" cy="28" r="4"/><circle cx="58" cy="82" r="3"/><circle cx="120" cy="62" r="3"/></g></svg><span class="wm">iterate<span class="wa">-construct</span></span></div>
     <div class="pselw"><span class="pselt" id="pselt" aria-hidden="true">Loading projects…</span><select id="psel" aria-label="Project"><option>Loading projects…</option></select></div>
     <label class="gsw" title="Search this project or all of iterate-construct (/ or Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="gsq" type="search" data-gs="q" placeholder="Search drawings, specs, RFIs…" aria-label="Search everything" autocomplete="off"><kbd>/</kbd></label>
+    <button class="btn sm" id="rvbell" data-rv="bell" hidden title="Reviews" aria-label="Reviews" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="cnt" hidden></span></button>
     <button class="btn sm" id="mysig" hidden title="My signature" aria-label="My signature"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3.5 0 6-11 8.5-11S9 17 12 17s2.5-4 4.5-4 1 4 4.5 4"/><path d="M3 21h18"/></svg></button>
     <button class="btn sm" id="newp" hidden>New project</button>
   </div>
@@ -3034,7 +3035,7 @@ function vDash(o){
  /* one row per item; each consultant's own due date shows only when they differ */
  const conRow=([p,i,rv,due])=>{const split=new Set(rv.map(r=>r.due||'')).size>1,sent=[...new Set(rv.map(r=>r.sent).filter(Boolean))].sort();return `<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}${sent.length?`<div class="sub">Sent ${esc(sent.map(fd).join(' and '))}</div>`:''}</td><td><div class="balls">${rv.map(r=>`<span>${ballChip(r.d,p)}${split?` <span class="sub">${r.due?'due '+esc(fd(r.due)):'no due date'}</span>`:''}</span>`).join('')}</div></td><td class="n">${dueChip(due)}</td></tr>`};
  const tbl=(rows,empty)=>rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:`<div class="empty">${empty}</div>`;
- return `${multi?'':dashTop(mine)}
+ return `${multi?'':dashTop(mine)+rvDash(S.pid)}
  <div class="grid2">
  <section class="sec"><div class="sh"><h2>On the LM-ESP desk</h2><span class="note">Open items where the ball is with us or one of our consultants, plus our drafts.</span></div>${tbl(desk,'Nothing waiting on LM-ESP.')}</section>
  <section class="sec"><div class="sh"><h2>To chase</h2><span class="note">Items with the contractor or owner that are overdue or due within two days.</span></div>${tbl(chase,'Nobody else is late.')}</section>
@@ -3485,7 +3486,7 @@ function drawFsr(){
  const keep=dlg.open?dlg.scrollTop:0;
  openDlg(`<div class="dh"><h3>FSR No. ${esc(X)}${it.status==='Issued'?'':' · draft'}</h3><span class="sub">${esc(fd(it.rday))} · ${obs.length} observation${obs.length===1?'':'s'} · ${esc(it.status)}${it.status==='Issued'&&it.dissued?' '+esc(fd(it.dissued)):''}${it.pdf?' · PDF saved':''}</span></div><div class="db">${body}</div>${foot(`<button class="btn sm" data-a="fsrcopy">Copy report text</button>${it.status==='Issued'?'<button class="btn sm pri" data-a="fsrpdf">Download PDF</button>'+(CAN?'<button class="btn sm" data-a="fsrreopen">Reopen draft</button>':''):(CAN?'<button class="btn sm pri" data-a="fsrfinal">Finalize and PDF</button>':'')}${D.id&&CAN&&it.status!=='Issued'?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}`)}`);
  if(keep)dlg.scrollTop=keep;
- fillNames(dlg);
+ fillNames(dlg);rvMount();
 }
 async function saveFsrPins(){
  const ch={};dlg.querySelectorAll('[data-pin]').forEach(e=>{(ch[e.dataset.pin]=ch[e.dataset.pin]||{})[e.dataset.k]=e.value});
@@ -4326,7 +4327,10 @@ async function buildFsrPdf(pid,it){
  y+=16;need(230);para(std.g,M,W-2*M,9.5,'normal',INK,10);
  font(10,'bold',INK);doc.text(pdfTxt(`End of FSR No. ${X}`),M,y+10);y+=40;
  need(90);doc.setDrawColor(...INK);doc.setLineWidth(0.6);doc.line(M,y+30,M+220,y+30);font(9.5,'bold',INK);doc.text(pdfTxt(it.prep||'Contract Administrator'),M,y+44);font(8.5,'normal',GREY);doc.text('Contract Administrator, LM-ESP',M,y+56);
- if(it.revby){font(8,'bold',GREY);doc.text('REVIEWED BY',M+300,y+20,{charSpace:0.4});font(9.5,'normal',INK);doc.text(pdfTxt(it.revby),M+300,y+34)}
+ const rk=await rvInk(it);
+ if(rk){const X0=M+300;font(8,'bold',GREY);doc.text('REVIEWED BY',X0,y-8,{charSpace:0.4});doc.line(X0,y+30,W-M,y+30);if(rk.sig){const k=Math.min(130/rk.sig.w,32/rk.sig.h);doc.addImage(rk.sig.img,'PNG',X0+2,y+31-rk.sig.h*k,rk.sig.w*k,rk.sig.h*k,undefined,'FAST')}
+  font(9.5,'bold',INK);doc.text(pdfTxt(rk.name),X0,y+44);font(8.5,'normal',GREY);[rk.sub.filter(Boolean).join(', '),rk.sig?fdLong(rk.sig.date):''].filter(Boolean).forEach((t,i)=>doc.text(pdfTxt(t),X0,y+56+i*11))}
+ else if(it.revby){font(8,'bold',GREY);doc.text('REVIEWED BY',M+300,y+20,{charSpace:0.4});font(9.5,'normal',INK);doc.text(pdfTxt(it.revby),M+300,y+34)}
  // ---- header and footer on every sheet ----
  const logo=(document.querySelector('.foot img')||{}).src,n=doc.getNumberOfPages(),foot=pdfTxt(`${p.name||''} — FSR No. ${X} · Comm. ${p.no||''}`);
  for(let i=1;i<=n;i++){doc.setPage(i);if(logo)try{doc.addImage(logo,'PNG',M,24,84,18)}catch(e){}
@@ -4335,6 +4339,7 @@ async function buildFsrPdf(pid,it){
  return doc.output('blob');
 }
 async function finalizeFsr(){
+ await saveFsrPins();if(!await rvGate(D.data,D.id))return;
  const di=dlg.querySelector('#f_dissued');if(di&&!di.value)di.value=today();
  const it=D.data;if(!it.dissued)it.dissued=di?di.value:today();it.status='Issued';D.issueNow=1;
  await saveStd();toast('Saving FSR No. '+String(it.num).padStart(2,'0')+'…');
@@ -4693,7 +4698,7 @@ const offSign=(L,sg)=>({fn:c=>{const {doc,M,font,wrap}=c,x=M+78;c.need(L.length*
  L.forEach(([l,co,who,sub])=>{font(9);if(l)doc.text(l,M,c.y);const h=c.txt((co||'')+(co?': ':''));font(9,'bold');const w=doc.getTextWidth(h);let n=1;
   if(w+doc.getTextWidth(c.txt(who||''))>172){const A=wrap(h.trim(),172,9,'bold');font(9,'bold');A.forEach((s,i)=>doc.text(s,x,c.y+i*11.25));n=A.length;wrap(who||'',172,9).forEach(s=>{font(9);doc.text(s,x,c.y+n*11.25);n++})}else{doc.text(h,x,c.y);font(9);doc.text(c.txt(who||''),x+w,c.y)}
   (sub||[]).filter(Boolean).forEach(s=>{font(7.5,'italic');doc.text(c.txt(s),x,c.y+n*11.25-1);n++});
-  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);if(sg&&l==='Issued By:'){const k=Math.min(122/sg.w,34/sg.h);doc.addImage(sg.img,'PNG',324,c.y+4-sg.h*k,sg.w*k,sg.h*k,undefined,'FAST');font(9);doc.text(c.txt(offShort(sg.date)),464,c.y-1)}c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
+  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);if(sg&&/^(Issued|Reviewed) By:$/.test(l)){const k=Math.min(122/sg.w,34/sg.h);doc.addImage(sg.img,'PNG',324,c.y+4-sg.h*k,sg.w*k,sg.h*k,undefined,'FAST');font(9);doc.text(c.txt(offShort(sg.date)),464,c.y-1)}c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
 const offDist=(it,h='cc:')=>{const g=distOf(it),L=[...g.to,...g.cc.map(d=>h==='cc:'?d:{...d,name:(d.name||d.email||'')+' (Cc)'})];
  return L.length?{fn:c=>{const {doc,M,font}=c,X=[M,259.9,409.5],w=[190,142,c.W-M-409.5];c.need(Math.min(300,(h==='cc:'?16:22)+L.length*9.4));c.y+=h==='cc:'?14:20;font(h==='cc:'?7.5:9,h==='cc:'?'normal':'bold');doc.text(h,M,c.y);if(h!=='cc:')c.y+=2;
   L.forEach(d=>{const cells=['name','co','email'].map((k,i)=>c.wrap(d[k]||'',w[i],7.5)),n=Math.max(...cells.map(x=>x.length));c.need(n*9.4);font(7.5);cells.forEach((ls,i)=>ls.forEach((t,j)=>doc.text(t,X[i],c.y+9.4+j*9.4)));c.y+=n*9.4})}}:null};
@@ -4712,7 +4717,7 @@ function offItem(it){
  if(t==='CD')B.push({fn:c=>{const {doc,M,font}=c;c.need(80);c.y+=36;doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);
   const L=[[0,140,'Authorized by: '+(p.owner||'')],[156,300,'Accepted by: '+(p.contractor||'')],[322,468,'Date Authorized']];let n=1;
   L.forEach(([a,b,s])=>{doc.setLineDashPattern([0.8,1.8],0);doc.line(M+a,c.y,M+b,c.y);doc.setLineDashPattern([],0);const w=c.wrap(s,b-a,9);n=Math.max(n,w.length);font(9);w.forEach((x,i)=>doc.text(x,M+a,c.y+12+i*11.25))});c.y+=n*11.25+4}});
- B.push(offPrep(sigFor(it,it.from)),offDist(it,'Distribution List:'));
+ B.push(offPrep(sigFor(it,it.from)),rvBlk(it),offDist(it,'Distribution List:'));
  return offPdf({proj:p,name:tname(p,t),no,wide:1,rows:[offTo(p),['Reason:',it.reason],['Date:',offDay(it.issued),'bold'],['Attachments:',offAtt(it)]],notice:OFF_NOTE[t],blocks:B});
 }
 /* the parts of a change order: its quotes, then its linked PCNs and CDs, then whatever the parts don't add up to */
@@ -4748,7 +4753,7 @@ function offCo(it){
   if(it.pend){c.y+=16;run([['Project end date: '],[fdLong(it.pend),'bold',1]])}c.y+=4}},
  offEnd(no),
  offSign([['Issued By:','LM-ESP',it.from||''],['Approved By:',p.contractor||'Contractor',con.name||''],['',p.owner||'Owner',own.name||'']]),
- offDist(it)];
+ rvBlk(it),offDist(it)];
  return offPdf({proj:p,name:tname(p,'CO'),no,rows:[offTo(p),['Reason:',reason],['Date:',offDay(it.issued),'bold'],(it.catt||[]).length?['Attachments:',offAtt(it)]:null],blocks:B});
 }
 function offSub(it,notes,res,by,date){
@@ -4758,14 +4763,14 @@ function offSub(it,notes,res,by,date){
   notice:R&&R!=='Information Only'?subStamp(p).t:'',
   blocks:[offTitle(it.title),rtText(it.desc).trim()?{html:it.desc}:null,(it.files||[]).length?{h:'Documents reviewed',list:it.files.map(f=>f.name||'File')}:null,rtText(it.resp).trim()?{h:'Review comments',html:it.resp}:null,
    notes&&notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:null,
-   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),offDist(it)]});
+   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),rvBlk(it),offDist(it)]});
 }
 /* the RFI response sheet; blocks holds the question, response, sketches and marked comments */
 function offRfi(it,blocks,att){
  const p=P(),no=offNo(it,p),s=sigFor(it,it.rby);
  return offPdf({proj:p,name:tname(p,'RFI'),no,notice:RFI_NOTE,
   grid:[[['Date:',offDay(it.rdate),'bold'],['Date Received:',offDay(it.issued)]],[offTo(p),it.from&&it.from!==p.contractor?['Submitted By:',it.from]:null],it.dref||it.spec||it.disc?[['Reference:',[it.dref,it.spec?'Section '+it.spec:''].filter(Boolean).join('\n')],it.disc?['Discipline:',it.disc]:null]:null],
-  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),offDist(it)]});
+  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),rvBlk(it),offDist(it)]});
 }
 
 /* certificate for payment: the figures, for the certificate and for owner forms */
@@ -4797,7 +4802,7 @@ function offCertPdf(p,c,N,R,more){
  }};
  return offPdf({proj:p,name:`${terms(p).cert.replace('for','For')} ${c.num} - Progress Application ${c.num}`,
   grid:[[['Date:',offShort(c.certified||today())],['Date Invoice Received:',offShort(c.received)]],[['Period:',`${c.pfrom||c.period?offShort(c.pfrom||c.period.slice(0,8)+'01'):''} - ${offShort(c.period)}`],['Tax #:',c.taxno]],[['Owner:',[p.owner,...addrLines(c.oaddr||p.ownerAddr)].filter(Boolean).join('\n')],['Invoice No.:',c.invno]],[['Contractor:',[p.contractor,...addrLines(c.caddr||p.conAddr)].filter(Boolean).join('\n')],null]],
-  blocks:[page,{fn:cx=>cx.page()},...more,offDist(c)]});
+  blocks:[page,rvBlk(c),{fn:cx=>cx.page()},...more,offDist(c)]});
 }
 /* what is still blank on a change document, asked before its PDF is made */
 function offMissing(it){
@@ -4840,14 +4845,14 @@ function ofBase(p){
 function ofItemVals(it,X={}){
  const p=P(),t=it.type,by=X.by||(t==='RFI'?it.rby:t==='SUB'?it.rby||it.from:it.from),s=sigFor(it,by),chg=['PC','CD','CO'].includes(t),has=chg&&hasV(it.amount),a=num(it.amount),hd=chg&&hasV(it.days),d=num(it.days),g=distOf(it);
  const v={...ofBase(p),no:n3(it.num),noR:offNo(it,p).replace(/^.*-/,''),title:it.title,date:fdLong(t==='RFI'?it.rdate:t==='SUB'?X.date||it.closed:it.issued),due:it.due?fdLong(it.due):'',reason:it.reason,att:X.att??(t==='SUB'?(it.files||[]).map(f=>f.name).join('\n'):offAtt(it)),spec:it.spec,disc:it.disc,
-  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),_sig:it._sig||null,casig:it._sig?'[signature]':'',caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
+  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),_sig:it._sig||null,_rvb:rvBlk(it),casig:it._sig?'[signature]':'',caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
   amt:has?ofM(a):'',cdmax:hasV(it.cdmax)?ofM(num(it.cdmax)):'',days:hd?String(d):'',x_inc:has&&a>0,x_dec:has&&a<0,x_nc:t==='SI'||has&&a===0,x_ty:hd&&d!==0,x_tn:t==='SI'||hd&&d===0};
  v.x_att=!!v.att;
  if(t==='CO'){const Y=coSums(it,D&&D.data===it?D.id:it.id),parts=coPartsNow(it,p);Object.assign(v,{prevco:ofM(Y.prev),allco:ofM(Y.all),conto:ofM(Y.to)});parts.slice(0,6).forEach((x,i)=>Object.assign(v,{['i'+(i+1)+'r']:x.src?ref(x.src,p):'',['i'+(i+1)+'d']:x.src?x.src.title:x.lab,['i'+(i+1)+'a']:ofM(x.amt)}));v._parts=parts}
  return v;
 }
 function ofCertVals(p,c,N,R){
- const g=distOf(c);return {...ofBase(p),oaddr:c.oaddr||p.ownerAddr,caddr:c.caddr||p.conAddr,no:n3(c.num),noR:n3(c.num),title:`${terms(p).cert} No. ${c.num}`,date:fdLong(c.certified||today()),dist:[...g.to,...g.cc].map(distLine).join('\n'),cref:c.invno,caname:c.certby,cacred:[c.certby,c.certcred].filter(Boolean).join(', '),capos:sigOf(c.certby).p,
+ const g=distOf(c);return {...ofBase(p),_rvb:rvBlk(c),oaddr:c.oaddr||p.ownerAddr,caddr:c.caddr||p.conAddr,no:n3(c.num),noR:n3(c.num),title:`${terms(p).cert} No. ${c.num}`,date:fdLong(c.certified||today()),dist:[...g.to,...g.cc].map(distLine).join('\n'),cref:c.invno,caname:c.certby,cacred:[c.certby,c.certcred].filter(Boolean).join(', '),capos:sigOf(c.certby).p,
   allco:ofM(N.add+N.ded),conto:ofM(N.con),period:fdLong(c.period),gstno:c.taxno,coadd:ofM(N.add),coded:ofM(N.ded),congst:ofM(N.gst),conx:ofM(N.conx),pct:N.pct.toFixed(2)+'%',done:ofM(N.done),nc:ofM(N.nc),hb:ofM(N.hb),hbthis:ofM(N.hbThis),relprev:ofM(N.relPrev),relnow:ofM(N.relNow),bal:ofM(N.bal),payable:ofM(N.payable),prev:ofM(N.prev),cdue:ofM(N.due),ctax:ofM(N.tax),cpay:ofM(N.pay),cds:ofM(N.cds),notes:certNotes(p,c,R)};
 }
 /* rich text as plain lines; tables and pictures can't go in a box, so those run on to an attached page */
@@ -4879,6 +4884,7 @@ async function ofFill(f,vals,more,label){
  if(vals._parts&&vals._parts.length>6&&used.has('i1d'))blocks.push({h:'All change order items',table:{cols:['Reference','Description','Amount'],w:[1,4,1.2],rows:vals._parts.map(x=>[x.src?ref(x.src,P()):'',x.src?x.src.title:x.lab,ofM(x.amt)])}});
  blocks.push(...(more||[]).filter(Boolean));
  if(vals._sig&&!used.has('casig'))blocks.push(offSign([['Issued By:','LM-ESP',vals._sig.name,[vals._sig.c,vals._sig.p]]],vals._sig));
+ if(vals._rvb)blocks.push(vals._rvb);
  if(blocks.length){const p=P(),add=await L.PDFDocument.load(await docPdf({eyebrow:'Attached to',title:label,sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:`${p.name||''} — ${label}`,blocks}));(await doc.copyPages(add,add.getPageIndices())).forEach(x=>doc.addPage(x))}
  return doc.save();
 }
@@ -5190,6 +5196,7 @@ function drawRfiR(){
  dlg.classList.add('wide');fillNames(dlg);
  if(CAN&&!it.rby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_rby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;offSigFill()}}).catch(()=>{});
  else if(CAN)offSigFill();
+ rvMount();
 }
 async function rfiPdf(it){
  const p=P(),n=String(it.num||0).padStart(3,'0'),allF=[...(it.rfiDoc||[]),...(it.ratt||[])],mk=D&&D.id&&db?await marksFor(D.id,allF):{},imgs=(it.ratt||[]).filter(f=>isImgF(f)&&!mk[f.id]),notes=marksNotes(allF,mk);
@@ -5211,6 +5218,7 @@ async function rfiIssue(btn){
  const need=(k,m)=>{toast(m);setTimeout(()=>dlg.querySelector('#f_'+k)?.focus(),0)};
  if(!String(it.title||'').trim())return need('title','Add a subject first.');
  if(!rtText(it.resp).trim())return need('resp','Write the response first.');
+ if(!await rvGate(it,D.id))return;
  const w=[];if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
  const sg=await sgnAsk({ref:ref(it,P()),text:'This saves the RFI, signs the response and makes the PDF and the email.',warn:w,cur:it.rby});if(!sg)return;
  const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
@@ -5293,6 +5301,192 @@ async function sgnRun(q){
   draw();el.showModal();
  });
 }
+
+/* ---------- reviewer sign-off before issuing (Jan 1) ----------
+   RFIs, submittals, change documents, FSRs and progress claims (certificates for payment) can have a reviewer: rv on the record,
+   {uid, st:''|'sent'|'ok'|'back', by, at, note, done:{by, name, c, p, at, date, h}}. With one assigned, rvGate() stops every way of
+   issuing until that person has signed. done.h is a fingerprint of the content they signed (rvPrint): any change after that needs a new
+   review. rv is written on its own (rvSet), never from an open form, so a form left open can't undo a review. The reviewer's signature
+   picture is copied to rvsig/<record id> when they sign, because the person issuing can't read someone else's own copy. */
+const RV_T=['RFI','SUB','SI','PC','CD','CO','FSR'];
+const RV_NOT={RFI:['Draft','Open','Void'],SUB:['Received','Under review','Void'],SI:['Draft','Void'],PC:['Draft','Rejected','Void'],CD:['Draft','Void'],CO:['Draft','Void'],FSR:['Draft'],claim:['Received','Under review','Returned']};
+const rvType=r=>r.type||'claim',rvOn=r=>!!(r&&r.rv&&r.rv.uid)&&(!r.type||RV_T.includes(r.type));
+const rvOut=(r,st)=>!(RV_NOT[rvType(r)]||[st]).includes(st);
+const rvCol=r=>r.type?'items':'claims',rvRef=(r,p)=>r.type?ref(r,p):`Certificate for payment ${r.num}`;
+const rvLive=(r,id)=>id?(r.type?S.items:S.claims)[id]:null;
+/* the id of a record handed to a PDF function, which may be a copy of the open form */
+const rvId=r=>r.id||(D&&D.id&&D.data&&(D.kind==='item'||D.kind==='claim')&&D.data.type===r.type&&D.data.num===r.num?D.id:MK&&MK.it&&MK.it.type===r.type&&MK.it.num===r.num?MK.id:'');
+async function rvName(uid){let n='';try{n=((await user.profiles([uid]))[uid]||{}).name||''}catch(e){}return n||'the reviewer'}
+
+/* what the reviewer signs: every part that prints, without the fields issuing itself fills in (status, dates, who issued) */
+const RV_LAB={title:'title',num:'number',rev:'revision',desc:'description or question',resp:'response or comments',spec:'spec section',disc:'discipline',dref:'drawing reference',reason:'reason',att:'attachment list',rdw:'revised drawings',amount:'amount',days:'days',cdmax:'maximum cost',pend:'project end date',result:'review result',impact:'price and time statement',links:'included items',files:'attached files',marks:'markups',weather:'weather',attend:'attendees',purpose:'purpose',next:'next review',prep:'prepared by',obs:'observations',photos:'photos',notes:'site notes',std:'standard wording',
+ period:'period',pfrom:'period',received:'invoice date',invno:'invoice number',taxno:'tax number',lines:'percentages',cm:'comments',adj:'amounts withheld',other:'other change work',sd:'declarations',pay:'certified amount'};
+const rvSort=v=>Array.isArray(v)?v.map(rvSort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,rvSort(v[k])])):v;
+const rvHash=v=>{const s=typeof v==='string'?v.replace(/\s+/g,' ').trim():JSON.stringify(rvSort(v??''));let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return s?(a>>>0).toString(36)+(b>>>0).toString(36):''};
+async function rvPrint(r,id){
+ const v={},t=rvType(r),S_=x=>String(x??''),N=x=>hasV(x)?String(num(x)):'';
+ if(t==='claim'){
+  const nz=o=>Object.fromEntries(Object.entries(o||{}).filter(([,x])=>hasV(x)).map(([k,x])=>[k,String(Math.round(num(x)*1e6)/1e6)])),p=pj(r.pid),R=claimReview(p,r,claimsOf(r.pid).filter(x=>x.id!==id));
+  Object.assign(v,{num:N(r.num),period:S_(r.period),pfrom:S_(r.pfrom),received:S_(r.received),invno:S_(r.invno),taxno:S_(r.taxno),lines:[nz(r.cpct),nz(r.pct)],cm:[r.cm||{},S_(r.cmco),S_(r.cmmos),S_(r.gcm).trim()],adj:(r.adj||[]).map(x=>[S_(x.d),N(x.amt)]),other:['co','cco','mos','cmos','hbrel'].map(k=>String(num(r[k]))),sd:[!!r.sd,!!r.wcb],pay:[R.claimedPay,R.certPay].map(x=>num(x).toFixed(2))});
+ }else{
+  Object.assign(v,{num:N(r.num),rev:String(num(r.rev)),desc:rtText(r.desc),resp:rtText(r.resp)});
+  ['spec','disc','dref','reason','att','rdw','pend','impact','weather','attend','purpose','next','prep'].forEach(k=>v[k]=S_(r[k]));['amount','days','cdmax'].forEach(k=>v[k]=N(r[k]));
+  v.links=[[...(r.linked||[])].sort(),[...(r.quotes||[])].sort()];if(t==='SUB')v.result=resNorm(r.result);
+  const F_=[...(r.files||[]),...(r.rfiDoc||[]),...(r.ratt||[])];v.files=[...F_,...(r.catt||[]),...(r.rdwf||[])].map(f=>f.id||f.a||f.name);if(t==='RFI'&&r.rappend===false)v.files.push('not appended');
+  if(id&&F_.length)v.marks=await marksFor(id,F_);else v.marks={};
+  if(t==='FSR'){const ps=pinsOf(r.pid).filter(x=>x.rday===r.rday).sort((a,b)=>String(a.id).localeCompare(String(b.id))),s=fsrStd(pj(r.pid));
+   v.obs=ps.map(x=>[x.id,x.kind,x.text,x.act,x.fst||fstDefault(x.kind),x.area,x.loc,x.resp].map(S_));v.photos=ps.map(x=>photosOf(x.id).map(q=>S_(q.a)).sort());v.notes=S_((visitOf(r.pid,r.rday)||{}).notes);v.std=[s.n,s.d,s.g]}
+  else v.title=S_(r.title);
+ }
+ return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,rvHash(x)]));
+}
+/* {ok} or why not. r is the content about to go out; the review itself is always read from the saved record */
+async function rvCheck(r,id){
+ const L=rvLive(r,id),rv=L?L.rv:r.rv;if(!rv||!rv.uid||(r.type&&!RV_T.includes(r.type)))return {ok:true,none:true};
+ if(rv.st!=='ok'||!rv.done)return {ok:false,rv};
+ const was=JSON.parse(rv.done.h||'{}'),now=await rvPrint(r,id),chg=[...new Set([...Object.keys(was),...Object.keys(now)].filter(k=>(was[k]||'')!==(now[k]||'')).map(k=>RV_LAB[k]||k))];
+ return {ok:!chg.length,rv,chg};
+}
+/* asked before anything is issued: true to carry on, or says what is missing and offers to send it for review */
+async function rvGate(r,id,undo){
+ const k=await rvCheck(r,id);if(k.ok)return true;if(undo)undo();
+ const rf=rvRef(r,pj(r.pid)),rv=k.rv,n=await rvName(rv.uid),me=rv.uid===ME;
+ const say=k.chg?`${rf} was changed after ${me?'you':n} reviewed it (${k.chg.join(', ')}). It has to be reviewed again before it can be issued.`
+  :rv.st==='sent'?(me?`${rf} is waiting for your review. Use “Mark reviewed and sign” first, then it can be issued.`:`${rf} is with ${n} for review since ${fd(dayOf(Date.parse(rv.at)))}. It can be issued once ${n} marks it reviewed and signs.`)
+  :rv.st==='back'?`${n} returned ${rf} with a comment: “${rv.note||''}”. It has to be reviewed and signed before it can be issued.`
+  :`${rf} has to be reviewed and signed by ${n} before it can be issued.`;
+ if(rv.st==='sent'){await ask(say,'OK');return false}
+ if(await ask(say+'\n\nSend it for review now?','Send for review'))await rvSend();
+ return false;
+}
+/* the review is changed on the saved record only; the open form follows */
+async function rvSet(r,id,ch,msg){
+ const col=rvCol(r),s=await db.doc(col+'/'+id).get();if(!s||!s.exists)throw new Error('This record was deleted.');
+ const cur=thaw(typeof s.data==='function'?s.data():s.data),rv={uid:'',st:'',by:'',at:'',note:'',done:null,...(cur.rv||{}),...ch},u={rv,updated:new Date().toISOString()};
+ if(r.type)u.log=[...(cur.log||[]),{t:u.updated,u:ME||'',m:msg}].slice(-60);
+ await db.doc(col+'/'+id).update(u);const L=rvLive(r,id);if(L)Object.assign(L,thaw(u));
+ if(D&&D.id===id&&D.data){D.data.rv=thaw(rv);if(u.log)D.data.log=thaw(u.log)}return rv;
+}
+/* the review as it is stored now, for a save from a form that may be behind */
+async function rvFresh(r,id){const L=rvLive(r,id),s=await db.doc(rvCol(r)+'/'+id).get();if(!s||!s.exists)return L&&L.rv;const d=typeof s.data==='function'?s.data():s.data;if(L)L.rv=thaw(d.rv);return d.rv}
+async function rvSaveForm(){
+ const d=D;if(D.kind==='claim'){claimLive();if(await saveClaim()===false)return false}
+ else{if(MK&&!MK.rfi){if(MK.ed)mkEdClose(true);await mkSaveNow();D.data.result=MK.res}syncRows();readF();keepLinks();if(await saveItem()===false)return false}
+ return D===d;
+}
+const rvRedraw=()=>{redraw();try{render()}catch(e){console.warn(e)}};
+async function rvSend(){
+ if(!CAN||!D)return;const uid=(D.data.rv||{}).uid;if(!uid){toast('Choose a reviewer first.');return}
+ if(await rvSaveForm()===false)return;const r=rvLive(D.data,D.id),n=await rvName(uid);
+ await rvSet(r,D.id,{uid,st:'sent',by:ME||'',at:new Date().toISOString(),note:'',done:null},'Sent to '+n+' for review');
+ rvRedraw();toast('Sent to '+n+' for review.');
+}
+async function rvMine(){/* only the reviewer acts on a review, and only while it is with them */
+ const s=await db.doc(rvCol(D.data)+'/'+D.id).get(),r=s&&s.exists?thaw(typeof s.data==='function'?s.data():s.data):null;
+ if(r&&r.rv&&r.rv.uid===ME&&ME&&r.rv.st==='sent')return true;toast('This is no longer waiting for your review.');rvTick();return false;
+}
+async function rvSign(){
+ if(!await rvMine()||CAN&&await rvSaveForm()===false)return;
+ const id=D.id,r=thaw(rvLive(D.data,id)),h=await rvPrint(r,id),rf=rvRef(r,pj(r.pid));
+ const g=await sgnAsk({ref:rf,title:'Review and sign '+rf,as:r.type==='SUB'?resNorm(r.result):'',text:'Your signature goes on the document under Reviewed By, and it can then be issued.',confirm:'I have reviewed this document and I am signing it as the reviewer.',btn:'Mark reviewed and sign'});
+ if(!g||!D||D.id!==id||!await rvMine())return;
+ const at=new Date().toISOString();await db.doc('rvsig/'+id).set({by:ME,img:g.img,w:g.w,h:g.h,at});
+ await rvSet(r,id,{st:'ok',at,note:'',done:{by:ME,name:g.name,c:g.c||'',p:g.p||'',at,date:g.date,h:JSON.stringify(h)}},'Reviewed and signed by '+g.name);
+ rvRedraw();toast('Reviewed and signed. It can now be issued.');
+}
+async function rvBack(){
+ const e=dlg.querySelector('#rv_note'),note=e?e.value.trim():'';if(!note){toast('Write what has to change first.');if(e){e.scrollIntoView({block:'center'});e.focus()}return}
+ if(!await rvMine()||CAN&&await rvSaveForm()===false)return;
+ await rvSet(D.data,D.id,{st:'back',at:new Date().toISOString(),note,done:null},'Returned by the reviewer: '+note);rvRedraw();toast('Returned with your comment.');
+}
+async function rvPick(uid,name){
+ const r=D.data,rv=r.rv||{};if((rv.uid||'')===uid){rvShow();return}
+ if(['sent','ok'].includes(rv.st)&&!await ask(rv.st==='ok'?'This document is already reviewed and signed. Changing the reviewer removes that sign-off. Change it?':'This document is out for review. Change the reviewer?','Change reviewer')){rvShow();return}
+ const ch={uid,st:'',by:'',at:'',note:'',done:null};
+ if(D.id){await rvSet(r,D.id,ch,uid?'Reviewer set to '+(name||'someone'):'Reviewer removed');if(rv.done)db.doc('rvsig/'+D.id).delete().catch(()=>{})}else r.rv=ch;
+ rvShow();
+}
+
+/* ---- on the forms ---- */
+function rvBody(){
+ const r=D.data,rv=r.rv||{},ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,on=fd(dayOf(Date.parse(rv.at||'')||Date.now())),who=u=>`<span data-uid="${esc(u||'')}">Someone</span>`;
+ const st=!rv.uid?'<p class="sub">Optional. With a reviewer, this can only be issued after they review and sign it.</p>'
+  :rv.st==='sent'?`<p><span class="chip soon">Waiting for review</span> Sent to ${who(rv.uid)} by ${who(rv.by)} on ${esc(on)}.</p>`
+  :rv.st==='ok'?`<p><span class="chip rvok" id="rv_ok">Reviewed</span> Signed by ${esc((rv.done||{}).name||'')} on ${esc(on)}. <span id="rv_chg"></span></p>`
+  :rv.st==='back'?`<p><span class="chip late">Returned</span> ${who(rv.uid)} returned it on ${esc(on)}: ${esc(rv.note||'')}</p>`
+  :'<p class="sub">Not sent for review yet. It can only be issued after the reviewer signs it.</p>';
+ return `<h4>Reviewer</h4><div class="fg"><label class="pick">Reviewed by<input id="rv_q" type="search" autocomplete="off" placeholder="Search people"${ro?' disabled':''}><ul id="rv_l" hidden></ul></label></div>${st}
+ ${me&&rv.st==='sent'?`<div class="fg"><label class="w">Comment, if you are returning it<textarea id="rv_note" rows="2" placeholder="What has to change before you sign"></textarea></label></div><p><button type="button" class="btn sm" data-rv="back">Return with comment</button></p>`:''}`;
+}
+function rvShow(){
+ if(!D||!D.data)return;const box=dlg.querySelector('#rvbox');if(!box)return;const r=D.data,rv=r.rv||{},d=D;D._rv=JSON.stringify(rv);
+ box.innerHTML=rvBody();fillNames(box).catch(()=>{});
+ if(rv.uid)rvName(rv.uid).then(n=>{const e=box.querySelector('#rv_q');if(e&&D===d&&document.activeElement!==e)e.value=n});
+ dlg.querySelectorAll('.df [data-rv]').forEach(b=>b.remove());
+ const ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,h=me&&rv.st==='sent'?'<button class="btn pri" data-rv="sign">Mark reviewed and sign</button>':!ro&&rv.uid&&rv.st!=='sent'&&rv.st!=='ok'?'<button class="btn" data-rv="send" title="Save, then notify the reviewer">Send for review</button>':'';
+ const df=dlg.querySelector('.df .subft2')||dlg.querySelector('.df');
+ const put=x=>{if(!df||!x)return;const at=[...df.children].find(e=>e.matches('[data-subx=ret],[data-a=fsrfinal],[data-pcappr],[data-a=save]'));if(at)at.insertAdjacentHTML('beforebegin',x);else df.insertAdjacentHTML('beforeend',x)};put(h);
+ if(rv.st==='ok'&&D.id)rvCheck(rvLive(r,D.id)||r,D.id).then(k=>{if(D!==d||k.ok||!k.chg||!box.isConnected)return;const c=box.querySelector('#rv_ok'),g=box.querySelector('#rv_chg');if(!c)return;c.className='chip late';c.textContent='Changed since review';if(g)g.textContent='Changed: '+k.chg.join(', ')+'. Send it for review again.';if(!ro&&!dlg.querySelector('.df [data-rv]'))put('<button class="btn" data-rv="send">Send for review</button>')}).catch(e=>console.warn('review check',e));
+}
+function rvMount(){
+ const db_=dlg.querySelector('.db');if(!db_||!D||!D.data||D.kind==='item'&&!RV_T.includes(D.data.type))return;
+ const box=document.createElement('section');box.id='rvbox';const h=[...db_.children].find(e=>e.tagName==='H4'&&e.textContent==='History');if(h)h.before(box);else db_.appendChild(box);rvShow();
+}
+let rvBusy=false;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rv]');if(!b){if(!(e.target.closest&&e.target.closest('#rvbell,#rvpop')))rvClose();return}
+ e.preventDefault();e.stopPropagation();const x=b.dataset.rv;
+ if(x==='open')return rvOpen(b.dataset.id,b.dataset.c,b.dataset.pid);if(x==='bell')return rvPop();
+ if(rvBusy||!D)return;rvBusy=true;b.disabled=true;dlg.inert=true;
+ try{if(x==='send')await rvSend();else if(x==='sign')await rvSign();else if(x==='back')await rvBack();else if(x==='pick'){const u=b.dataset.u;await rvPick(u,u?b.textContent:'')}}
+ catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
+ finally{rvBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}},true);
+/* closed without choosing: the field goes back to the person who is assigned */
+function rvHide(u){u.hidden=true;const e=dlg.querySelector('#rv_q'),id=D&&D.data&&(D.data.rv||{}).uid;if(!e)return;if(id)rvName(id).then(n=>e.value=n);else e.value=''}
+async function rvFind(q){
+ const ul=dlg.querySelector('#rv_l');if(!user||!user.search||!ul)return;let L=[];try{L=await user.search(q)}catch(e){}if(!ul.isConnected)return;
+ ul.innerHTML='';[{id:'',name:'Nobody'},...L].forEach(h=>{const li=document.createElement('li');li.tabIndex=0;li.dataset.rv='pick';li.dataset.u=h.id;li.textContent=h.name||'Someone';ul.appendChild(li)});ul.hidden=false}
+document.addEventListener('focusin',e=>{if(e.target.id==='rv_q'){e.target.select();rvFind('')}else{const u=dlg.querySelector('#rv_l');if(u&&!(e.target.closest&&e.target.closest('#rv_l'))&&!u.hidden)rvHide(u)}});
+/* pressing on a name must not take the focus off the field first, which would close the list */
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('#rv_l li'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#rv_l li')){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{if(e.target.id==='rv_q')rvFind(e.target.value)});
+document.addEventListener('click',e=>{const u=dlg.querySelector('#rv_l');if(u&&!u.hidden&&!e.target.closest('.pick'))rvHide(u)});
+
+/* ---- on the PDFs ---- */
+async function rvInk(r){const id=rvId(r),k=await rvCheck(r,id);if(k.none)return null;
+ if(!k.ok)return {name:await rvName(k.rv.uid),sub:[k.chg?'Changed since the review. Not signed.':'Not reviewed yet.']};
+ const d=k.rv.done,s=await db.doc('rvsig/'+id).get(),g=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;if(!g||!g.img||g.by!==k.rv.uid)throw new Error('The reviewer’s signature could not be read, so no PDF was made. Send it for review again.');
+ return {name:d.name,sub:[d.c,d.p],sig:{img:g.img,w:g.w,h:g.h,date:d.date}}}
+const rvBlk=r=>rvOn(rvLive(r,rvId(r))||r)?{fn:async c=>{const k=await rvInk(r);if(k)await offSign([['Reviewed By:','LM-ESP',k.name,k.sub]],k.sig).fn(c)}}:null;
+
+/* ---- the reviewer's notification ---- */
+const rvAll=()=>[...Object.entries(S.items).map(([id,r])=>({id,c:'items',...r})),...Object.entries(S.claims).map(([id,r])=>({id,c:'claims',...r}))].filter(r=>rvOn(r)&&S.projects[r.pid]&&!S.projects[r.pid].archived&&r.status!=='Void');
+function rvList(){
+ if(!ME)return [];const out=[];rvAll().forEach(r=>{const v=r.rv;if(v.st==='sent'&&v.uid===ME)out.push([r,'rev','Waiting for your review']);else if(v.by===ME&&v.st==='back')out.push([r,'back','Returned by the reviewer: '+(v.note||'')]);else if(v.by===ME&&v.st==='ok'&&!rvOut(r,r.status))out.push([r,'ok','Reviewed and signed. Ready to issue.'])});
+ return out.sort((a,b)=>String(b[0].rv.at).localeCompare(String(a[0].rv.at)));
+}
+const rvRow=([r,k,t])=>{const p=pj(r.pid);return `<button type="button" class="rvi ${k}" data-rv="open" data-id="${esc(r.id)}" data-c="${r.c}" data-pid="${esc(r.pid)}"><b>${esc(rvRef(r,p))}${r.type&&r.title?' · '+esc(r.title):''}</b><span>${esc(t)}</span><span class="sub">${esc([p.no,p.name].filter(Boolean).join(' · '))} · ${k==='rev'?'sent by ':''}<span data-uid="${esc(k==='rev'?r.rv.by:r.rv.uid)}">Someone</span>, ${esc(fd(dayOf(Date.parse(r.rv.at))))}</span></button>`};
+function rvClose(){const p=document.getElementById('rvpop');if(p)p.remove();const b=document.getElementById('rvbell');if(b)b.setAttribute('aria-expanded','false')}
+function rvPop(){if(document.getElementById('rvpop')){rvClose();return}const b=document.getElementById('rvbell'),L=rvList(),q=b.getBoundingClientRect(),p=document.createElement('div');p.id='rvpop';p.setAttribute('role','region');p.setAttribute('aria-label','Reviews');
+ p.innerHTML=`<h4>Reviews</h4>${L.length?L.map(rvRow).join(''):'<p class="sub">Nothing is waiting for you.</p>'}`;p.style.top=q.bottom+8+'px';p.style.right=Math.max(8,innerWidth-q.right)+'px';document.body.appendChild(p);b.setAttribute('aria-expanded','true');fillNames(p).catch(()=>{});const f=p.querySelector('button');if(f)f.focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('rvpop')){e.preventDefault();e.stopPropagation();rvClose();document.getElementById('rvbell').focus()}},true);
+async function rvOpen(id,c,pid){
+ rvClose();if(dlg.open&&D&&D.id===id)return;if(dlg.open&&!await ask('Close the form that is open? Anything not saved on it is lost.','Close it'))return;if(dlg.open)closeDlg();
+ if(S.pid!==pid){S.pid=pid;ls.set('ca.pid',pid);render()}if(c==='claims')openClaim(id,pid);else openItem(id)}
+/* runs on every change to the register: the bell, a message for anything new, and the open form when its review moved on */
+function rvTick(){
+ const b=document.getElementById('rvbell');if(!b||!S.ready)return;const L=rvList();b.hidden=!ME;const n=b.querySelector('.cnt');n.textContent=L.length||'';n.hidden=!L.length;b.setAttribute('aria-label',L.length?`Reviews: ${L.length} for you`:'Reviews');
+ let seen=[];try{seen=JSON.parse(ls.get('ca.rvseen')||'[]')}catch(e){}const key=([r])=>r.id+r.rv.st+r.rv.at,nw=L.filter(x=>!seen.includes(key(x)));
+ if(nw.length){ls.set('ca.rvseen',JSON.stringify([...seen,...nw.map(key)].slice(-300)));const [r,k]=nw[0],rf=rvRef(r,pj(r.pid));toast(nw.length>1?`${nw.length} review updates for you. Open the bell at the top.`:k==='rev'?rf+' was sent to you for review.':k==='back'?rf+' was returned by the reviewer.':rf+' is reviewed and ready to issue.')}
+ if(D&&D.id&&D.data&&D._rv!=null&&!rvBusy&&dlg.open&&(D.kind==='item'||D.kind==='claim')){const r=rvLive(D.data,D.id);if(r&&JSON.stringify(r.rv||{})!==D._rv){D.data.rv=thaw(r.rv);if(r.log)D.data.log=thaw(r.log);rvShow()}}
+}
+const rvDash=pid=>{const L=rvList().filter(x=>x[0].pid===pid);if(L.length)setTimeout(()=>document.querySelectorAll('.rvd').forEach(e=>fillNames(e).catch(()=>{})),0);return L.length?`<section class="sec rvd"><div class="sh"><h2>Reviews for you</h2></div>${L.map(rvRow).join('')}</section>`:''};
+document.head.insertAdjacentHTML('beforeend',`<style id="rvcss">
+#rvbox{margin-top:16px}#rvbox .pick ul{top:auto;bottom:100%;margin:0 0 2px;max-height:40vh;overflow:auto}#rvbox p{margin:8px 0}.chip.rvok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:600}
+#rvbell{position:relative}#rvbell .cnt{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:99px;background:#c8321f;color:#fff;font-size:11.5px;line-height:18px;font-weight:700;text-align:center}#rvbell .cnt[hidden]{display:none}
+#rvpop{position:fixed;z-index:60;width:min(400px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 36px rgba(0,0,0,.3)}#rvpop h4{margin:2px 4px 8px}
+.rvi{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;cursor:pointer}.rvi:hover{background:var(--s2)}.rvi.back>span:nth-child(2){color:var(--acc)}.rvi.ok>span:nth-child(2){color:var(--ok)}
+</style>`);
 
 /* ---------- the email that goes with an issued document (Jan 1) ----------
    Issue starts an Outlook draft: addresses from the document's distribution list, wording from the office's template (mailtpl/<type>, edited in
@@ -5728,11 +5922,13 @@ async function mkMarkDoc(L,out,f,pagesMap){
  const cp=await out.copyPages(src,src.getPageIndices());cp.forEach(p=>out.addPage(p));
 }
 async function subReviewSheet(it,notes,res,by,date){
+ if(MK&&!MK.rfi)it={...it,result:MK.res};
  const p=P(),f=ofFor(p,'SUB');if(!f)return offSub(it,notes,res,by,date);
  return ofFill(f,ofItemVals(it,{res,by,date}),[notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:null,f.bx.some(b=>b.k==='res')?null:{text:`Result: ${offRes(res)}. `+subStamp(p).t,sz:8.5}],ref(it,p)+(it.title?' – '+it.title:''));
 }
 async function mkExport(finish){
  if(MK.ed)mkEdClose(true);const it=MK.it,p=P();
+ if(finish){await mkSaveNow().catch(()=>{});if(!await rvGate({...it,result:MK.res},MK.id))return}
  let sg=null;if(finish){sg=await sgnAsk({ref:ref(it,p),as:MK.res,text:'This saves the markups, signs the review, sets the status to Returned and makes the returned PDF and the email.',warn:MK.stamp.ok?[]:['The stamp wording has not been confirmed yet.'],cur:MK.by});if(!sg)return;MK.by=sg.name}
  await mkSaveNow().catch(()=>{});
  mkStat('Building the PDF…');
@@ -7398,6 +7594,7 @@ async function qtSync(id,q,old){
   const others=quotesOf(S.pid,q.for).filter(x=>x.id!==id&&['Received','Under review','Approved'].includes(x.status));
   if(!others.length)ns=par.type==='PC'&&await ask(`${qr} is rejected. Also mark ${ref({id:q.for,...par},p)} as Rejected?\n\nChoose Cancel to send it back for pricing instead.`,'Mark rejected')?'Rejected':(par.type==='PC'?'Issued for pricing':'Issued');
  }
+ if(ns&&ns!==ps&&rvOut(par,ns)&&!rvOut(par,ps)&&!(await rvCheck(par,q.for)).ok){toast(ref({id:q.for,...par},p)+' stays '+ps+': it has not been reviewed yet.');ns=null}
  if(ns&&ns!==ps)await upItem(q.for,{status:ns,...(ns==='Quote received'?{ball:''}:{})},`Status ${ps} → ${ns} (${qr})`);
 }
 /* put an approved quote into a change order (a new draft, or an existing draft) */
@@ -7796,6 +7993,7 @@ function drawClaim(){
  </div>${foot(`<button class="btn sm" data-x="pccert">${esc(t.cert)} PDF</button><button class="btn sm" data-x="pccmpdf">Comments PDF</button><button class="btn sm" data-x="pccopy">Copy comments</button><span data-pcnnp></span>${CAN?`<span data-pcappr></span>`:''}${D.id&&CAN?'<button class="btn sm warn" data-a="delclaim">Delete</button>':''}`)}`);
  dlg.classList.add('wide');claimLive();
  if(CAN&&!c.certby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_certby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;D.data.certby=e.value}}).catch(()=>{});
+ rvMount();
 }
 function claimLive(){
  if(!D||D.kind!=='claim')return;syncRows();readF();const c=D.data;
@@ -7844,7 +8042,9 @@ function pcComments(p,c,R){
  return out;
 }
 function pcCommentsText(p,c,R){const t=terms(p);return [`${p.no?p.no+' ':''}${p.name} – Progress claim no. ${c.num}${c.period?' (period to '+fd(c.period)+')':''}`,`Claimed ${money(R.claimedPay)} incl. tax · certified ${money(R.certPay)} incl. tax${R.net>0.005?' · in dispute '+money(R.inc):''}`,'',...pcComments(p,c,R).flatMap(b=>[b.h+':',...(b.list?b.list.map(x=>'• '+x):[b.text]),''])].join('\n').trim()}
-async function saveClaim(){claimLive();const c=D.data;if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos','hbrel'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
+async function saveClaim(){claimLive();const c=D.data,was=D.id?S.claims[D.id]:null;if(was)c.rv=thaw(was.rv&&was.rv.uid?await rvFresh(c,D.id):was.rv);
+ {const o=was?was.status:'Received';if(rvOut(c,c.status)&&!rvOut(c,o)&&!await rvGate(c,D.id,()=>{c.status=o;const e=dlg.querySelector('#f_status');if(e)e.value=o}))return false}
+ if(c.status==='Certified'&&!c.certified)c.certified=today();['co','mos','hbrel'].forEach(k=>c[k]=num(c[k]));['cco','cmos'].forEach(k=>{if(hasV(c[k]))c[k]=num(c[k])});c.updated=new Date().toISOString();const r=D.id?db.doc('claims/'+D.id):db.collection('claims').doc();await r.set(JSON.parse(JSON.stringify(c)));D.id=r.id;S.claims[r.id]=JSON.parse(JSON.stringify(c));
  const p=P(),upd={};if(c.oaddr&&!p.ownerAddr)upd.ownerAddr=c.oaddr;if(c.caddr&&!p.conAddr)upd.conAddr=c.caddr;if(c.cdate&&!p.cdate)upd.cdate=c.cdate;if(Object.keys(upd).length){try{await db.doc('projects/'+S.pid).update(upd)}catch(e){}}
  return true}
 
@@ -7856,6 +8056,7 @@ async function pcApprove(btn){
  if(R.net>0.005&&noWhy.length){toast('Give a reason for every amount in dispute first ('+noWhy.map(x=>x.d).join(', ')+').');const ta=dlg.querySelector('tr.disp [data-cm]');if(ta)ta.focus();return}
  if(R.net>0.005&&MB&&(!c.received||!String(c.oaddr||'').trim()||!String(c.caddr||'').trim()||!c.cdate)){const d=dlg.querySelector('#pcnnpd');if(d){d.open=true;d.scrollIntoView({block:'center'})}toast('Fill in the proper invoice date received, both addresses and the contract date for the notice.');return}
  const msg=R.net>0.005?`Certify ${money(R.certPay)} (incl. tax) for progress claim ${c.num} and put ${money(R.inc)} in dispute${MB?' on a notice of non-payment (Form 1)':''}?${MB?`\n\nThe Owner must sign the notice and give it to the Contractor by ${fd(pcDates(p,c).nnp)}.`:''}`:`Approve progress claim ${c.num} and certify ${money(R.certPay)} (incl. tax)?`;
+ if(!await rvGate(c,D.id))return;
  if(!await ask(msg,'Certify'))return;
  btn.disabled=true;
  try{c.status='Certified';c.certified=c.certified||today();const fs=dlg.querySelector('#f_status'),fc=dlg.querySelector('#f_certified');if(fs)fs.value='Certified';if(fc)fc.value=c.certified;c.cert={due:R.q.due,tax:R.q.tax,pay:R.certPay,claimed:R.claimedPay,at:new Date().toISOString(),by:ME||''};
@@ -8179,6 +8380,7 @@ function drawItem(){
  if(t==='CO'&&CAN&&!D.id&&!it.pend){const v=coEndPrev(it),e=dlg.querySelector('#f_pend');if(v&&e){e.value=v;it.pend=v}}
  if(CAN&&!D.id&&!it.from&&['SI','PC','CD','CO'].includes(t)&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_from');if(e&&!e.value&&D&&D.data===it&&ps[ME]?.name){e.value=ps[ME].name;it.from=e.value;offSigFill()}}).catch(()=>{});
  else if(CAN)offSigFill();
+ rvMount();
 }
 function drawRfi(){
  const p=P(),it=D.data,cs=consultants(p);
@@ -8199,6 +8401,8 @@ async function saveItem(){
  if(old&&(it.rdwf||[]).length){const ix=new Map((old.rdwf||[]).filter(f=>f.imp).map(f=>[f.id,f.imp]));it.rdwf=it.rdwf.map(f=>!f.imp&&ix.has(f.id)?{...f,imp:ix.get(f.id)}:f);if(old.rdw&&!it.rdw)it.rdw=old.rdw}
  /* attachments are saved as they are added and removed, so the saved list is the current one */
  if(old&&ATT_T.includes(it.type)&&(old.catt||it.catt))it.catt=[...(old.catt||[]),...(it.catt||[]).filter(f=>(D.attLoose||[]).includes(f.id)&&!(old.catt||[]).some(x=>x.id===f.id))];
+ /* a review is never saved from the form: someone may have signed while it was open */
+ if(old){it.rv=thaw(old.rv&&old.rv.uid?await rvFresh(it,D.id):old.rv);if((old.log||[]).length>(it.log||[]).length)it.log=thaw(old.log)}
  if(it.type==='FSR'&&it.rday)await saveFsrPins();
  it.reviews=(D.rows.reviews||[]).filter(r=>r.d);it.actions=(D.rows.actions||[]).filter(a=>a.t);
  {const shown=new Set([...dlg.querySelectorAll('[data-a=link]')].map(e=>e.value));it.linked=[...new Set([...(it.linked||[]).filter(x=>!shown.has(x)),...[...dlg.querySelectorAll('[data-a=link]:checked')].map(e=>e.value)])]}
@@ -8206,6 +8410,7 @@ async function saveItem(){
  if(it.type==='QT'){if(!it.for){toast('Choose the '+code(P(),'PC')+' or '+code(P(),'CD')+' this quote is for.');return false}const pr=S.items[it.for];if(!String(it.title||'').trim()&&pr)it.title='Quotation for '+ref({id:it.for,...pr},P())+' '+(pr.title||'');it.amount=num(it.amount);it.days=num(it.days)}
  if(['PC','CD','CO'].includes(it.type)){for(const k of ['amount','days','cdmax'])if(it[k]!==''&&it[k]!=null)it[k]=num(it[k])}
  if(!String(it.title||'').trim()){toast('Add a title first.');return false}
+ {const o=old?old.status:TYPES[it.type].st[0];if(rvOut(it,it.status)&&!rvOut(it,o)&&!await rvGate(it,D.id,()=>{it.status=o;const e=dlg.querySelector('#f_status');if(e)e.value=o}))return false}
  const log=(it.log||[]).slice();let n=0;const push=m=>{n++;log.push({t:new Date().toISOString(),u:ME||'',m})};
  if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
  if(['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status)&&!it.closed)it.closed=today();
@@ -8409,7 +8614,8 @@ document.addEventListener('change',async e=>{
  if(a==='mine'){S.mine=el.checked;render();return}
  if(e.target.dataset.addph&&e.target.files&&e.target.files.length){const f=[...e.target.files];e.target.value='';toast('Adding photos…');await addPhotos(e.target.dataset.addph,f);return}
  if(a==='astat'){el.disabled=true;try{await setActStatus(el.dataset.k,el.dataset.id,+el.dataset.ix,el.value);toast('Saved.')}catch(err){toast('Could not save.')}el.disabled=false;return}
- if(a==='rstat'){const it=S.items[el.dataset.id];if(!it)return;const st=el.value,u={status:st,log:[...(it.log||[]),{t:new Date().toISOString(),u:ME||'',m:'Status '+it.status+' → '+st}].slice(-60)};if(['Answered','Closed'].includes(st)&&!it.closed)u.closed=today();if(st==='Open')u.closed='';el.disabled=true;try{await db.doc('items/'+el.dataset.id).update(u);Object.assign(S.items[el.dataset.id],u);toast('Saved.');pend=0;render()}catch(err){toast('Could not save.');el.disabled=false}return}
+ if(a==='rstat'){const it=S.items[el.dataset.id];if(!it)return;const st=el.value;if(rvOut(it,st)&&!rvOut(it,it.status)&&!(await rvCheck(it,el.dataset.id)).ok){el.value=it.status;toast('This RFI has to be reviewed first. Open it to send it for review.');return}
+  const u={status:st,log:[...(it.log||[]),{t:new Date().toISOString(),u:ME||'',m:'Status '+it.status+' → '+st}].slice(-60)};if(['Answered','Closed'].includes(st)&&!it.closed)u.closed=today();if(st==='Open')u.closed='';el.disabled=true;try{await db.doc('items/'+el.dataset.id).update(u);Object.assign(S.items[el.dataset.id],u);toast('Saved.');pend=0;render()}catch(err){toast('Could not save.');el.disabled=false}return}
  if(a==='dstat'){const st=el.value;el.disabled=true;try{if(el.dataset.k==='pin')await setPin(S.pid,el.dataset.id,{dst:st,status:st==='Closed'?'closed':'open',closedAt:st==='Closed'?Date.now():0,closedBy:st==='Closed'?(ME||''):''});else await db.doc('defs/'+el.dataset.id).update({status:st,closed:st==='Closed'?today():''});toast('Saved.')}catch(err){toast('Could not save.')}el.disabled=false;return}
  if(a==='co'||a==='codate'||a==='conote'){const k=el.dataset.k,row=el.closest('.chk'),done=row.querySelector('[data-a=co]').checked;let dt=row.querySelector('[data-a=codate]').value;const note=row.querySelector('[data-a=conote]').value;if(a==='co'&&done&&!dt){dt=today();row.querySelector('[data-a=codate]').value=dt}
   try{if(k==='cosp')await db.doc('projects/'+S.pid).update({sp:done?dt:'',closeout:{cosp:{note}}});else await db.doc('projects/'+S.pid).update({closeout:{[k]:{done,date:dt,note}}});toast('Saved.')}catch(err){toast('Could not save.')}return}
@@ -9199,7 +9405,7 @@ const JB_RUN={ads:adsJob,spec:specJob,specupd:specUpdJob,lf:lfJob};
 
 /* ---------- data ---------- */
 let rq=0,pend=0;const typing=()=>{const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
-const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(dlg.open||typing()){pend=1;header()}else render()})};
+const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{rvTick()}catch(e){console.warn('reviews',e)}if(dlg.open||typing()){pend=1;header()}else render()})};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!dlg.open&&!typing()){pend=0;render()}},0));
 dlg.addEventListener('close',()=>{pend=0});
 (async()=>{
@@ -11419,6 +11625,7 @@ async function docRun(x,b){
 async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
  if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
+ if(!await rvGate(it,D.id))return;
  const sg=await sgnAsk({ref:ref(it,p),as:it.result,text:`This saves the submittal, signs the review, sets the status to Returned and makes the returned PDF and the email.${it.status==='Returned'?' It was already returned; this issues it again with the current comments.':''}`,cur:it.rby});if(!sg)return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');

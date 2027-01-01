@@ -227,6 +227,16 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Owner forms**: place the Signature field on the form. If it isn't placed, the signature goes on an attached page.
 - Code: `sgnGet()` (own signature), `sgnAsk(q)` (prompt), `it._sig` on the copy passed to the PDF functions, `offSign(rows, sig)` (drawing).
 
+## Reviewer sign-off before issuing (Jan 1)
+- **RFIs, submittals, SIs, PCNs, CDs, COs, FSRs and certificates for payment** have a **Reviewer** on the form. It is optional; without one, nothing changes.
+- **Send for review** saves the record and notifies the reviewer: a bell in the header with a count, a message when it arrives or the next time they open the platform, and **Reviews for you** on the project dashboard. Nothing is emailed. The reviewer's answer comes back to the sender the same way.
+- The reviewer presses **Mark reviewed and sign** (the same signing prompt as Issue) or **Return with comment**. Only the assigned person gets these.
+- **Nothing is issued until they sign**: Issue, Finalize, Certify, a status change to an issued status (form, RFI register, or a quote moving its PCN / CD along) and the markup viewer all go through `rvGate()`. `RV_NOT` lists the statuses that count as not issued.
+- **A change after the review needs a new review.** Signing stores a fingerprint of everything that prints (`rvPrint`), including markups, site notes and photos; the message names what changed. Status, issue dates, who issued and the distribution list are left out, because issuing sets them or they aren't part of the review.
+- **Reviewed By** prints on the PDF with the signature, name and date. A PDF made before that says it is not reviewed yet. On an owner's form it goes on the attached page.
+- Data: `rv {uid, st ''|sent|ok|back, by, at, note, done{by, name, c, p, at, date, h}}` on the item or claim, written only by `rvSet`, so a form left open can't undo a review. The signature picture is copied to `rvsig/<record id>` when the reviewer signs, since the person issuing can't read someone else's own copy; everyone who can open the platform can read that copy.
+- The page does these checks. As with deleting a project, the database itself doesn't stop someone with technical access.
+
 ## The email that goes with an issued document (Jan 1)
 - **Issue starts an Outlook draft; the platform never sends it.** It covers RFI responses and submittal reviews, from the form, Preview, and the markup viewer. **Email** in the form's footer drafts it again with the issued PDF.
 - **Addresses come from the document's distribution list**, To and Cc as marked (`distOf`). RFIs and submittals now have that list; until one is saved it starts with the contractor's people. Anyone marked without an email address is named, not skipped silently.
