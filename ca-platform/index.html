@@ -143,6 +143,7 @@ main:has(.schsec),main:has(.sched){--gut:max(2vw,12px)}
     <div class="brand" aria-label="iterate-construct"><svg viewBox="0 0 200 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" opacity=".95"><path d="M12.4 70.4 41.6 25.6M12.9 66.6l21.2 26.8M11.1 68.7l53.8-13.4M37.7 28.4l42.6-6.8M31.3 94.2l32.4-40.4M31.5 92.6l28-11.2M61 58l18-38M59.8 55.2l40.4 15.6M76 21.2l38 15.6M72.2 99.4l-41.4-7.8M70.5 101.6l-9-48.2M97.2 72l15.6-38M99.7 68.3l-31.4 32.4M96.7 70.5l24.6-9M109.7 34.6l42.6 26.8M126.7 91.8l24.6-33.6M129.8 91.2 96.2 68.8M141.7 16.9l-31.4 20.2M138.1 16.6l35.8 26.8M150.6 62.5l-11.2-47M147.8 58.7l40.4 24.6M170.8 42.8l22.4-15.6M55.6 82.7l44.8-13.4M120.5 63.6l-9-29.2M119.5 60.3l9 31.4"/></g><g fill="currentColor"><circle cx="14" cy="68" r="7"/><circle cx="40" cy="28" r="5"/><circle cx="33" cy="92" r="9"/><circle cx="62" cy="56" r="4"/><circle cx="78" cy="22" r="6"/><circle cx="70" cy="99" r="5"/><circle cx="98" cy="70" r="8"/><circle cx="112" cy="36" r="4"/><circle cx="128" cy="90" r="6"/><circle cx="140" cy="18" r="5"/><circle cx="150" cy="60" r="9"/><circle cx="172" cy="42" r="5"/><circle cx="186" cy="82" r="6"/><circle cx="192" cy="28" r="4"/><circle cx="58" cy="82" r="3"/><circle cx="120" cy="62" r="3"/></g></svg><span class="wm">iterate<span class="wa">-construct</span></span></div>
     <div class="pselw"><span class="pselt" id="pselt" aria-hidden="true">Loading projects…</span><select id="psel" aria-label="Project"><option>Loading projects…</option></select></div>
     <label class="gsw" title="Search this project or all of iterate-construct (/ or Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="gsq" type="search" data-gs="q" placeholder="Search drawings, specs, RFIs…" aria-label="Search everything" autocomplete="off"><kbd>/</kbd></label>
+    <button class="btn sm" id="mysig" hidden title="My signature" aria-label="My signature"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3.5 0 6-11 8.5-11S9 17 12 17s2.5-4 4.5-4 1 4 4.5 4"/><path d="M3 21h18"/></svg></button>
     <button class="btn sm" id="newp" hidden>New project</button>
   </div>
 </header>
@@ -4688,11 +4689,11 @@ const offEnd=no=>({fn:c=>{c.need(36);c.y+=16;c.font(9,'bold');c.doc.text(c.txt('
 const offPrep=s=>({fn:c=>{const {doc,M,font}=c,x=M+67.5;c.need(80);c.y+=34;font(9);doc.text('Prepared By:',M,c.y);doc.setDrawColor(...c.INK);doc.setLineWidth(0.6);doc.line(x,c.y+1.5,x+170,c.y+1.5);c.y+=1;
  [[s.name,s.c].filter(Boolean).join(', '),s.p].filter(Boolean).forEach(t=>c.wrap(t,c.W-2*M-67.5,9).forEach(l=>{c.y+=11.25;font(9);doc.text(l,x,c.y)}));c.y+=8}});
 /* Issued By / Approved By, each with room to sign: [label, company, person] */
-const offSign=L=>({fn:c=>{const {doc,M,font,wrap}=c,x=M+78;c.need(L.length*24+12);c.y+=20;
+const offSign=(L,sg)=>({fn:c=>{const {doc,M,font,wrap}=c,x=M+78;c.need(L.length*24+12+(sg?18:0));c.y+=sg?38:20;
  L.forEach(([l,co,who,sub])=>{font(9);if(l)doc.text(l,M,c.y);const h=c.txt((co||'')+(co?': ':''));font(9,'bold');const w=doc.getTextWidth(h);let n=1;
   if(w+doc.getTextWidth(c.txt(who||''))>172){const A=wrap(h.trim(),172,9,'bold');font(9,'bold');A.forEach((s,i)=>doc.text(s,x,c.y+i*11.25));n=A.length;wrap(who||'',172,9).forEach(s=>{font(9);doc.text(s,x,c.y+n*11.25);n++})}else{doc.text(h,x,c.y);font(9);doc.text(c.txt(who||''),x+w,c.y)}
   (sub||[]).filter(Boolean).forEach(s=>{font(7.5,'italic');doc.text(c.txt(s),x,c.y+n*11.25-1);n++});
-  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
+  doc.setDrawColor(...c.INK);doc.setLineWidth(0.7);doc.setLineDashPattern([0.7,1.8],0);doc.line(322,c.y+2,448,c.y+2);doc.line(462,c.y+2,c.W-M,c.y+2);doc.setLineDashPattern([],0);font(7.5);doc.text('Date',462,c.y+11);if(sg&&l==='Issued By:'){const k=Math.min(122/sg.w,34/sg.h);doc.addImage(sg.img,'PNG',324,c.y+4-sg.h*k,sg.w*k,sg.h*k,undefined,'FAST');font(9);doc.text(c.txt(offShort(sg.date)),464,c.y-1)}c.y+=Math.max(24,n*11.25+10)});c.y-=10}});
 const offDist=(it,h='cc:')=>{const g=distOf(it),L=[...g.to,...g.cc.map(d=>h==='cc:'?d:{...d,name:(d.name||d.email||'')+' (Cc)'})];
  return L.length?{fn:c=>{const {doc,M,font}=c,X=[M,259.9,409.5],w=[190,142,c.W-M-409.5];c.need(Math.min(300,(h==='cc:'?16:22)+L.length*9.4));c.y+=h==='cc:'?14:20;font(h==='cc:'?7.5:9,h==='cc:'?'normal':'bold');doc.text(h,M,c.y);if(h!=='cc:')c.y+=2;
   L.forEach(d=>{const cells=['name','co','email'].map((k,i)=>c.wrap(d[k]||'',w[i],7.5)),n=Math.max(...cells.map(x=>x.length));c.need(n*9.4);font(7.5);cells.forEach((ls,i)=>ls.forEach((t,j)=>doc.text(t,X[i],c.y+9.4+j*9.4)));c.y+=n*9.4})}}:null};
@@ -4751,20 +4752,20 @@ function offCo(it){
  return offPdf({proj:p,name:tname(p,'CO'),no,rows:[offTo(p),['Reason:',reason],['Date:',offDay(it.issued),'bold'],(it.catt||[]).length?['Attachments:',offAtt(it)]:null],blocks:B});
 }
 function offSub(it,notes,res,by,date){
- const p=P(),no=offNo(it,p),R=offRes(res),s=sigFor({},by);
+ const p=P(),no=offNo(it,p),R=offRes(res),s=it._sig?{name:it._sig.name,c:it._sig.c,p:it._sig.p}:sigFor({},by);
  return offPdf({proj:p,name:'Submittal Review',no,
   grid:[[['Date:',offDay(date),'bold'],['Date Received:',offDay(it.issued)]],[offTo(p),it.from&&it.from!==p.contractor?['Submitted By:',it.from]:null],[['Result:',R,'bold'],it.cref?['Contractor’s No.:',it.cref]:null],it.spec||it.disc?[['Section:',it.spec],it.disc?['Discipline:',it.disc]:null]:null],
   notice:R&&R!=='Information Only'?subStamp(p).t:'',
   blocks:[offTitle(it.title),rtText(it.desc).trim()?{html:it.desc}:null,(it.files||[]).length?{h:'Documents reviewed',list:it.files.map(f=>f.name||'File')}:null,rtText(it.resp).trim()?{h:'Review comments',html:it.resp}:null,
    notes&&notes.length?{h:'Comments on the submittal',table:{cols:['No.','File and sheet','Comment'],w:[0.5,1.6,5],rows:notes.map(n=>[String(n.n),n.where,n.t||''])}}:null,
-   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]]),offDist(it)]});
+   offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),offDist(it)]});
 }
 /* the RFI response sheet; blocks holds the question, response, sketches and marked comments */
 function offRfi(it,blocks,att){
  const p=P(),no=offNo(it,p),s=sigFor(it,it.rby);
  return offPdf({proj:p,name:tname(p,'RFI'),no,notice:RFI_NOTE,
   grid:[[['Date:',offDay(it.rdate),'bold'],['Date Received:',offDay(it.issued)]],[offTo(p),it.from&&it.from!==p.contractor?['Submitted By:',it.from]:null],it.dref||it.spec||it.disc?[['Reference:',[it.dref,it.spec?'Section '+it.spec:''].filter(Boolean).join('\n')],it.disc?['Discipline:',it.disc]:null]:null],
-  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]]),offDist(it)]});
+  blocks:[offTitle(it.title),...blocks,att.length?{h:'Attachments',list:att}:null,offEnd(no),offSign([['Issued By:','LM-ESP',s.name,[s.c,s.p]]],it._sig),offDist(it)]});
 }
 
 /* certificate for payment: the figures, for the certificate and for owner forms */
@@ -4822,7 +4823,7 @@ const OFK=[
  ['Project',[['pname','Project name'],['pno','LM-ESP project no.'],['paddr','Project address'],...OFX]],
  ['Owner',[['owner','Owner'],['oaddr','Owner’s address'],['omgr','Owner’s contact'],['omgrt','Owner’s contact, title']]],
  ['Contractor',[['con','Contractor'],['caddr','Contractor’s address'],['cname','Contractor’s contact'],['cmail','Contractor’s contact, email'],['cref','Contractor’s reference no.']]],
- ['Contract administrator',[['caname','Name'],['cacred','Name and certifications'],['capos','Position / title'],['caorg','Organization']]],
+ ['Contract administrator',[['caname','Name'],['cacred','Name and certifications'],['capos','Position / title'],['casig','Signature (added when signed)'],['caorg','Organization']]],
  ['Amounts',[['amt','Change amount','PC CD CO'],['cdmax','Maximum cost to proceed','CD'],['days','Change in contract time (days)','PC CD CO'],['pend','Project end date','CO'],['orig','Original contract','CO CERT'],['prevco','Previous change orders','CO'],['allco','All change orders','CO CERT'],['conto','Contract to date','CO CERT']]],
  ['Tick boxes',[['x_inc','Contract price increases','PC CD CO'],['x_dec','Contract price decreases','PC CD CO'],['x_nc','No change in contract price','PC CD CO SI'],['x_ty','Schedule changes','PC CD CO'],['x_tn','Schedule does not change','PC CD CO SI'],['x_att','Has attachments']]],
  ['Change order items',[1,2,3,4,5,6].flatMap(i=>[['i'+i+'r',`Item ${i}: reference`,'CO'],['i'+i+'d',`Item ${i}: description`,'CO'],['i'+i+'a',`Item ${i}: amount`,'CO']])],
@@ -4839,7 +4840,7 @@ function ofBase(p){
 function ofItemVals(it,X={}){
  const p=P(),t=it.type,by=X.by||(t==='RFI'?it.rby:t==='SUB'?it.rby||it.from:it.from),s=sigFor(it,by),chg=['PC','CD','CO'].includes(t),has=chg&&hasV(it.amount),a=num(it.amount),hd=chg&&hasV(it.days),d=num(it.days),g=distOf(it);
  const v={...ofBase(p),no:n3(it.num),noR:offNo(it,p).replace(/^.*-/,''),title:it.title,date:fdLong(t==='RFI'?it.rdate:t==='SUB'?X.date||it.closed:it.issued),due:it.due?fdLong(it.due):'',reason:it.reason,att:X.att??(t==='SUB'?(it.files||[]).map(f=>f.name).join('\n'):offAtt(it)),spec:it.spec,disc:it.disc,
-  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
+  dist:[...g.to,...g.cc].map(distLine).join('\n'),desc:it.desc,resp:X.resp??it.resp,res:offRes(X.res??it.result),rdate:fdLong(it.rdate||X.date||it.closed),recv:fdLong(it.issued),cref:it.cref,pend:fdLong(it.pend),_sig:it._sig||null,casig:it._sig?'[signature]':'',caname:s.name,cacred:[s.name,s.c].filter(Boolean).join(', '),capos:s.p,
   amt:has?ofM(a):'',cdmax:hasV(it.cdmax)?ofM(num(it.cdmax)):'',days:hd?String(d):'',x_inc:has&&a>0,x_dec:has&&a<0,x_nc:t==='SI'||has&&a===0,x_ty:hd&&d!==0,x_tn:t==='SI'||hd&&d===0};
  v.x_att=!!v.att;
  if(t==='CO'){const Y=coSums(it,D&&D.data===it?D.id:it.id),parts=coPartsNow(it,p);Object.assign(v,{prevco:ofM(Y.prev),allco:ofM(Y.all),conto:ofM(Y.to)});parts.slice(0,6).forEach((x,i)=>Object.assign(v,{['i'+(i+1)+'r']:x.src?ref(x.src,p):'',['i'+(i+1)+'d']:x.src?x.src.title:x.lab,['i'+(i+1)+'a']:ofM(x.amt)}));v._parts=parts}
@@ -4866,7 +4867,8 @@ async function ofFill(f,vals,more,label){
   const v=b.k==='fixed'?b.t:vals[b.k];if(v===false||v==null||String(v).trim()==='')continue;
   pg.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(...g.m));
   const at=(s,x,yd,z,ft)=>pg.drawText(s,{x,y:g.h-yd,size:z,font:ft||F0,color:L.rgb(0.07,0.07,0.08)});
-  if(v===true){const z=Math.min(b.w,b.h)*0.95;at('X',b.x+(b.w-FB.widthOfTextAtSize('X',z))/2,b.y+b.h/2+z*0.36,z,FB)}
+  if(b.k==='casig'){const g_=vals._sig,im=await doc.embedPng(g_.img),k=Math.min((b.w-4)/im.width,(b.h-2)/im.height);pg.drawImage(im,{x:b.x+2,y:g.h-b.y-b.h+1,width:im.width*k,height:im.height*k})}
+  else if(v===true){const z=Math.min(b.w,b.h)*0.95;at('X',b.x+(b.w-FB.widthOfTextAtSize('X',z))/2,b.y+b.h/2+z*0.36,z,FB)}
   else{const z0=num(b.sz)||10,t=ofPlain(v);let r=ofRich(v)?null:fitIn(t,b,z0);
    if(!r){if(!over.some(o=>o.k===b.k&&o.v===v))over.push({k:b.k,h:b.k==='fixed'?'Continued':b.k==='desc'||b.k==='resp'?ofHead(f.type,b.k):ofLab(b.k),v});r=fitIn('See attached page.',b,z0)||{ls:['See attached'],z:6.5}}
    const one=r.ls.length===1,tall=b.h>z0*2.2;r.ls.forEach((s,i)=>{const w=F0.widthOfTextAtSize(s,r.z),x=b.al==='r'?b.x+b.w-2-w:b.al==='c'?b.x+(b.w-w)/2:b.x+2;at(s,x,one&&!tall?b.y+b.h/2+r.z*0.36:b.y+r.z*0.95+i*r.z*1.2,r.z)})}
@@ -4876,6 +4878,7 @@ async function ofFill(f,vals,more,label){
  const blocks=over.map(o=>o.k==='desc'||o.k==='resp'?{h:o.h,html:o.v}:{h:o.h,text:String(o.v)});
  if(vals._parts&&vals._parts.length>6&&used.has('i1d'))blocks.push({h:'All change order items',table:{cols:['Reference','Description','Amount'],w:[1,4,1.2],rows:vals._parts.map(x=>[x.src?ref(x.src,P()):'',x.src?x.src.title:x.lab,ofM(x.amt)])}});
  blocks.push(...(more||[]).filter(Boolean));
+ if(vals._sig&&!used.has('casig'))blocks.push(offSign([['Issued By:','LM-ESP',vals._sig.name,[vals._sig.c,vals._sig.p]]],vals._sig));
  if(blocks.length){const p=P(),add=await L.PDFDocument.load(await docPdf({eyebrow:'Attached to',title:label,sub:[p.name,projLine(p)].filter(Boolean).join('  ·  '),foot:`${p.name||''} — ${label}`,blocks}));(await doc.copyPages(add,add.getPageIndices())).forEach(x=>doc.addPage(x))}
  return doc.save();
 }
@@ -5208,22 +5211,87 @@ async function rfiIssue(btn){
  const need=(k,m)=>{toast(m);setTimeout(()=>dlg.querySelector('#f_'+k)?.focus(),0)};
  if(!String(it.title||'').trim())return need('title','Add a subject first.');
  if(!rtText(it.resp).trim())return need('resp','Write the response first.');
- const w=[];if(!String(it.rby||'').trim())w.push('Response by is empty.');if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
- if(w.length&&!await ask(`Before issuing ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nIssue the response anyway?`,'Issue'))return;
+ const w=[];if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
+ const sg=await sgnAsk({ref:ref(it,P()),text:'This saves the RFI, signs the response and makes the PDF and the email.',warn:w,cur:it.rby});if(!sg)return;
  const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
+ set('rby',sg.name);set('pcred',sg.c);set('ppos',sg.p);it.sgn=sgnMark(sg);
  if(!it.rdate)set('rdate',today());if(['Draft','Open'].includes(it.status))set('status','Answered');if(!it.closed)set('closed',it.rdate);
  btn.disabled=true;
  try{
   const first=!it.rpdf;
   if(await saveItem()===false)return;
   toast('Building the response PDF…');
-  const bytes=await rfiPdf(D.data),a=await storePdf(bytes);
-  if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:first?'Response issued':'Response PDF updated'}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
+  const bytes=await rfiPdf({...D.data,_sig:sg}),a=await storePdf(bytes);
+  if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:(first?'Response signed and issued by ':'Response signed and issued again by ')+sg.name}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
   else toast('PDF made, but it could not be stored with the RFI.');
   const sent={...D.data,id:D.id};drawItem();await save(rfiFile(sent),pdfBlob(bytes));if(a)toast(first?'Response issued. The PDF is saved with the RFI.':'Response issued again with the current PDF.');
   await mlIssued(sent,bytes,rfiFile(sent));
  }catch(e){console.error(e);toast(e&&e.message?e.message:'The response could not be issued.')}
  finally{btn.disabled=false}
+}
+
+/* ---------- signatures (Jan 1) ----------
+   Each person uploads their own, kept in data/users/<their id>/signature: the platform lets nobody else read it, not even the owner.
+   Issue asks the signed-in person to sign and confirm, then the signature, their name and the date go on the PDF as it is made.
+   The record keeps who signed and when (sgn), never the picture. */
+const sgnDoc=()=>db.doc('data/users/'+ME+'/signature');
+const sgnMark=g=>({by:ME,name:g.name,at:new Date().toISOString()});
+async function sgnGet(){const s=await sgnDoc().get(),d=s&&s.exists?(typeof s.data==='function'?s.data():s.data):null;return d&&d.img?{...d}:null}
+/* a photo or scan becomes ink on a clear background, cut to the ink */
+async function sgnInk(file){
+ let b;try{b=await createImageBitmap(file)}catch(e){throw new Error('This file could not be read as a picture. Use a PNG or JPG.')}
+ const k=Math.min(1,1000/Math.max(b.width,b.height)),w=Math.max(1,Math.round(b.width*k)),h=Math.max(1,Math.round(b.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;let clear=0;for(let i=3;i<d.length;i+=4)if(d[i]<40)clear++;
+ if(clear<w*h*0.05){
+  /* paper brightness around each spot, so a shadow across a photo is not taken for ink */
+  const Z=Math.max(24,Math.round(Math.max(w,h)/16)),nx=Math.ceil(w/Z),ny=Math.ceil(h/Z),lum=i=>0.3*d[i]+0.59*d[i+1]+0.11*d[i+2],T=[];
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const a=[];for(let v=y*Z;v<Math.min(h,y*Z+Z);v+=2)for(let u=x*Z;u<Math.min(w,x*Z+Z);u+=2)a.push(lum((v*w+u)*4));a.sort((p,q)=>p-q);T.push(a[Math.floor(a.length*0.85)]||255)}
+  const at=(x,y)=>T[Math.max(0,Math.min(ny-1,y))*nx+Math.max(0,Math.min(nx-1,x))];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,fx=x/Z-0.5,fy=y/Z-0.5,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,bg=(at(x0,y0)*(1-tx)+at(x0+1,y0)*tx)*(1-ty)+(at(x0,y0+1)*(1-tx)+at(x0+1,y0+1)*tx)*ty;d[i+3]=Math.round(255*Math.max(0,Math.min(1,(bg-lum(i)-22)/55)))}
+ }
+ let x0=w,y0=h,x1=-1,y1=-1;const R=new Int32Array(h),C=new Int32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>90){R[y]++;C[x]++}
+ R.forEach((n,y)=>{if(n>1){y0=Math.min(y0,y);y1=y}});C.forEach((n,x)=>{if(n>1){x0=Math.min(x0,x);x1=x}});
+ if(x1-x0<12||y1-y0<4)throw new Error('No signature was found in this picture. Use dark ink on plain white paper.');
+ g.putImageData(im,0,0);const W=x1-x0+1,H=y1-y0+1,q=Math.min(1,640/W,260/H),o=document.createElement('canvas');o.width=Math.max(1,Math.round(W*q));o.height=Math.max(1,Math.round(H*q));const og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(c,x0,y0,W,H,0,0,o.width,o.height);
+ return {img:o.toDataURL('image/png'),w:o.width,h:o.height};
+}
+let SGN=null;
+/* ask the person to sign: gives {img,w,h,name,c,p,date}, or null when they cancel. q: ref, text, as (result), warn[], cur (name the document
+   has now), and optional title, confirm and btn wording */
+const sgnAsk=q=>sgnRun(q);
+const sgnOpen=()=>sgnRun(null);
+async function sgnRun(q){
+ if(SGN)return null;if(!db||!ME){toast('Your account could not be read, so the document can’t be signed. Reload the page and try again.');return null}
+ SGN={q};let have=null;
+ try{have=await sgnGet()}catch(e){console.error(e);SGN=null;toast('Your signature could not be loaded. Check the connection and try again.');return null}
+ const s0=sigOf((q&&q.cur)||MYNAME),same=!q||!q.cur||nmz(q.cur)===nmz(MYNAME),mine=sigOf(MYNAME);
+ return new Promise(done=>{
+  const S_=SGN={q,have,edit:!have,pic:have?{img:have.img,w:have.w,h:have.h}:null,f:have?{name:have.name||MYNAME,c:have.c||'',p:have.p||''}:{name:MYNAME,c:(same&&s0.c)||mine.c,p:(same&&s0.p)||mine.p},out:null,ok:false,err:''};
+  const el=document.createElement('dialog');el.id='sgw';el.setAttribute('aria-labelledby','sgh');document.body.appendChild(el);
+  const read=()=>{['name','c','p'].forEach(k=>{const e=el.querySelector('#sg_'+k);if(e)S_.f[k]=e.value.trim()});const o=el.querySelector('#sg_ok');if(o)S_.ok=o.checked};
+  const draw=()=>{const E=S_.edit,f=S_.f,chg=q&&q.cur&&!E&&nmz(q.cur)!==nmz(f.name);
+   el.innerHTML=`<div class="dh"><h3 id="sgh">${q?E?'Add your signature for '+esc(q.ref):esc(q.title||'Sign and issue '+q.ref):'My signature'}</h3></div><div class="db">
+   ${q&&!E?`${q.as?`<p>Result: <b>${esc(q.as)}</b></p>`:''}<p class="sub">${esc(q.text)}</p>${(q.warn||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`:`<p class="sub">Sign in dark ink on plain white paper, then add a photo or scan of it. Only you can see and use this picture, until you sign a document with it.</p>`}
+   <div class="sgp">${S_.pic?`<img src="${esc(S_.pic.img)}" alt="Your signature">`:'<span>No signature yet</span>'}</div>
+   ${E?`<p style="margin:10px 0"><label class="btn${S_.pic?'':' pri'}">${S_.pic?'Choose another picture':'Upload signature'}<input type="file" id="sg_file" accept="image/png,image/jpeg,image/webp" hidden></label></p>
+   <div class="fg"><label class="w">Name as it prints<input id="sg_name" value="${esc(f.name)}" autocomplete="name"></label><label>Certifications<input id="sg_c" value="${esc(f.c)}"></label><label>Position<input id="sg_p" value="${esc(f.p)}"></label></div>`
+   :`<p><b>${esc([f.name,f.c].filter(Boolean).join(', '))}</b>${f.p?' · '+esc(f.p):''}${q?' · '+esc(fdLong(today())):''} <button class="btn sm" data-sg="edit">Change</button></p>${chg?`<p class="warn">Issued By changes from ${esc(q.cur)} to ${esc(f.name)}, because you are signing.</p>`:''}${q?`<label class="sgc"><input type="checkbox" id="sg_ok"${S_.ok?' checked':''}> <span>${esc(q.confirm||'I have reviewed this document and I am signing it.')}</span></label>`:''}`}
+   <p class="warn" role="alert" id="sge">${esc(S_.err)}</p></div>
+   <div class="df">${!q&&have?'<button class="btn danger" data-sg="del">Remove</button>':''}<span class="sp"></span><button class="btn" data-sg="close">${q?'Cancel':'Close'}</button>${E?`<button class="btn pri" data-sg="save">${q?'Save and continue':'Save signature'}</button>`:q?`<button class="btn pri" data-sg="sign"${S_.ok?'':' disabled'}>${esc(q.btn||'Sign and issue')}</button>`:''}</div>`};
+  const err=t=>{S_.err=t;const e=el.querySelector('#sge');if(e)e.textContent=t};
+  el.addEventListener('close',()=>{SGN=null;el.remove();done(S_.out)});
+  el.addEventListener('change',async e=>{
+   if(e.target.id==='sg_ok'){S_.ok=e.target.checked;el.querySelector('[data-sg=sign]').disabled=!S_.ok;return}
+   if(e.target.id!=='sg_file'||!e.target.files.length)return;const fl=e.target.files[0];read();S_.err='';try{S_.pic=await sgnInk(fl)}catch(x){S_.err=x.message||'This picture could not be used.'}draw()});
+  el.addEventListener('click',async e=>{const b=e.target.closest('[data-sg]');if(!b||b.disabled)return;const k=b.dataset.sg;read();
+   if(k==='close')return el.close();
+   if(k==='edit'){S_.edit=true;S_.ok=false;S_.err='';return draw()}
+   if(k==='sign'){if(!S_.ok)return;S_.out={...S_.pic,...S_.f,date:today()};return el.close()}
+   if(k==='del'){if(!await ask('Remove your signature? Documents already issued keep it.','Remove'))return;b.disabled=true;try{await sgnDoc().delete();toast('Signature removed.');el.close()}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}return}
+   if(k==='save'){if(!S_.pic)return err('Upload a picture of your signature first.');if(!S_.f.name)return err('Enter your name as it should print.');
+    b.disabled=true;try{await sgnDoc().set({...S_.pic,...S_.f,at:new Date().toISOString()});S_.have=S_.pic;S_.edit=false;S_.err='';if(q)draw();else{toast('Signature saved. You will be asked to sign each time you issue.');el.close()}}catch(x){console.error(x);b.disabled=false;err(saveErr(x))}}});
+  draw();el.showModal();
+ });
 }
 
 /* ---------- the email that goes with an issued document (Jan 1) ----------
@@ -5239,7 +5307,7 @@ const mtOf=t=>{const s=(S.mailtpl||{})[t];return s&&s.subj&&s.body?{subj:s.subj,
 const mlOk=e=>/^[^\s@<>;,"]+@[^\s@<>;,"]+\.[^\s@<>;,"]+$/.test(String(e||'').trim());
 function mlMake(it,p,tpl){
  const g=distOf(it),seen=new Set(),pick=L=>L.filter(d=>mlOk(d.email)).map(d=>d.email.trim()).filter(e=>{const k=e.toLowerCase();return seen.has(k)?false:seen.add(k)}),to=pick(g.to),cc=pick(g.cc);
- const first=[...new Set(g.to.filter(d=>mlOk(d.email)).map(d=>String(d.name||'').trim().split(/\s+/)[0]).filter(Boolean))],who=MYNAME||it.rby||'';
+ const first=[...new Set(g.to.filter(d=>mlOk(d.email)).map(d=>String(d.name||'').trim().split(/\s+/)[0]).filter(Boolean))],who=it.sgn&&it.sgn.by===ME?it.sgn.name:MYNAME||it.rby||'';
  const v={number:ref(it,p),title:it.title,project:p.name,'project no':p.no,contractor:p.contractor,contact:first.length>3?'all':first.length>1?first.slice(0,-1).join(', ')+' and '+first[first.length-1]:first[0]||'',date:fdLong((it.type==='RFI'?it.rdate:it.closed)||today()),'spec section':it.spec,result:resNorm(it.result),'price and time':RFI_IMPT[it.impact]||'',sender:who,position:sigOf(who).p};
  const line=l=>{let n=0,got=0;const t=l.replace(/\{([^{}\n]{1,40})\}/g,(m,k)=>{k=k.trim().toLowerCase();if(!(k in v))return m;n++;const x=String(v[k]||'').replace(/\s+/g,' ').trim();if(x)got++;return x});return n&&!got?null:n?t.replace(/ {2,}/g,' ').replace(/ +([,.;:])/g,'$1').trim():l};
  return {to,cc,none:[...g.to,...g.cc].filter(d=>!mlOk(d.email)).map(d=>d.name||d.co||d.email),subj:line(tpl.subj)||'',body:tpl.body.split('\n').map(line).filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
@@ -5665,17 +5733,17 @@ async function subReviewSheet(it,notes,res,by,date){
 }
 async function mkExport(finish){
  if(MK.ed)mkEdClose(true);const it=MK.it,p=P();
- if(finish){if(!await ask(`Issue ${ref(it,p)} to the contractor as “${MK.res}”?\n\nThis saves the markups, sets the status to Returned and makes the returned PDF.${MK.stamp.ok?'':'\n\nThe stamp wording has not been confirmed yet.'}`,'Issue'))return}
+ let sg=null;if(finish){sg=await sgnAsk({ref:ref(it,p),as:MK.res,text:'This saves the markups, signs the review, sets the status to Returned and makes the returned PDF and the email.',warn:MK.stamp.ok?[]:['The stamp wording has not been confirmed yet.'],cur:MK.by});if(!sg)return;MK.by=sg.name}
  await mkSaveNow().catch(()=>{});
  mkStat('Building the PDF…');
  const L=await loadPdfLib(),out=await L.PDFDocument.create();
  const notes=[];MK.files.forEach(f=>Object.entries((MK.marks[f.id]||{}).pages||{}).forEach(([pg,a])=>a.forEach(s=>{if(s.k==='note'&&String(s.t||'').trim())notes.push({n:s.n,t:s.t,where:(f.name||'File')+' · sheet '+pg})})));notes.sort((a,b)=>a.n-b.n);
- const sheet=await L.PDFDocument.load(MK.rfi?await markSheet(it,notes):await subReviewSheet(it,notes,MK.res,MK.by,MK.date));(await out.copyPages(sheet,sheet.getPageIndices())).forEach(x=>out.addPage(x));
+ const sheet=await L.PDFDocument.load(MK.rfi?await markSheet(it,notes):await subReviewSheet(sg?{...it,_sig:sg}:it,notes,MK.res,MK.by,MK.date));(await out.copyPages(sheet,sheet.getPageIndices())).forEach(x=>out.addPage(x));
  for(const f of MK.files){mkStat('Adding '+(f.name||'file')+'…');try{await mkMarkDoc(L,out,f,(MK.marks[f.id]||{}).pages||{})}catch(e){console.error(e);mkStat((f.name||'A file')+' could not be added: '+(e.message||e))}}
  const bytes=await out.save(),name=`${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''} - ${finish?'reviewed':'markups'}.pdf`.replace(/\s+-/,' -');
  if(finish){
   const a=await storePdf(bytes),now=new Date().toISOString();
-  const u={status:'Returned',result:MK.res,rby:MK.by,closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
+  const u={status:'Returned',result:MK.res,rby:MK.by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:MK.date||today(),ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+MK.res+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'})`:'')}].slice(-60)};
   try{await db.doc('items/'+MK.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[MK.id])Object.assign(S.items[MK.id],u)}catch(e){mkStat('The PDF was made but the submittal could not be updated.')}
   mkStat(a?'Returned. PDF saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');mkSide();
  }else mkStat('PDF ready.');
@@ -9143,7 +9211,7 @@ dlg.addEventListener('close',()=>{pend=0});
  try{dl=await claude.use('downloads')}catch(e){}
  try{assets=await claude.use('assets')}catch(e){}
  txBoot();spcBoot();
- if(user){try{ME=await user.id()}catch(e){};if(ME&&user.profiles)user.profiles([ME]).then(ps=>{MYNAME=(ps&&ps[ME]&&ps[ME].name)||'';if(MYNAME)render()}).catch(()=>{});try{const c=await user.can('data.write');CAN=c!==false}catch(e){}}
+ if(user){try{ME=await user.id()}catch(e){};if(ME&&user.profiles)user.profiles([ME]).then(ps=>{MYNAME=(ps&&ps[ME]&&ps[ME].name)||'';if(MYNAME)render()}).catch(()=>{});try{const c=await user.can('data.write');CAN=c!==false}catch(e){};{const b=document.getElementById('mysig');if(b){b.hidden=!(ME&&CAN);b.onclick=()=>sgnOpen()}}}
  jbBoot();
  $('#newp').hidden=!CAN;
  let got=0;const fresh=()=>{if(++got>=9){S.ready=1;clearTimeout(timer)}};
@@ -11351,12 +11419,12 @@ async function docRun(x,b){
 async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
  if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
- if(!await ask(`Issue ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this issues it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Issue'))return;
+ const sg=await sgnAsk({ref:ref(it,p),as:it.result,text:`This saves the submittal, signs the review, sets the status to Returned and makes the returned PDF and the email.${it.status==='Returned'?' It was already returned; this issues it again with the current comments.':''}`,cur:it.rby});if(!sg)return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');
- const by=await subWho(it),date=today(),{bytes,notes}=await subReviewBytes(it,it.result,by,date);
+ const by=sg.name,date=today(),{bytes,notes}=await subReviewBytes({...it,_sig:sg},it.result,by,date);
  const a=await storePdf(bytes),now=new Date().toISOString();
- const u={status:'Returned',result:it.result,rby:by,closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
+ const u={status:'Returned',result:it.result,rby:by,pcred:sg.c,ppos:sg.p,sgn:sgnMark(sg),closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review signed by '+sg.name+' and returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
  try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
  await save(retFile(it),pdfBlob(bytes));
  drawItem();try{render()}catch(e){}
@@ -12050,6 +12118,9 @@ label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:
 .subft .subft2 .sp{flex:1}
 .saifa [data-sai=cmp]{margin-right:4px}
 @media (max-width:900px){.subft{gap:6px}.subft .subres{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.subft .scres{flex-wrap:nowrap}.subft .subres>*,.subft .scres .btn{flex:none}#dlg .df .btn{min-height:44px;padding-inline:10px;font-size:14px}#dlg .df:has([data-subx]) .btn[data-a=close]{display:none}}
+#sgw{width:min(560px,96vw);max-height:92vh;overflow:auto}#sgw .warn:empty{display:none}
+#sgw .sgp{background:#fff;color:#5c5e61;border:1px solid var(--line);border-radius:12px;height:130px;display:flex;align-items:center;justify-content:center;padding:12px;margin-top:10px}#sgw .sgp img{max-width:100%;max-height:100%}
+#sgw .sgc{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15.5px;cursor:pointer}#sgw .sgc input{width:22px;height:22px;flex:none}#sgw label.btn{display:inline-flex;align-items:center;cursor:pointer}
 #mlw{width:min(720px,96vw);max-height:92vh;overflow:auto}
 #mlw .mlr{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}#mlw .mlb{align-items:start}
 #mlw .mlr .f{width:100%;min-height:44px;padding:9px 13px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);color:var(--ink);font:inherit;font-size:15px}#mlw .mlr .f:focus{border-color:var(--sky)}#mlw textarea.f{resize:vertical}#mlw .mlr label{font-weight:600;font-size:14px}#mlw .mlb label{padding-top:10px}#mlw .warn:empty{display:none}

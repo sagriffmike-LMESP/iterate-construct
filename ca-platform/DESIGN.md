@@ -219,6 +219,14 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - The copy button names the project. A PDF whose name starts with another project's number is stopped, with an offer to copy it to that project's folder.
 - `SPD` holds the site address and drive id; they are placeholders in this repository.
 
+## Signatures (Jan 1)
+- **Everyone uploads their own**, with the pen button in the header or the first time they issue. The photo or scan is turned into ink on a clear background and cut to size. It is stored in `data/users/<id>/signature`, which nobody else can read, the owner included.
+- **Issue asks the signed-in person to sign**: their signature, name, position and date, and a box to tick before **Sign and issue** works. The signature and date are then drawn on the PDF as it is made, before it is stored and emailed. Cancel leaves the document as it was.
+- **The signature always belongs to the name beside it.** If Issued By names someone else, the prompt says it will change to the signer.
+- **The record keeps who signed and when** (`sgn`, and the history), not the picture. Preview and PDF make unsigned copies; the issued PDF is the signed one.
+- **Owner forms**: place the Signature field on the form. If it isn't placed, the signature goes on an attached page.
+- Code: `sgnGet()` (own signature), `sgnAsk(q)` (prompt), `it._sig` on the copy passed to the PDF functions, `offSign(rows, sig)` (drawing).
+
 ## The email that goes with an issued document (Jan 1)
 - **Issue starts an Outlook draft; the platform never sends it.** It covers RFI responses and submittal reviews, from the form, Preview, and the markup viewer. **Email** in the form's footer drafts it again with the issued PDF.
 - **Addresses come from the document's distribution list**, To and Cc as marked (`distOf`). RFIs and submittals now have that list; until one is saved it starts with the contractor's people. Anyone marked without an email address is named, not skipped silently.
