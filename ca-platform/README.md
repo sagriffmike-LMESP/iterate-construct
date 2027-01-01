@@ -23,7 +23,7 @@ user's folder, with a `Project files.html` list that opens without the platform.
 the person chooses. Paths are never printed in issued PDFs. **Offline files** covers every file
 of the project: linked server files, attachments, issued PDFs, the schedule, contract and O&M documents, and site photos. The Windows app
 saves them on the computer, and **Copy to SharePoint** puts them in the project's SharePoint folder, where the OneDrive app on iPhone and
-Android can keep them offline. Both use the office server's project folders (`04-CA` and its subfolders; the map is `PF_T` in the page).
+Android can keep them offline. Both use the office server's project folders (`04-CA` and its subfolders; the list is `PF_TREE` in the page). Drawings, specifications and contract documents go in `04-CA/00-Contract Documents`, and O&M documents in `04-CA/08-SUBMITTALS/12-Close Out`.
 The platform itself needs a connection on phones.
 
 **Office templates** (Admin portal › Office templates) hold the wording printed on documents, owner forms, email templates
