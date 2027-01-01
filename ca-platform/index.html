@@ -201,6 +201,7 @@ td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip.soon{background:color-mix(in srgb,var(--acci) 14%,transparent);color:var(--acci)}
 .chip.ok{color:var(--ok)}
 .chip.ours{background:var(--accsoft);color:var(--sky);font-weight:600}
+.balls{display:flex;flex-wrap:wrap;gap:4px 6px}
 .empty{padding:28px;border:1px dashed var(--edge2);border-radius:20px;color:var(--mute);text-align:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
@@ -1891,6 +1892,9 @@ const ballOf=it=>{const o=openRev(it);if(o.length)return o[0].d;return it.ball||
 const isOpen=it=>TYPES[it.type]?.open.includes(it.status);
 const isOurs=(it,p)=>{const b=ballOf(it);return (isOpen(it)&&(b==='LM-ESP'||consultants(p).includes(b)))||(TYPES[it.type].ours||[]).includes(it.status)};
 const dueChip=(due,done)=>{if(!due)return '<span class="sub">—</span>';if(done)return esc(fd(due));const n=dd(today(),due);if(n<0)return `<span class="chip late">${-n}d late</span>`;if(n<=3)return `<span class="chip soon">${n===0?'Today':n+'d'}</span>`;return `<span class="sub">${esc(fd(due))}</span>`};
+/* consultants an item is out with, each once (earliest due date if sent twice) */
+const outTo=it=>{const m=new Map();openRev(it).forEach(r=>{const o=m.get(r.d);if(!o||(r.due||'9')<(o.due||'9'))m.set(r.d,r)});return [...m.values()]};
+const balls=(it,p)=>{const o=outTo(it);return o.length>1?`<div class="balls">${o.map(r=>ballChip(r.d,p)).join('')}</div>`:ballChip(ballOf(it),p)};
 const ballChip=(b,p)=>!b?'':`<span class="chip${b==='LM-ESP'||consultants(p).includes(b)?' ours':''}">${esc(b)}</span>`;
 const nextNum=(pid,type)=>Math.max(0,...itemsOf(pid).filter(i=>i.type===type).map(i=>+i.num||0))+1;
 
@@ -3006,12 +3010,12 @@ function projSelect(){
 function vDash(o){
  o=o||{};const multi=!!o.pids,pids=o.pids||(S.pid?[S.pid]:[]),mine=multi?!!o.mine:S.mine;
  if(!Object.keys(S.projects).length)return `<div class="empty"><h2 style="margin-bottom:8px">Start your first project</h2><p>Set the contract form and jurisdiction, add the team, and the register, changes, payments and closeout tools follow those settings.</p>${CAN?'<button class="btn pri" data-a="newp">Create a project</button>':''}</div>`;
- const desk=[],chase=[],cons={},certs=[],acts=[],dates=[];
+ const desk=[],chase=[],cons=[],certs=[],acts=[],dates=[];
  pids.forEach(pid=>{const p=pj(pid);
   itemsOf(pid).forEach(i=>{
    if(mine&&ME&&i.asg!==ME)return;
    if(isOurs(i,p))desk.push([p,i]);else if(isOpen(i)&&i.due&&dd(today(),i.due)<=2)chase.push([p,i]);
-   openRev(i).forEach(r=>(cons[r.d]=cons[r.d]||[]).push([p,i,r]));
+   const rv=outTo(i);if(rv.length)cons.push([p,i,rv,rv.map(r=>r.due).filter(Boolean).sort()[0]||'']);
   });
   actRows(pid).filter(r=>r.status!=='Done'&&(!mine||meWho(r.who))).forEach(r=>acts.push([p,r]));
   claimsOf(pid).filter(c=>['Received','Under review'].includes(c.status)).forEach(c=>certs.push([p,c,pcDates(p,c).cm]));
@@ -3021,8 +3025,10 @@ function vDash(o){
   schActs(pid).filter(a=>a.ms&&(+a.pct||0)<100&&a.finish>=today()&&a.finish<=addDays(today(),60,false)).forEach(a=>dates.push([p,'Schedule milestone: '+a.name,a.finish]));
  });
  const byDue=(a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'));
- desk.sort(byDue);chase.sort(byDue);
- const row=([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${ballChip(ballOf(i),p)}</td><td class="n">${dueChip(i.due)}</td></tr>`;
+ desk.sort(byDue);chase.sort(byDue);cons.sort((a,b)=>(a[3]||'9').localeCompare(b[3]||'9'));
+ const row=([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${balls(i,p)}</td><td class="n">${dueChip(i.due)}</td></tr>`;
+ /* one row per item; each consultant's own due date shows only when they differ */
+ const conRow=([p,i,rv,due])=>{const split=new Set(rv.map(r=>r.due||'')).size>1,sent=[...new Set(rv.map(r=>r.sent).filter(Boolean))].sort();return `<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}${sent.length?`<div class="sub">Sent ${esc(sent.map(fd).join(' and '))}</div>`:''}</td><td><div class="balls">${rv.map(r=>`<span>${ballChip(r.d,p)}${split?` <span class="sub">${r.due?'due '+esc(fd(r.due)):'no due date'}</span>`:''}</span>`).join('')}</div></td><td class="n">${dueChip(due)}</td></tr>`};
  const tbl=(rows,empty)=>rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:`<div class="empty">${empty}</div>`;
  return `${multi?'':dashTop(mine)}
  <div class="grid2">
@@ -3030,7 +3036,7 @@ function vDash(o){
  <section class="sec"><div class="sh"><h2>To chase</h2><span class="note">Items with the contractor or owner that are overdue or due within two days.</span></div>${tbl(chase,'Nobody else is late.')}</section>
  </div>
  <div class="grid2">
- <section class="sec"><div class="sh"><h2>With consultants</h2></div>${Object.keys(cons).length?Object.entries(cons).map(([d,l])=>`<div class="card" style="margin-bottom:10px"><b>${esc(d)}</b> <span class="sub">· ${l.length} out</span><table><tbody>${l.map(([p,i,r])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span> ${esc(i.title)}<div class="sub">Sent ${esc(fd(r.sent))}</div></td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<div class="empty">No reviews out with consultants.</div>'}</section>
+ <section class="sec"><div class="sh"><h2>With consultants</h2></div>${cons.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Consultants</th><th class="n">Due</th></tr></thead><tbody>${cons.map(conRow).join('')}</tbody></table>`:'<div class="empty">No reviews out with consultants.</div>'}</section>
  <section class="sec"><div class="sh"><h2>Payment certificates to issue</h2></div>${certs.length?`<table class="stack"><thead><tr><th>Claim</th><th>Received</th><th class="n">Comments due</th></tr></thead><tbody>${certs.map(([p,c,by])=>`<tr class="go" data-claim="${esc(c.id)}" data-pid="${esc(c.pid)}"><td><span class="ref">Claim ${esc(c.num)}</span><div class="sub">${esc(p.no||p.name)} · period to ${esc(fd(c.period))}</div></td><td>${esc(fd(c.received))}</td><td class="n">${dueChip(by)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No progress claims waiting.</div>'}
  <div class="sh" style="margin-top:26px"><h2>Key dates</h2></div>${dates.length?`<table class="stack"><tbody>${dates.sort((a,b)=>a[2].localeCompare(b[2])).map(([p,l,d])=>`<tr><td>${esc(l)}<div class="sub">${esc(p.no||p.name)}</div></td><td class="n">${dueChip(d)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Add substantial performance dates under Project &amp; team.</div>'}</section>
  </div>
