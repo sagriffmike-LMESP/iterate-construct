@@ -7,7 +7,7 @@ It runs as a shared claude.ai artifact backed by the artifact's team database. T
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app in one page: Home page and project dashboards, RFIs, submittals (auto-fill from the contractor's PDF, preliminary review by Claude, comments compared with their sources, LM-ESP stamp), changes on the office templates with consultant PDFs attached, progress claims and certificates, drawings and specifications (background uploads, delete / update), Contract, Building code library, O&M review, and the restricted Admin portal. jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs |
+| `index.html` | The whole app in one page: Home page and project dashboards, RFIs, submittals (auto-fill from the contractor's PDF, preliminary review by Claude, comments compared with their sources, LM-ESP stamp), changes on the office templates with consultant PDFs attached, progress claims and certificates, drawings and specifications (background uploads, delete / update), Contract, Building code library, O&M review, warranty work orders, and the restricted Admin portal. jsPDF, pdf.js, pdf-lib and SheetJS load from cdnjs |
 | `tools/align.py` | Lines up a revised sheet with its previous revision |
 | `tools/ca_import.py` | Finds revised architectural sheets in new PDFs (SIs, CDs, COs, reissues) and imports them |
 | `tools/revise.py` | Imports revised sheets into a project's drawing set (`p/<key>/`) |
