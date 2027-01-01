@@ -7923,23 +7923,46 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]')
 
 /* keep every field's text visible */
 const fitC=document.createElement('canvas').getContext('2d');
+/* measuring a text box collapses it for a moment; near the bottom of a page that would pull the page up, so put it back */
+function holdScroll(fn){const d=$('#dlg'),t=d.scrollTop,y=scrollY;try{fn()}finally{if(d.scrollTop!==t)d.scrollTop=t;if(scrollY!==y)scrollTo(scrollX,y)}}
 function fitAll(root){
- root=root||document;
+ root=root||document;holdScroll(()=>{
  root.querySelectorAll('.fg label:not(.w):not(.cb)').forEach(l=>{const e=l.querySelector('select,textarea.one,input:not([type=checkbox]):not([type=date]):not([type=file])');if(!e||!e.offsetParent)return;const cs=getComputedStyle(e);fitC.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const t=e.tagName==='SELECT'?((e.selectedOptions[0]||{}).text||''):(e.value||e.placeholder||'');const avail=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(e.tagName==='SELECT'?22:0);
   if(fitC.measureText(t).width>avail)l.classList.add('w')});
  root.querySelectorAll('textarea').forEach(t=>{if(!t.offsetParent||t.closest('.mked'))return;t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px'});
+ });
 }
 let fitQ=0;const fitSoon=()=>{if(fitQ)return;fitQ=requestAnimationFrame(()=>{fitQ=0;try{fitAll(document)}catch(e){}})};
 new MutationObserver(fitSoon).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('toggle',fitSoon,true);window.addEventListener('resize',fitSoon);
-document.addEventListener('input',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;if(t.classList.contains('one')&&/\n/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/\s*\n+\s*/g,' ');try{t.setSelectionRange(p,p)}catch(err){}}t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px';const l=t.closest('.fg label');if(l&&!l.classList.contains('w')&&t.scrollHeight>t.clientHeight+4)fitSoon()},true);
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName!=='TEXTAREA')return;if(t.classList.contains('one')&&/\n/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/\s*\n+\s*/g,' ');try{t.setSelectionRange(p,p)}catch(err){}}holdScroll(()=>{t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px'});const l=t.closest('.fg label');if(l&&!l.classList.contains('w')&&t.scrollHeight>t.clientHeight+4)fitSoon()},true);
 document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')fitSoon()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('one'))e.preventDefault()},true);
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
 /* Document forms open inline in the page (a non-modal pane over the main area, next to the sidebar), not as pop-up dialogs. */
-function openDlg(html){dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}dlg.scrollTop=0}
+/* A form redraws itself after most clicks (adding a row, a drop-down that changes other fields). A redraw of the form that is
+   already open, at the same step, keeps its place: scroll position, scrolled lists inside it and opened sections. Anything else
+   (another record, another step) starts at the top. */
+let dlgD=null,dlgK='';
+const dlgKey=()=>D?[D.kind,D.ak,D.id||D.rid||D.job,D.step,...['tx','lf','sto'].map(k=>D[k]?k+':'+D[k].step:'')].join('|'):'';
+const dlgParts=()=>{const n={},k=(e,t)=>{t=e.tagName+t;n[t]=(n[t]||0)+1;return t+'#'+n[t]},m=new Map();
+ dlg.querySelectorAll('.db details').forEach(e=>{const s=e.querySelector('summary');m.set(k(e,(s?s.textContent:'').replace(/[\d().,$%]+/g,'').trim()),e)});
+ dlg.querySelectorAll('.db div,.db ul,.db ol').forEach(e=>m.set(k(e,'.'+e.className),e));return m};
+function dlgPlace(){
+ const k=dlgKey(),same=dlg.open&&!!D&&k===dlgK&&(dlgD===D||!!(D.id||D.rid||D.job));dlgD=D;dlgK=k;
+ if(!same)return ()=>{dlg.scrollTop=0};
+ const top=dlg.scrollTop,left=dlg.scrollLeft,a=document.activeElement,find=a&&a.type==='search'&&dlg.contains(a),was=[];
+ dlgParts().forEach((e,id)=>{const o=e.tagName==='DETAILS'&&e.open,t=find?0:e.scrollTop,l=e.scrollLeft;if(o||t||l)was.push([id,o,t,l])});
+ return ()=>{
+  const now=was.length?dlgParts():null;
+  was.forEach(([id,o])=>{const e=now.get(id);if(e&&o)e.open=true});
+  try{fitAll(dlg)}catch(e){}
+  was.forEach(([id,,t,l])=>{const e=now.get(id);if(e){if(t)e.scrollTop=t;if(l)e.scrollLeft=l}});
+  dlg.scrollTop=top;dlg.scrollLeft=left}
+}
+function openDlg(html){const place=dlgPlace();dlg.classList.remove('wide');dlg.innerHTML=html;{const h=dlg.querySelector('.dh h3'),m=h&&h.textContent.trim().match(/^(RFI|SUB|SI|PCN|PC|CD|CO|Q|QT|FSR|MIN)(?=[-\s\d]|$)/);if(m){dlg.dataset.kind=m[1];h.dataset.k=m[1]}else delete dlg.dataset.kind}{const h=dlg.querySelector('.dh');if(h&&!h.querySelector('[data-a=close]'))h.insertAdjacentHTML('afterbegin','<button class="btn sm dback" data-a="close" title="Back to the list (Esc)">← Back</button>')}if(!dlg.open){try{dlg.show()}catch(e){dlg.setAttribute('open','')}document.body.classList.add('dlg-on')}place()}
 function closeDlg(){D=null;try{dlg.close()}catch(e){dlg.removeAttribute('open')}document.body.classList.remove('dlg-on')}
 dlg.addEventListener('close',()=>document.body.classList.remove('dlg-on'));
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||!dlg.open||document.querySelector('dialog[open]:modal'))return;e.preventDefault();closeDlg()});
