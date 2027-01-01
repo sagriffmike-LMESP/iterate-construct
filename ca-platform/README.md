@@ -24,6 +24,11 @@ the person chooses. Paths are never printed in issued PDFs. **Copy for phones**
 puts the linked files in `Linked documents` in the project's SharePoint folder, where the OneDrive app on iPhone and Android can keep
 them offline. The platform itself needs a connection on phones.
 
+**Office templates** (Admin portal › Office templates) hold the wording printed on documents, owner forms, email templates
+and the office file library, for every project. Everyone can read them under Resources. The artifact's database rules must
+include `offtpl`, `oforms` and `mailtpl` with read `view` and write `admin`, so that only Editors and the owner can change
+them. The portal permission "Edit office templates" decides which of those people may; the page checks that part.
+
 Project data (drawing sheets, specs, the database) is not kept in this repository.
 
 **SharePoint address:** `index.html` here is the live page with the office's SharePoint address replaced by
