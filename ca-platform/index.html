@@ -7519,11 +7519,9 @@ function spdFolder(L,p){const no=String(p.no||'').trim(),nm=spdNorm(p.name),D_=L
  return (no&&D_.find(x=>x.name.trim().toLowerCase().startsWith(no.toLowerCase())&&!/^[a-z0-9]/i.test(x.name.trim().slice(no.length))))||(nm&&D_.find(x=>spdNorm(x.name)===nm))||null}
 async function spdFind(p){
  const f=spdFolder(await spdLs(SPD.root),p);if(!f)return {folder:null,files:[]};
- /* the agreement and conditions are in the same folder; the records of copied files tell them apart */
- const mine=new Set(((p.lkph||{}).L||[]).filter(r=>r.f===PF_CD).map(r=>(r.f.replace(/\\/g,' / ')+' / '+r.n).toLowerCase()));
  const files=[],web=SPD.web+'/'+encodeURIComponent(f.name);let q=[{uri:f.uri,web,path:''}],n=0,more=false;
  while(q.length){if(n>=25){more=true;break}n++;const d=q.shift();
-  for(const x of await spdLs(d.uri)){const w=d.web+'/'+encodeURIComponent(x.name);if(x.dir){/* the documents filed in the CA folders are not drawings or specifications */if(d.path===PF_CA&&x.name!=='Contract Documents'||!d.path&&/^(linked documents|08-photos)$/i.test(x.name))continue;q.push({uri:x.uri,web:w,path:(d.path?d.path+' / ':'')+x.name})}else if(/\.pdf$/i.test(x.name)&&!mine.has((d.path+' / '+x.name).toLowerCase()))files.push({name:x.name,size:x.size,web:w+'?web=1',path:d.path,spec:/\bspecs?\b|specification|project manual/i.test((d.path+' '+x.name).replace(/_/g,' '))})}}
+  for(const x of await spdLs(d.uri)){const w=d.web+'/'+encodeURIComponent(x.name);if(x.dir){/* of the CA folders, only the drawings and the project manual are listed */const cd=PF_CD.replace('\\',' / ');if(d.path===PF_CA&&x.name!==PF_CD.split('\\')[1]||d.path===cd&&/^01-/.test(x.name)||!d.path&&/^(linked documents|08-photos)$/i.test(x.name))continue;q.push({uri:x.uri,web:w,path:(d.path?d.path+' / ':'')+x.name})}else if(/\.pdf$/i.test(x.name)&&d.path!==PF_CD.replace('\\',' / '))files.push({name:x.name,size:x.size,web:w+'?web=1',path:d.path,spec:/\bspecs?\b|specification|project manual/i.test((d.path+' '+x.name).replace(/_/g,' '))})}}
  files.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})||a.name.localeCompare(b.name,undefined,{numeric:true}));
  return {folder:{name:f.name,web},files,more}}
 const spdErr=e=>({server_not_connected:'Connect Microsoft 365 in your Claude settings (Connectors) to see the list here.',needs_reauth:'Your Microsoft 365 connection has expired. Reconnect it in your Claude settings (Connectors), then try again.',selection_required:'You have more than one Microsoft 365 connection. Choose which one this page may use, then try again.',not_in_manifest:'Microsoft 365 is not allowed for this page, so the list can’t be shown.',consent_required:'Allow Microsoft 365 for this page to see the list.',approval_required:'Allow the Microsoft 365 request to see the list.',tool_error:`SharePoint did not open the list. You may need to be added to the ${SPD.site} site.`})[e&&e.code]||'SharePoint could not be read just now. Try again in a minute.';
@@ -7546,7 +7544,7 @@ function drawSpd(){
    linked, or drawing sets or a project manual are added or updated, the same PDFs are copied into the project's folder in the Contract Admin
    library that OneDrive syncs to this computer, and OneDrive uploads them. Nothing is replaced or deleted: a PDF already there with the same
    size is skipped, and a different one with the same name is saved beside it with the date. */
-const SPC={fs:null,os:null,cp:null,inst:'',stat:{},q:Promise.resolve()};
+const SPC={spec:new WeakSet(),fs:null,os:null,cp:null,inst:'',stat:{},q:Promise.resolve()};
 const spcJoin=(a,b)=>a.replace(/[\\/]+$/,'')+'\\'+b,spcDir=d=>d.isDirectory||d.isSymbolicLink;
 const spcLs=async p=>{try{return await SPC.fs.readdir(p)}catch(e){return []}};
 async function spcBoot(){try{const d=await claude.use('desktop');if(!d)return;
@@ -7576,8 +7574,8 @@ async function spcProj(p){const root=await spcRoot(),had=spdFolder((await spcLs(
 async function spcCopy(pid,files,no0){
  const p={...pj(pid)};if(!p.no&&no0)p.no=no0;const say=(t,bad)=>{SPC.stat[pid]={t,bad};if(D&&D.kind==='spd'&&D.data.pid===pid&&!D.data.busy)drawSpd()};
  if(!p.no&&!p.name){say('Give the project a number, then copy the PDFs from here.',1);return}
- try{say('Copying to SharePoint…');const {dir:top}=await spcProj(p),dir=spcJoin(top,PF_CD),tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];await SPC.fs.mkdir(dir,{recursive:true});
-  for(const f of files){let to=spcJoin(dir,f.name);const was=spcJoin(top,f.name),at0=await SPC.fs.stat(was).catch(()=>null);if(at0&&at0.size===f.size&&!await SPC.fs.exists(to)){try{await SPC.fs.rename(was,to)}catch(e){console.warn('move',f.name,e)}same++;continue}say(`Copying ${f.name} (${n+same+bad.length+1} of ${files.length})…`);
+ try{say('Copying to SharePoint…');const {dir:top}=await spcProj(p),tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];
+  for(const f of files){const dir=spcJoin(top,pfSet(f.name,SPC.spec.has(f)));await SPC.fs.mkdir(dir,{recursive:true});let to=spcJoin(dir,f.name);const was=spcJoin(top,f.name),at0=await SPC.fs.stat(was).catch(()=>null);if(at0&&at0.size===f.size&&!await SPC.fs.exists(to)){try{await SPC.fs.rename(was,to)}catch(e){console.warn('move',f.name,e)}same++;continue}say(`Copying ${f.name} (${n+same+bad.length+1} of ${files.length})…`);
    try{let k=0,skip=false;while(await SPC.fs.exists(to)){if((await SPC.fs.stat(to)).size===f.size){skip=true;break}to=spcJoin(dir,f.name.replace(/\.pdf$/i,'')+` (${today()}${k?' '+(k+1):''}).pdf`);k++}
     if(skip){same++;continue}await spcPut(f,to,spcJoin(tmpd,'ic-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.pdf'));n++}
    catch(e){console.warn('SharePoint copy',f.name,e);bad.push(f.name+': '+(e.message||e))}}
@@ -7586,7 +7584,7 @@ async function spcCopy(pid,files,no0){
  catch(e){console.warn('SharePoint copy',e);const t='The PDFs were not copied to SharePoint: '+(/^EPERM/.test(e.message||'')?'this app was not allowed to use files on this computer.':(e.message||e));say(t,1);toast(t)}}
 /* the drawing and specification PDFs of an upload, one copy at a time */
 function spcJob(J,files){if(!SPC.fs)return;let L=files||[];
- if(J.kind==='lf'){const l=J.L||{};L=[...(l.draw||[]),...(l.spec||[])].map(x=>files[x.fx])}else if(!['ads','spec','specupd'].includes(J.kind))return;
+ if(J.kind==='lf'){const l=J.L||{};L=[...(l.draw||[]),...(l.spec||[])].map(x=>files[x.fx]);(l.spec||[]).forEach(x=>files[x.fx]&&SPC.spec.add(files[x.fx]))}else if(!['ads','spec','specupd'].includes(J.kind))return;else if(J.kind!=='ads')L.forEach(f=>SPC.spec.add(f));
  spcAdd(J.pid,L,J.kind==='lf'&&J.L&&J.L.setNo)}
 /* a PDF whose name starts with another project's number is probably meant for that project: ask before copying it */
 const spcOwn=(f,no)=>{no=String(no||'').trim();return no.length>2&&f.name.toLowerCase().startsWith(no.toLowerCase())&&!/^\d/.test(f.name.slice(no.length))};
@@ -7727,11 +7725,19 @@ async function lkRoot(){if(!LK.home)LK.home=(await SPC.os.info()).homedir;return
    issued PDFs, the schedule, contract and O&M documents, and site photos. Each is {p: key, d: folder, n: name, t: what it belongs to, v: version}.
    The key is the server path, /_blob/<asset> for a stored file, or gen:… for a PDF that is made again when it is copied.
    A server file under the project's number folder keeps its own folder and name; everything else goes by its type, as on the server. */
-const PF_CA='04-CA',PF_CD=PF_CA+'\\Contract Documents',PF_OM=PF_CA+'\\08-SUBMITTALS\\Closeout',PF_T={FSR:'01-FSR',PC:'02-PCN',CO:'03-CO',CD:'04-CD',RFI:'05-RFI',SI:'06-SI',SUB:'08-SUBMITTALS',MIN:'09-Const.MIN',SCH:'10-Const.SCH',CERT:'11-CFP',WWO:'14-WWO'};
-const PF_D={FSR:['01-Arch','02-Struct','03-Mech','04-Elect','05-Landscape-LEED','06-Civil'],SUB:['01-Arch','02-Struct','03-Mech','04-Elect','05-Land','06-Civil']};
-const PF_TREE=[...Object.values(PF_T).flatMap(d=>{const t=Object.keys(PF_T).find(k=>PF_T[k]===d);return PF_D[t]?PF_D[t].map(x=>d+'\\'+x):[d]}),...PF_D.FSR.slice(0,4).map(x=>'07-IIT\\'+x),'12-SP','13-WPD\\01-Letter','13-WPD\\02-Transmittal','13-WPD\\03-Special'].map(d=>PF_CA+'\\'+d).concat(PF_CD,PF_OM,'08-PHOTOS\\FieldNotes','08-PHOTOS\\PunchLists');
+const PF_CA='04-CA',PF_CD=PF_CA+'\\00-Contract Documents',PF_OM=PF_CA+'\\08-SUBMITTALS\\12-Close Out',PF_T={FSR:'01-FSR',PC:'02-PCN',CO:'03-CO',CD:'04-CD',RFI:'05-RFI',SI:'06-SI',SUB:'08-SUBMITTALS',MIN:'09-Const.MIN',SCH:'10-Const.SCH',CERT:'11-CFP',WWO:'14-WWO'};
+const PF_D={FSR:['01-Arch','02-Struct','03-Mech','04-Elect','05-Landscape','06-Civil'],SUB:['01-Arch','02-Struct','03-Mech','04-Elect','05-Land','06-Civil']};
+/* the office's folders, spelled as they are on the server so that both stay the same */
+const PF_TREE=Object.entries({'00-Contract Documents':['01-Contracts','02-Drawings','03-Project Manual','04-AR Drawings'],
+ '01-FSR':[...PF_D.FSR,'07-Kitchen & Laundry','08-LEED Sustainability','09-Cx Agent','10-Contractor Responses','11-Other'],'02-PCN':[],'03-CO':[],'04-CD':[],'05-RFI':[],'06-SI':[],
+ '07-IIT':['01-Arch','02-Struct','03-Mech','04-Elect','05-Landscape','06-Civil','07-Environmental','08-CX Reports','09-LEED Sustanability','10-Other'],
+ '08-SUBMITTALS':[...PF_D.SUB,'07-Kitchen & Laundry','08-LEED Sustanability','09-Owner Furnished Products','10-NIC','11-Start Up','12-Close Out'],
+ '09-Const.MIN':['01-Construction Site Meetings','02-Pre Install and Mockups','03-Other'],'10-Const.SCH':[],'11-CFP':[],'12-Substantial Occupancy':[],
+ '13-WPD':['01-Letter','02-Transmittal','03-Special','04-Notices in Writting'],'14-WWO':[],'15-Permits':[]}).flatMap(([d,L])=>L.length?L.map(x=>PF_CA+'\\'+d+'\\'+x):[PF_CA+'\\'+d]).concat('08-PHOTOS\\FieldNotes','08-PHOTOS\\PunchLists');
+/* the folder of a full drawing or specification PDF */
+const pfSet=(n,spec)=>PF_CD+(spec||/\bspecs?\b|specification|project manual/i.test(String(n).replace(/_/g,' '))?'\\03-Project Manual':'\\02-Drawings');
 const pfDisc=s=>{s=String(s||'');return /struct/i.test(s)?1:/mech|plumb|fire prot|hvac/i.test(s)?2:/elec/i.test(s)?3:/land/i.test(s)?4:/civil/i.test(s)?5:0};
-function pfDir(i){const o=i.type==='QT'?S.items[i.for]:null,t=i.type==='QT'?(o&&PF_T[o.type]?o.type:'PC'):i.type;return PF_CA+(PF_T[t]?'\\'+PF_T[t]+(PF_D[t]?'\\'+PF_D[t][pfDisc(i.disc)]:''):'')}
+function pfDir(i){const o=i.type==='QT'?S.items[i.for]:null,t=i.type==='QT'?(o&&PF_T[o.type]?o.type:'PC'):i.type;return PF_CA+(PF_T[t]?'\\'+PF_T[t]+(PF_D[t]?'\\'+PF_D[t][pfDisc(i.disc)]:t==='MIN'?/pre-?\s?install|mock-?\s?up/i.test(i.title||'')?'\\02-Pre Install and Mockups':'\\01-Construction Site Meetings':''):'')}
 function pfMirror(p,path){
  const s=lkDir(path).replace(/\\$/,'').split('\\').filter(Boolean),no=String(p.no||'').trim().toLowerCase();
  let k=no.length>2?s.findIndex(x=>{x=x.toLowerCase();return x.startsWith(no)&&!/^[a-z0-9]/.test(x.slice(no.length))}):-1;
@@ -7754,7 +7760,7 @@ function pfOf(pid){
  claimsOf(pid).filter(c=>c.status==='Certified').forEach(c=>{const d=PF_CA+'\\'+PF_T.CERT,t='Certificate for payment '+c.num,src=[c,p.no,p.name,p.sum];
   gen('cert:'+c.id,d,`${p.no||'Project'} ${pcCertTitle(p,c)}.pdf`,t,src,()=>pcCertPdf(c));if(c.nnp&&p.prov==='MB')gen('nnp:'+c.id,d,`${p.no||'Project'} Notice of Non-Payment - Progress claim ${c.num}.pdf`,t,src,()=>pcNnpPdf(c))});
  const sc=schOf(pid);if(sc&&sc.pdf)blob(sc.pdf.a,PF_CA+'\\'+PF_T.SCH,sc.pdf.name||'Schedule.pdf','Construction schedule');
- ctDocs(pid).forEach(x=>blob(x.a,PF_CD,x.name||x.title+'.pdf','Contract'));
+ ctDocs(pid).forEach(x=>blob(x.a,PF_CD+'\\01-Contracts',x.name||x.title+'.pdf','Contract'));
  ((omOf(pid)||{}).revs||[]).forEach(v=>(v.files||[]).forEach(f=>{const s=String(f.r||'').split('/').slice(0,-1).map(pfName);blob(f.a,[PF_OM,'Rev '+(v.n??0),...s].join('\\'),f.name,'O&M manual')}));
  if(hpId(p))blob(hpId(p),'08-PHOTOS','Project photo.jpg','Project photo',{ph:1});
  Object.values(S.pphRaw||{}).filter(x=>x.pid===pid).forEach(x=>{const b=S.pins[x.item]||{},df=DEFK.includes(b.kind),when=b.rday||dayOf(x.at);
@@ -7856,7 +7862,9 @@ async function lkPhone(){
   const by=new Map(recs.map(r=>[lkKey(r.p),r])),old=new Map(recs.filter(r=>!keys.has(lkKey(r.p))).map(r=>[abs(r).toLowerCase(),r]));
   for(const d of PF_TREE)await SPC.fs.mkdir(spcJoin(base,d),{recursive:true});
   /* drawing and specification PDFs that were put straight in the project folder go with the contract documents */
-  for(const x of await spcLs(base)){if(spcDir(x)||!/\.pdf$/i.test(x.name))continue;const to=spcJoin(spcJoin(base,PF_CD),x.name);try{if(!await SPC.fs.exists(to)){await SPC.fs.rename(spcJoin(base,x.name),to);mv++}}catch(e){bad.push(x.name+': '+lkErr(e))}}
+  const known=new Set(recs.map(r=>abs(r).toLowerCase()));
+  for(const o of [base,spcJoin(base,PF_CA+'\\Contract Documents')])for(const x of await spcLs(o)){const at=spcJoin(o,x.name),to=spcJoin(spcJoin(base,pfSet(x.name)),x.name);if(spcDir(x)||!/\.pdf$/i.test(x.name)||known.has(at.toLowerCase()))continue;
+   try{if(!await SPC.fs.exists(to)){await SPC.fs.rename(at,to);mv++}}catch(e){bad.push(x.name+': '+lkErr(e))}}
   for(let i=0;i<L.length;i++){const x=L[i],rec=by.get(lkKey(x.p));say(`Copying ${i+1} of ${L.length} to SharePoint…`);
    try{
     /* photos never change and carry their id in the name, so the file itself is the record */
@@ -7867,7 +7875,7 @@ async function lkPhone(){
   const v={d:nm,at:Date.now(),ph,L:out};await db.doc('projects/'+pid).update({lkph:v});S.projects[pid]={...S.projects[pid],lkph:v};
   /* folders used before, once nothing is left in them */
   const empty=async d=>{for(const x of await SPC.fs.readdir(d))if(!spcDir(x)||!await empty(spcJoin(d,x.name)))return false;return true};
-  if(mv)for(const o of [LK_PH,PF_CA+'\\Contract',PF_CA+'\\O&M Manuals']){const d=spcJoin(base,o);try{if(await SPC.fs.exists(d)&&await empty(d))await SPC.sh.trashItem(d)}catch(e){console.warn('old folder',e)}}
+  for(const o of [LK_PH,...['Contract','O&M Manuals','Contract Documents','08-SUBMITTALS\\Closeout','01-FSR\\05-Landscape-LEED','12-SP'].map(x=>PF_CA+'\\'+x)]){const d=spcJoin(base,o);try{if(await SPC.fs.exists(d)&&await empty(d))await SPC.sh.trashItem(d)}catch(e){console.warn('old folder',e)}}
   A.run=0;say(`${ok} of ${L.length} files are in SharePoint${n?'. OneDrive is uploading '+n+'.':mv?'.':bad.length?'.':', already up to date.'}${mv?` ${mv} moved to ${mv===1?'its':'their'} new folder.`:''}${bad.length?' Not updated: '+pfBad(bad):''}`,bad.length);
  }catch(e){console.warn('phone copies',e);A.run=0;say('The files were not copied to SharePoint: '+lkErr(e),1)}
  if(LK.all!==A)toast(A.msg);queue();
