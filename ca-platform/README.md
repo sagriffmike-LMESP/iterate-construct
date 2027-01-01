@@ -20,7 +20,9 @@ guards against mistakes and casual use, not against someone with technical acces
 **Documents on the office server:** the "Link to the document" boxes take file server paths (`L:\...` or `\\server\share\...`) as
 well as https links. The installed Windows app opens the file and can keep offline copies in `Iterate Construct Offline` in the
 user's folder, with a `Linked documents.html` list that opens without the platform. A browser can only copy the path, or keep a copy
-the person chooses. Paths are never printed in issued PDFs.
+the person chooses. Paths are never printed in issued PDFs. **Copy for phones**
+puts the linked files in `Linked documents` in the project's SharePoint folder, where the OneDrive app on iPhone and Android can keep
+them offline. The platform itself needs a connection on phones.
 
 Project data (drawing sheets, specs, the database) is not kept in this repository.
 
