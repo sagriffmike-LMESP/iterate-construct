@@ -3015,10 +3015,11 @@ function projSelect(){
 function vDash(o){
  o=o||{};const multi=!!o.pids,pids=o.pids||(S.pid?[S.pid]:[]),mine=multi?!!o.mine:S.mine;
  if(!Object.keys(S.projects).length)return `<div class="empty"><h2 style="margin-bottom:8px">Start your first project</h2><p>Set the contract form and jurisdiction, add the team, and the register, changes, payments and closeout tools follow those settings.</p>${CAN?'<button class="btn pri" data-a="newp">Create a project</button>':''}</div>`;
- const desk=[],chase=[],cons=[],certs=[],acts=[],dates=[];
+ const desk=[],chase=[],cons=[],certs=[],acts=[],dates=[],known=[];let nRfi=0;
  pids.forEach(pid=>{const p=pj(pid);
   itemsOf(pid).forEach(i=>{
    if(mine&&ME&&i.asg!==ME)return;
+   if(i.type==='RFI'){nRfi++;if(i.known)known.push([p,i])}
    if(isOurs(i,p))desk.push([p,i]);else if(isOpen(i)&&i.due&&dd(today(),i.due)<=2)chase.push([p,i]);
    const rv=outTo(i);if(rv.length)cons.push([p,i,rv,rv.map(r=>r.due).filter(Boolean).sort()[0]||'']);
   });
@@ -3034,6 +3035,8 @@ function vDash(o){
  const row=([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${balls(i,p)}</td><td class="n">${dueChip(i.due)}</td></tr>`;
  /* one row per item; each consultant's own due date shows only when they differ */
  const conRow=([p,i,rv,due])=>{const split=new Set(rv.map(r=>r.due||'')).size>1,sent=[...new Set(rv.map(r=>r.sent).filter(Boolean))].sort();return `<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}${sent.length?`<div class="sub">Sent ${esc(sent.map(fd).join(' and '))}</div>`:''}</td><td><div class="balls">${rv.map(r=>`<span>${ballChip(r.d,p)}${split?` <span class="sub">${r.due?'due '+esc(fd(r.due)):'no due date'}</span>`:''}</span>`).join('')}</div></td><td class="n">${dueChip(due)}</td></tr>`};
+ known.sort((a,b)=>String(b[1].issued||'').localeCompare(String(a[1].issued||''))||(b[1].num||0)-(a[1].num||0));
+ const knownSec=`<section class="sec" id="dashknown"><div class="sh"><h2>Unnecessary RFIs</h2><span class="note">RFIs marked “Answer already in the documents” on the response. Internal only.</span></div><p class="knownn"><b>${known.length}</b> of ${nRfi} RFI${nRfi===1?'':'s'}${nRfi?` (${Math.round(known.length/nRfi*100)}%)`:''} already answered in the documents</p>${known.length?`<table class="stack"><thead><tr><th>Ref</th><th>Subject</th><th>From</th><th>Received</th></tr></thead><tbody>${known.slice(0,12).map(([p,i])=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span>${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${esc(i.from||'')}</td><td>${esc(fd(i.issued))}</td></tr>`).join('')}</tbody></table>${known.length>12?'<p class="sub">Showing the latest 12.</p>':''}`:''}</section>`;
  const tbl=(rows,empty)=>rows.length?`<table class="stack"><thead><tr><th>Ref</th><th>Item</th><th>Ball in court</th><th class="n">Due</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:`<div class="empty">${empty}</div>`;
  return `${multi?'':dashTop(mine)+rvDash(S.pid)}
  <div class="grid2">
@@ -3045,7 +3048,8 @@ function vDash(o){
  <section class="sec"><div class="sh"><h2>Payment certificates to issue</h2></div>${certs.length?`<table class="stack"><thead><tr><th>Claim</th><th>Received</th><th class="n">Comments due</th></tr></thead><tbody>${certs.map(([p,c,by])=>`<tr class="go" data-claim="${esc(c.id)}" data-pid="${esc(c.pid)}"><td><span class="ref">Claim ${esc(c.num)}</span><div class="sub">${esc(p.no||p.name)} · period to ${esc(fd(c.period))}</div></td><td>${esc(fd(c.received))}</td><td class="n">${dueChip(by)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No progress claims waiting.</div>'}
  <div class="sh" style="margin-top:26px"><h2>Key dates</h2></div>${dates.length?`<table class="stack"><tbody>${dates.sort((a,b)=>a[2].localeCompare(b[2])).map(([p,l,d])=>`<tr><td>${esc(l)}<div class="sub">${esc(p.no||p.name)}</div></td><td class="n">${dueChip(d)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Add substantial performance dates under Project &amp; team.</div>'}</section>
  </div>
- <section class="sec"><div class="sh"><h2>Open action items</h2><a class="btn sm" href="#actions">All action items</a></div>${acts.length?`<table class="stack"><thead><tr><th>Action</th><th>Who</th><th>From</th><th class="n">Due</th></tr></thead><tbody>${acts.sort((a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'))).slice(0,12).map(([p,r])=>`<tr><td>${esc(r.t)}</td><td>${esc(r.who)}</td><td>${esc(r.src)}${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open action items.</div>'}</section>`;
+ <section class="sec"><div class="sh"><h2>Open action items</h2><a class="btn sm" href="#actions">All action items</a></div>${acts.length?`<table class="stack"><thead><tr><th>Action</th><th>Who</th><th>From</th><th class="n">Due</th></tr></thead><tbody>${acts.sort((a,b)=>String(a[1].due||'9').localeCompare(String(b[1].due||'9'))).slice(0,12).map(([p,r])=>`<tr><td>${esc(r.t)}</td><td>${esc(r.who)}</td><td>${esc(r.src)}${multi?`<div class="sub">${esc(p.no||p.name)}</div>`:''}</td><td class="n">${dueChip(r.due)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No open action items.</div>'}</section>
+ ${knownSec}`;
 }
 
 /* ---------- Home: every project on the platform, the ones you are on, and the platform dashboard (Dec 17) ----------
@@ -5177,6 +5181,14 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 const RFI_IMP=[['','Not stated'],['none','No change in Contract Price or Contract Time is anticipated'],['quote','May involve a change: submit a quotation before proceeding'],['cd','A Change Directive will be issued']];
 const RFI_IMPT={none:'No change in the Contract Price or Contract Time is anticipated from this response.',quote:'This response may involve a change. Submit a quotation for the affected Work before proceeding. A Proposed Change Notice will follow.',cd:'A Change Directive will be issued for the affected Work.'};
 const RFI_NOTE='This response clarifies the Contract Documents. It does not authorize a change in the Contract Price or Contract Time. If the Contractor believes this response involves such a change, notify the Consultant in writing before proceeding with the affected Work.';
+/* "Already in the documents" (Jan 1): items.known is '1' when the answer was already in the contract documents. It is the office's
+   own record, counted on the project dashboard. rfiPdf, the owner's forms and the email name the fields they print, and this is not one of them. */
+function rfiKnownBox(it){
+ const on=!!it.known,tip='<span class="sub">Internal: counts as an unnecessary RFI on the dashboard. It does not print on the response.</span>';
+ if(!CAN)return on?`<div class="known"><b>Answer already in the documents</b>${tip}</div>`:'';
+ return `<div class="known"><input type="hidden" id="f_known" value="${on?'1':''}"><button type="button" class="btn sm" data-known aria-pressed="${on}">Answer already in the documents</button>${tip}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-known]');if(!b||!D)return;const h=dlg.querySelector('#f_known'),on=!h.value;h.value=on?'1':'';D.data.known=h.value;b.setAttribute('aria-pressed',on)});
 const rfiFile=it=>{const p=P();return `${p.no?p.no+' ':''}RFI ${String(it.num||0).padStart(3,'0')} response${it.title?' - '+it.title:''}.pdf`};
 function drawRfiR(){
  const p=P(),it=D.data,cs=consultants(p);if(it.rappend==null)it.rappend=true;
@@ -5186,7 +5198,7 @@ function drawRfiR(){
  body+=filesBox('rfiDoc','Contractor’s RFI document',{markup:1,empty:'Attach the RFI as received (PDF), so it can go back with the response. Its number, subject, dates, spec section, drawings and question are filled in from it.'})+afBoxHtml(it);
  body+=`<div class="fg" style="margin-top:12px">${RT('desc','Question (as asked by the contractor)',{h:120,ph:'Optional: paste the question here so it prints on the response.'})}</div>`;
  body+=`<h4>Response</h4><div class="fg">${RT('resp','LM-ESP response',{h:300,ph:'Write the response to the contractor.'})}
- ${F('rby','Response by')}${F('pcred','Certifications (e.g. CET CT(Arch))')}${F('ppos','Position / title')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`;
+ ${F('rby','Response by')}${F('pcred','Certifications (e.g. CET CT(Arch))')}${F('ppos','Position / title')}${F('rdate','Response date',{t:'date'})}${F('impact','Contract Price and Contract Time',{t:'sel',opts:RFI_IMP,w:1})}${F('rappend','Append the contractor’s RFI and the attached PDFs to the response PDF',{t:'cb'})}</div>`+rfiKnownBox(it);
  body+=filesBox('ratt','Attachments to the response (sketches, marked-up details)',{markup:1,empty:'None. Pictures print in the response; PDFs are added at the end.'})+distBox(it);
  body+=`<details class="rt"${(D.rows.reviews||[]).length?' open':''}><summary>Send to a consultant${(D.rows.reviews||[]).length?' ('+D.rows.reviews.length+')':''}</summary>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route RFIs to them.</p>'}</details>`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
@@ -8430,7 +8442,7 @@ async function saveItem(){
  if(!String(it.title||'').trim()){toast('Add a title first.');return false}
  {const o=old?old.status:TYPES[it.type].st[0];if(rvOut(it,it.status)&&!rvOut(it,o)&&!await rvGate(it,D.id,()=>{it.status=o;const e=dlg.querySelector('#f_status');if(e)e.value=o}))return false}
  const log=(it.log||[]).slice();let n=0;const push=m=>{n++;log.push({t:new Date().toISOString(),u:ME||'',m})};
- if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
+ if(!old)push('Created');else{if(old.status!==it.status)push('Status '+old.status+' → '+it.status);if(it.type==='RFI'&&!!old.known!==!!it.known)push(it.known?'Marked as already answered in the documents':'No longer marked as already answered in the documents');if((old.ball||'')!==(it.ball||''))push('Ball in court set to '+(it.ball||'automatic'));const ob=(old.reviews||[]).length,nb=it.reviews.length;if(nb>ob)push('Sent to '+it.reviews.slice(ob).map(r=>r.d).join(', '));(it.reviews||[]).forEach((r,i)=>{if(r.back&&!(old.reviews||[])[i]?.back)push(r.d+' review returned')});if(!n&&JSON.stringify({...old,log:0,updated:0})!==JSON.stringify({...it,log:0,updated:0}))push('Edited')}
  if(['RFI','SUB'].includes(it.type)&&['Answered','Returned','Closed'].includes(it.status)&&!it.closed)it.closed=today();
  if(it.type==='RFI'&&['Open','Draft'].includes(it.status))it.closed='';
  if(it.links&&String(it.links).split(/\s+/).filter(Boolean).some(u=>!safeUrl(u))){toast('Links must start with https://');return false}
@@ -11698,6 +11710,8 @@ document.addEventListener('click',async e=>{
 .saisrc .cl{white-space:pre-wrap}
 .saicm{display:block;font-size:13px;color:var(--mute);margin-top:6px}.saicm textarea{display:block;width:100%;min-height:54px;font-size:14px;margin-top:4px}
 .saifa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.known{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}.known .btn[aria-pressed=true]{background:var(--accs,#215aa8)!important;border-color:var(--accs,#215aa8)!important;color:#fff!important}.known .btn[aria-pressed=true]::before{content:"✓";margin-right:6px}
+.knownn{margin:0 0 10px}.knownn b{font-size:24px;font-weight:700;margin-right:2px}
 .saifa .btn[aria-pressed=true]{background:var(--accsoft);border-color:var(--sky)}
 .saibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .saiok{font-size:13.5px;margin:4px 0 0;padding-left:18px}.saiok li{margin:2px 0}
