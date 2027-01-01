@@ -3500,7 +3500,7 @@ Reply with only this JSON:
 /* ---------- project and team ---------- */
 function vProject(){
  const p=P(),team=p.team||[];
- return `<section class="sec"><div class="sh"><h2>Project settings</h2>${CAN?'<button class="btn pri sm" data-a="editp">Edit settings</button>':''}</div>
+ return `<section class="sec"><div class="sh"><h2>Project settings</h2>${CAN?'<button class="btn pri sm" data-a="editp">Edit settings</button>':''}${lkBtn()}</div>
  <div class="grid2"><div class="card"><table><tbody>${[['Project no.',p.no],['Owner / client',p.owner],['Contractor',p.contractor],['Address',p.address],['Contract form',p.form],['Jurisdiction',PROV[p.prov]?.n],['Building codes',(L=>L?bcDocs('p:'+S.pid).map(d=>d.title||d.name).join('; ')||L.length+' assigned, not in the library':'None assigned: the whole '+BC_EDM[bcProjEd(S.pid)].short+' edition is searched')(bcAssigned(S.pid))],['Original contract sum',money(num(p.sum))],['Owner contingency',money(num(p.cont))]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`).join('')}</tbody></table></div>
  <div class="card"><table><tbody>${[[terms(p).hb,p.hb+'%'],['Lien period',p.lien+' days after substantial performance'],['Tax on certificates',p.tax+'%'],['RFI response',p.rfiDays+' days'],['Submittal review',p.subDays+' days'],['Pricing requests',p.pcDays+' days'],['Quote review',(p.qDays??5)+' days'],['Consultant turnaround',p.consultDays+' days'],['Payment comments / notice of non-payment','10 / 14 calendar days after proper invoice'],['Day count',p.work?'Working days':'Calendar days'],['Target substantial performance',fd(p.spTarget)]].map(([a,b])=>`<tr><td class="sub">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>${frCard(p)}</div></section>
  ${vOforms(p)}
@@ -4049,7 +4049,7 @@ function vFsrs(){
  const p=P(),list=itemsOf(S.pid).filter(i=>i.type==='FSR').sort((a,b)=>(b.num||0)-(a.num||0));
  const row=f=>{const ps=f.rday?pinsOf(S.pid).filter(x=>x.rday===f.rday):[];const ob=ps.filter(x=>x.kind!=='cond').length,dfo=ps.filter(x=>DEFK.includes(x.kind)&&x.status!=='closed').length,ph=ps.reduce((t,x)=>t+photosOf(x.id).length,0),man=ps.filter(x=>x.manual).length,gn=f.rday&&(visitOf(S.pid,f.rday)||{}).notes;
   return `<tr class="go" data-item="${esc(f.id)}"><td><span class="ref">FSR No. ${esc(String(f.num).padStart(2,'0'))}</span></td><td>${esc(fd(f.rday||f.issued))}<div class="sub">${esc(f.title||'')}</div></td><td>${f.status==='Issued'?'<span class="chip ok">Issued</span>':'<span class="chip ours">Draft</span>'}${f.dissued?`<div class="sub">${esc(fd(f.dissued))}</div>`:''}</td><td class="n">${f.rday?ob:'—'}${man?`<div class="sub">${man} added by hand</div>`:''}</td><td class="n">${f.rday?dfo:'—'}</td><td class="n">${f.rday?ph:'—'}</td><td>${gn?'Yes':''}</td><td>${f.pdf?`<button class="btn sm" data-a="fsrpdfrow" data-id="${esc(f.id)}">PDF</button>`:''}</td></tr>`};
- return `<section class="sec"><div class="sh"><h2>Field Services Reports</h2>${CAN?'<button class="btn pri sm" data-a="newfsr">New FSR</button>':''}<a class="btn sm" href="#drawings">Open the drawings</a><span class="note">Each site review day has one FSR. Notes, pins and photos made on the Drawings tab, and the day's site notes, go into it automatically; add more items by hand in the report. Laid out to the LM-ESP FSR standard. Issue a report to sign it, save its PDF and draft its email.</span></div>
+ return `<section class="sec"><div class="sh"><h2>Field Services Reports</h2>${CAN?'<button class="btn pri sm" data-a="newfsr">New FSR</button>':''}${lkBtn()}<a class="btn sm" href="#drawings">Open the drawings</a><span class="note">Each site review day has one FSR. Notes, pins and photos made on the Drawings tab, and the day's site notes, go into it automatically; add more items by hand in the report. Laid out to the LM-ESP FSR standard. Issue a report to sign it, save its PDF and draft its email.</span></div>
  ${list.length?`<table class="stack"><thead><tr><th>FSR</th><th>Site review</th><th>Status</th><th class="n">Observations</th><th class="n">Open deficiencies</th><th class="n">Photos</th><th>General notes</th><th>PDF</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`:`<div class="empty">No FSRs yet. Start one with New FSR, or log something on the Drawings tab during a site review.</div>`}</section>`;
 }
 function openFsrDay(pid,day){
@@ -4954,6 +4954,8 @@ async function itemPdf(it){
  return docPdf(o);
 }
 const itemFile=it=>{const p=P();return `${p.no?p.no+' ':''}${ref(it,p)} ${it.title||''}.pdf`.replace(/\s+\.pdf$/,'.pdf')};
+/* the PDF as it is issued: a quote with its marked-up file, a change with its attachments */
+async function itemFull(it){let b=await itemPdf(it);if(it.type==='QT'&&it.id&&(it.files||[]).length){const mk=await marksFor(it.id,it.files),fs=it.files.filter(f=>isPdfF(f)||mk[f.id]);if(fs.length)b=await pdfAppend(b,fs,mk)}return ATT_T.includes(it.type)&&(it.catt||[]).length?attAppend(b,it.catt):b}
 async function dlItemPdf(){const d=D;await attWait(d);if(D!==d)return;syncRows();readF();keepLinks();const it=D.data;['rev','num'].forEach(k=>it[k]=parseInt(it[k])||0);{const w=offMissing(it);if(w.length&&!await ask(`Before you issue ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nMake the PDF anyway?`,'Make the PDF'))return}toast('Building the PDF…');let b=await itemPdf(it);if(it.type==='QT'&&D.id&&(it.files||[]).length){const mk=await marksFor(D.id,it.files);const fs=it.files.filter(f=>isPdfF(f)||mk[f.id]);if(fs.length)b=await pdfAppend(b,fs,mk)}if(ATT_T.includes(it.type)&&(it.catt||[]).length){toast('Adding the attachments…');b=await attAppend(b,it.catt);if(!b)return}await save(itemFile(it),pdfBlob(b))}
 
 /* ---------- office standard templates ----------
@@ -7780,7 +7782,7 @@ async function spdFind(p){
  const f=spdFolder(await spdLs(SPD.root),p);if(!f)return {folder:null,files:[]};
  const files=[],web=SPD.web+'/'+encodeURIComponent(f.name);let q=[{uri:f.uri,web,path:''}],n=0,more=false;
  while(q.length){if(n>=25){more=true;break}n++;const d=q.shift();
-  for(const x of await spdLs(d.uri)){const w=d.web+'/'+encodeURIComponent(x.name);if(x.dir)q.push({uri:x.uri,web:w,path:(d.path?d.path+' / ':'')+x.name});else if(/\.pdf$/i.test(x.name))files.push({name:x.name,size:x.size,web:w+'?web=1',path:d.path,spec:/\bspecs?\b|specification|project manual/i.test((d.path+' '+x.name).replace(/_/g,' '))})}}
+  for(const x of await spdLs(d.uri)){const w=d.web+'/'+encodeURIComponent(x.name);if(x.dir){/* the documents filed in the CA folders are not drawings or specifications */if(d.path===PF_CA||!d.path&&/^(linked documents|08-photos)$/i.test(x.name))continue;q.push({uri:x.uri,web:w,path:(d.path?d.path+' / ':'')+x.name})}else if(/\.pdf$/i.test(x.name))files.push({name:x.name,size:x.size,web:w+'?web=1',path:d.path,spec:/\bspecs?\b|specification|project manual/i.test((d.path+' '+x.name).replace(/_/g,' '))})}}
  files.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})||a.name.localeCompare(b.name,undefined,{numeric:true}));
  return {folder:{name:f.name,web},files,more}}
 const spdErr=e=>({server_not_connected:'Connect Microsoft 365 in your Claude settings (Connectors) to see the list here.',needs_reauth:'Your Microsoft 365 connection has expired. Reconnect it in your Claude settings (Connectors), then try again.',selection_required:'You have more than one Microsoft 365 connection. Choose which one this page may use, then try again.',not_in_manifest:'Microsoft 365 is not allowed for this page, so the list can’t be shown.',consent_required:'Allow Microsoft 365 for this page to see the list.',approval_required:'Allow the Microsoft 365 request to see the list.',tool_error:`SharePoint did not open the list. You may need to be added to the ${SPD.site} site.`})[e&&e.code]||'SharePoint could not be read just now. Try again in a minute.';
@@ -7833,8 +7835,8 @@ async function spcProj(p){const root=await spcRoot(),had=spdFolder((await spcLs(
 async function spcCopy(pid,files,no0){
  const p={...pj(pid)};if(!p.no&&no0)p.no=no0;const say=(t,bad)=>{SPC.stat[pid]={t,bad};if(D&&D.kind==='spd'&&D.data.pid===pid&&!D.data.busy)drawSpd()};
  if(!p.no&&!p.name){say('Give the project a number, then copy the PDFs from here.',1);return}
- try{say('Copying to SharePoint…');const {dir}=await spcProj(p),tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];
-  for(const f of files){let to=spcJoin(dir,f.name);say(`Copying ${f.name} (${n+same+bad.length+1} of ${files.length})…`);
+ try{say('Copying to SharePoint…');const {dir:top}=await spcProj(p),dir=spcJoin(top,PF_CA),tmpd=(await SPC.os.info()).tmpdir;let n=0,same=0;const bad=[];await SPC.fs.mkdir(dir,{recursive:true});
+  for(const f of files){let to=spcJoin(dir,f.name);const at0=await SPC.fs.stat(spcJoin(top,f.name)).catch(()=>null);if(at0&&at0.size===f.size){same++;continue}say(`Copying ${f.name} (${n+same+bad.length+1} of ${files.length})…`);
    try{let k=0,skip=false;while(await SPC.fs.exists(to)){if((await SPC.fs.stat(to)).size===f.size){skip=true;break}to=spcJoin(dir,f.name.replace(/\.pdf$/i,'')+` (${today()}${k?' '+(k+1):''}).pdf`);k++}
     if(skip){same++;continue}await spcPut(f,to,spcJoin(tmpd,'ic-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.pdf'));n++}
    catch(e){console.warn('SharePoint copy',f.name,e);bad.push(f.name+': '+(e.message||e))}}
@@ -7864,12 +7866,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x=spdopen]
    The "Link to the document" boxes take https links and file server paths (L:\… or \\server\share\…), one per line in `links`.
    A web page can't open a path on the server, so what a link does depends on where the platform runs:
    - Installed Windows app (the desktop capability): opens the file itself. "Keep offline" copies it to
-     <home>\Iterate Construct Offline\<project>\, with a "Linked documents.html" list, so the copies also open from File Explorer when the
+     <home>\Iterate Construct Offline\<project>\, with a "Project files.html" list, so the copies also open from File Explorer when the
      platform can't be reached. The server file is only ever read. A copy someone has edited is never written over.
    - Browser: the path can be copied, and a copy the person chooses is kept in this browser.
-   - Phones and tablets: they can't reach the server and can't open the platform without a connection. "Copy for phones" in the Windows app
-     puts the linked files in <project folder>\Linked documents in SharePoint, and the OneDrive app on the phone keeps that folder offline.
-     projects.lkph = {d: project folder name, at, L:[{p: server path, n: file name there, s: size, m: server file time, at}]}.
+   - Phones and tablets: they can't reach the server and can't open the platform without a connection. "Copy to SharePoint" in the Windows app
+     puts the files in the project's SharePoint folder, and the OneDrive app on the phone keeps them offline.
+     projects.lkph = {d: project folder name, at, ph: photos there, L:[{p: key, f: folder, n: file name there, s: size, m: version, at}]}.
+   Both take every file of the project, not only the linked ones, and use the office server's project folders (see pfOf).
    Which files have a copy on this computer is recorded here (IndexedDB 'ic-lk': m = record by path, b = the browser's copies).
    Paths come from shared records: nothing is opened or read until the person clicks, and only document types are opened.
    Paths are internal, so they are left out of every PDF that is issued. */
@@ -7880,6 +7883,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="lkcss">
 #lkd{width:min(720px,96vw);overflow:auto}.lkp{border:1px solid var(--line);border-radius:14px;max-height:46vh;overflow:auto;margin:10px 0}
 .lkp button{display:flex;gap:10px;width:100%;padding:9px 13px;min-height:44px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;font-size:15px;cursor:pointer;align-items:center}
 .lkp button:hover,.lkp button:focus-visible{background:var(--s2)}.lkp button>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.lkp p{padding:12px 13px;margin:0}
+.pfl{display:grid;gap:4px;margin-bottom:12px}.pfl summary{cursor:pointer;min-height:44px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.pfl summary b{font-weight:600}.pfl details[open]{padding-bottom:10px}
 .lkd1{display:flex;flex-wrap:wrap;gap:8px}.lkd1 input{flex:1 1 240px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;padding:9px 13px;background:var(--s1);color:var(--ink);font-size:15px}
 </style>`);
 const LK_EXT=/\.(pdf|docx?|docm|rtf|txt|csv|xlsx?|xlsm|pptx?|msg|eml|jpe?g|png|gif|bmp|tiff?|webp|heic|dwg|dxf|dwf|dwfx|rvt|ifc|skp|zip|mp4|mov|vsdx?)$/i;
@@ -7935,10 +7939,10 @@ function lkCell(v){
 }
 /* every server file linked in a project, with the documents that link to it */
 function lkOf(pid){const m=new Map();itemsOf(pid).forEach(i=>lkFiles(i.links).filter(p=>LK_EXT.test(p)).forEach(p=>{const k=lkKey(p);if(!m.has(k))m.set(k,{p,its:[]});m.get(k).its.push(i)}));return [...m.values()]}
-function lkBtn(){const L=lkOf(S.pid);return L.length?`<button type="button" class="btn sm" data-lk="all">Offline files (${L.filter(x=>lkRec(x.p)).length} of ${L.length})</button>`:''}
+function lkBtn(){const L=pfOf(S.pid);return L.length?`<button type="button" class="btn sm" data-lk="all">Offline files (${L.filter(x=>lkRec(x.p)).length} of ${L.length})</button>`:''}
 function lkRefresh(p){
  document.querySelectorAll('[data-lkr]').forEach(e=>{if(e.dataset.lkr===lkKey(p))e.outerHTML=lkRow(p)});
- const d=document.getElementById('lkd');if(d&&d.open&&LK.all)lkAllDraw();queue();
+ const d=document.getElementById('lkd');if(d&&d.open&&LK.all&&!LK.all.run)lkAllDraw();queue();
 }
 /* ---- opening ---- */
 const lkWait=(pr,ms)=>{let t;return Promise.race([pr,new Promise((_,j)=>{t=setTimeout(()=>j(new Error('ETIMEDOUT')),ms)})]).finally(()=>clearTimeout(t))};
@@ -7977,37 +7981,95 @@ async function lkCopy(p){try{await navigator.clipboard.writeText(p);toast('Path 
 /* ---- offline copies ---- */
 const lkSafe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'');
 async function lkRoot(){if(!LK.home)LK.home=(await SPC.os.info()).homedir;return spcJoin(LK.home,'Iterate Construct Offline')}
+/* ---- every file of a project, and its place in the server's folders ----
+   pfOf lists the files the platform holds or links to: linked server files, files attached to a document (any list of {a, name} on it),
+   issued PDFs, the schedule, contract and O&M documents, and site photos. Each is {p: key, d: folder, n: name, t: what it belongs to, v: version}.
+   The key is the server path, /_blob/<asset> for a stored file, or gen:… for a PDF that is made again when it is copied.
+   A server file under the project's number folder keeps its own folder and name; everything else goes by its type, as on the server. */
+const PF_CA='04-CA',PF_T={FSR:'01-FSR',PC:'02-PCN',CO:'03-CO',CD:'04-CD',RFI:'05-RFI',SI:'06-SI',SUB:'08-SUBMITTALS',MIN:'09-Const.MIN',SCH:'10-Const.SCH',CERT:'11-CFP',WWO:'14-WWO'};
+const PF_D={FSR:['01-Arch','02-Struct','03-Mech','04-Elect','05-Landscape-LEED','06-Civil'],SUB:['01-Arch','02-Struct','03-Mech','04-Elect','05-Land','06-Civil']};
+const PF_TREE=[...Object.values(PF_T).flatMap(d=>{const t=Object.keys(PF_T).find(k=>PF_T[k]===d);return PF_D[t]?PF_D[t].map(x=>d+'\\'+x):[d]}),...PF_D.FSR.slice(0,4).map(x=>'07-IIT\\'+x),'12-SP','13-WPD\\01-Letter','13-WPD\\02-Transmittal','13-WPD\\03-Special'].map(d=>PF_CA+'\\'+d).concat('08-PHOTOS\\FieldNotes','08-PHOTOS\\PunchLists');
+const pfDisc=s=>{s=String(s||'');return /struct/i.test(s)?1:/mech|plumb|fire prot|hvac/i.test(s)?2:/elec/i.test(s)?3:/land/i.test(s)?4:/civil/i.test(s)?5:0};
+function pfDir(i){const o=i.type==='QT'?S.items[i.for]:null,t=i.type==='QT'?(o&&PF_T[o.type]?o.type:'PC'):i.type;return PF_CA+(PF_T[t]?'\\'+PF_T[t]+(PF_D[t]?'\\'+PF_D[t][pfDisc(i.disc)]:''):'')}
+function pfMirror(p,path){
+ const s=lkDir(path).replace(/\\$/,'').split('\\').filter(Boolean),no=String(p.no||'').trim().toLowerCase();
+ let k=no.length>2?s.findIndex(x=>{x=x.toLowerCase();return x.startsWith(no)&&!/^[a-z0-9]/.test(x.slice(no.length))}):-1;
+ k=k<0?s.findIndex(x=>/^04-CA$/i.test(x)):k+1;return k<0?'':s.slice(k).join('\\')}
+/* a file name Windows and SharePoint both take, with its extension kept */
+function pfName(n){n=String(n||'').replace(/[\\/:*?"<>|#%\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim();const e=(n.match(/\.[a-z0-9]{1,5}$/i)||[''])[0];return (n.slice(0,n.length-e.length).slice(0,110).replace(/[. ]+$/,'')||'File')+e}
+const pfHash=o=>{const s=JSON.stringify(o);let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h};
+const pfId=a=>typeof a==='string'&&/^[\w.-]+$/.test(a)?a:'';
+function pfOf(pid){
+ const p=pj(pid),out=new Map(),add=x=>{const k=lkKey(x.p);if(!out.has(k))out.set(k,x);return out.get(k)};
+ const blob=(a,d,n,t,o)=>{if(pfId(a)&&n)add({p:'/_blob/'+a,a,d,n:pfName(n),t,v:1,...o})},gen=(k,d,n,t,src,get)=>add({p:'gen:'+k,d,n:pfName(n),t,v:pfHash(src),get});
+ lkOf(pid).forEach(x=>add({p:x.p,f:x.p,d:pfMirror(p,x.p)||pfDir(x.its[0]),n:lkName(x.p),t:x.its.map(i=>ref(i,p)).join(', ')}));
+ itemsOf(pid).forEach(i=>{
+  const d=pfDir(i),r=i.type==='FSR'?'FSR No. '+String(i.num||0).padStart(2,'0'):ref(i,p),{log,cm,...src}=i;
+  const own=i.type==='RFI'?[i.rpdf,rfiFile]:i.type==='FSR'?[i.pdf,it=>fsrFile(p,it)]:i.type==='SUB'?[i.ret&&i.ret.a,retFile]:i.type==='WWO'?[i.wpdf,itemFile]:[];
+  if(own[0])blob(own[0],d,own[1](i),r+' issued');
+  else if(i.type==='FSR'&&i.status==='Issued'||i.type==='RFI'&&['Answered','Closed'].includes(i.status)&&rtText(i.resp||'').trim())gen(i.id,d,own[1](i),r+' issued',src,()=>docBytes(i));
+  else if(['SI','PC','CD','CO','QT'].includes(i.type)&&!['Draft','Received','Under review','Void'].includes(i.status))gen(i.id,d,itemFile(i),r+' issued',src,()=>itemFull(i));
+  Object.values(i).forEach(L=>{if(Array.isArray(L))L.forEach(f=>{if(f&&f.a&&f.name)blob(f.a,d,f.name.toLowerCase().includes(r.toLowerCase())?f.name:r+' - '+f.name,r)})})});
+ claimsOf(pid).filter(c=>c.status==='Certified').forEach(c=>{const d=PF_CA+'\\'+PF_T.CERT,t='Certificate for payment '+c.num,src=[c,p.no,p.name,p.sum];
+  gen('cert:'+c.id,d,`${p.no||'Project'} ${pcCertTitle(p,c)}.pdf`,t,src,()=>pcCertPdf(c));if(c.nnp&&p.prov==='MB')gen('nnp:'+c.id,d,`${p.no||'Project'} Notice of Non-Payment - Progress claim ${c.num}.pdf`,t,src,()=>pcNnpPdf(c))});
+ const sc=schOf(pid);if(sc&&sc.pdf)blob(sc.pdf.a,PF_CA+'\\'+PF_T.SCH,sc.pdf.name||'Schedule.pdf','Construction schedule');
+ ctDocs(pid).forEach(x=>blob(x.a,PF_CA+'\\Contract',x.name||x.title+'.pdf','Contract'));
+ ((omOf(pid)||{}).revs||[]).forEach(v=>(v.files||[]).forEach(f=>{const s=String(f.r||'').split('/').slice(0,-1).map(pfName);blob(f.a,[PF_CA,'O&M Manuals','Rev '+(v.n??0),...s].join('\\'),f.name,'O&M manual')}));
+ if(hpId(p))blob(hpId(p),'08-PHOTOS','Project photo.jpg','Project photo',{ph:1});
+ Object.values(S.pphRaw||{}).filter(x=>x.pid===pid).forEach(x=>{const b=S.pins[x.item]||{},df=DEFK.includes(b.kind),when=b.rday||dayOf(x.at);
+  blob(x.a,'08-PHOTOS\\'+(df?'PunchLists':'FieldNotes'),[when,df&&b.dn?'Deficiency '+b.dn:b.room?'Room '+b.room:b.loc||b.area||'Site photo',String(x.a).slice(0,6)].join(' ')+'.jpg','Site photo',{ph:1})});
+ /* two files that would take the same name both get a part of their id, so the names do not depend on the order */
+ const L=[...out.values()],by={},k=x=>(x.d+'\\'+x.n).toLowerCase();L.forEach(x=>(by[k(x)]=by[k(x)]||[]).push(x));
+ Object.values(by).forEach(g=>{if(g.length>1)g.forEach(x=>{if(!x.f)x.n=x.n.replace(/(\.[a-z0-9]{1,5})?$/i,` (${(x.a||pfHash(x.p).toString(16)).slice(0,6)})$1`)})});
+ return L}
+/* size and version of the file now, and how to write it somewhere */
+async function pfSrc(x,rec){
+ if(x.f){const st=await lkWait(SPC.fs.stat(x.f),25000);if(st.isDirectory)throw new Error('it is a folder.');
+  return {s:st.size,m:st.mtimeMs,put:async to=>{await SPC.fs.copyFile(x.f,to);if((await SPC.fs.stat(to)).size!==st.size)throw new Error('it was not copied completely.')}}}
+ const get=async()=>{const b=await(x.get?x.get():blobBytes(x.a));if(!b)throw new Error('the PDF was not made.');return new Blob([b])};
+ let b=rec&&rec.m===x.v?null:await get();
+ const o={s:b?b.size:rec.s,m:x.v,put:async to=>{b=b||await get();o.s=b.size;await spcPut(b,to,spcJoin(LK.tmp,'ic-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)))}};return o}
+/* put one file in its folder under base. rec = {abs, s, m, dm?} is the copy made before. A copy that someone changed is never written over: a newer
+   version goes beside it, with the date. old = copies, by path, that the platform no longer lists (an FSR issued again, say) and may replace */
+async function pfPut(base,x,rec,old){
+ const src=await pfSrc(x,rec),dir=spcJoin(base,x.d),want=spcJoin(dir,x.n),F_=SPC.fs,st=p=>F_.stat(p).catch(()=>null);await F_.mkdir(dir,{recursive:true});
+ const same=rec&&rec.s===src.s&&rec.m===src.m,done=(abs,k)=>({abs,s:src.s,m:src.m,k});
+ if(rec){const c=await st(rec.abs);
+  if(c&&(c.size!==rec.s||rec.dm&&c.mtimeMs!==rec.dm)){if(same)return done(rec.abs,'same')}
+  else if(c){let at=rec.abs,mv=0;if(at.toLowerCase()!==want.toLowerCase()&&!await F_.exists(want)){await F_.rename(at,want);at=want;mv=1}
+   if(!same)await src.put(at);return done(at,same?mv?'moved':'same':'new')}}
+ const dot=x.n.lastIndexOf('.'),stem=dot>0?x.n.slice(0,dot):x.n,ext=dot>0?x.n.slice(dot):'';
+ for(let k=0;;k++){const to=k?spcJoin(dir,`${stem} (${today()}${k>1?' '+k:''})${ext}`):want,c=await st(to),o=c&&old&&old.get(to.toLowerCase());
+  if(c&&!rec&&c.size===src.s&&!x.get)return done(to,'same');
+  if(c&&!(o&&o.s===c.size))continue;if(o)old.delete(to.toLowerCase());
+  await src.put(to);return done(to,k&&rec?'kept':'new')}}
 const lkPdir=p=>lkSafe(((p.no||'')+' '+(p.name||'')).trim())||'Project';
+async function lkSave1(x,pid){
+ LK.tmp=(await SPC.os.info()).tmpdir;const r=lkRec(x.p),base=spcJoin(await lkRoot(),lkPdir(pj(pid)));
+ const o=await pfPut(base,x,r&&r.disk?{abs:r.disk,s:r.size,m:r.sm,dm:r.dm}:null);
+ const c=await SPC.fs.stat(o.abs);if(o.k!=='same'||!r||!r.disk||r.disk!==o.abs)await lkPut({p:x.p,pid,disk:o.abs,size:o.s,sm:o.m,dm:o.k==='same'&&r&&r.dm||c.mtimeMs,at:Date.now()});return o.k}
 /* one at a time, so two copies never take the same name; resolves true when the copy is up to date */
 function lkKeep(p,quiet){
- const k=lkKey(p),pid=S.pid;if(LK.busy.has(k))return Promise.resolve(false);LK.busy.add(k);lkRefresh(p);
- const job=(LK.q||Promise.resolve()).then(async()=>{
-  await SPC.os.info();const st=await lkWait(SPC.fs.stat(p),25000);if(st.isDirectory)throw new Error('it is a folder.');
-  const old=lkRec(p),dir=old&&old.disk?lkDir(old.disk).replace(/\\$/,''):spcJoin(await lkRoot(),lkPdir(pj(pid)));
-  await SPC.fs.mkdir(dir,{recursive:true});
-  const used=new Set(Object.values(LK.m).filter(r=>r.disk&&lkKey(r.p)!==k).map(r=>r.disk.toLowerCase())),nm=lkName(p),dot=nm.lastIndexOf('.');
-  let to=old&&old.disk,kept=false;
-  if(to){const c=await SPC.fs.stat(to).catch(()=>null);if(c&&(c.mtimeMs!==old.dm||c.size!==old.size)){kept=true;to=''}else if(c&&st.mtimeMs===old.sm&&st.size===old.size)return 'same'}
-  if(!to)for(let n=1;;n++){to=spcJoin(dir,n>1?`${nm.slice(0,dot)} (${n})${nm.slice(dot)}`:nm);if(!used.has(to.toLowerCase())&&!await SPC.fs.exists(to))break}
-  await SPC.fs.copyFile(p,to);const c=await SPC.fs.stat(to);if(c.size!==st.size)throw new Error('it was not copied completely.');
-  await lkPut({p,pid:old?old.pid:pid,disk:to,size:st.size,sm:st.mtimeMs,dm:c.mtimeMs,at:Date.now()});
-  await lkIndex(dir,old?old.pid:pid).catch(e=>console.warn('offline list',e));
-  return kept?'kept':'new'});
+ const k=lkKey(p),pid=(lkRec(p)||{}).pid||S.pid;if(LK.busy.has(k))return Promise.resolve(false);LK.busy.add(k);lkRefresh(p);
+ const job=(LK.q||Promise.resolve()).then(async()=>{const q=pj(pid),x=pfOf(pid).find(x=>lkKey(x.p)===k)||{p,f:p,d:pfMirror(q,p)||PF_CA,n:lkName(p)},r=await lkSave1(x,pid);await lkIndex(pid).catch(e=>console.warn('offline list',e));return r});
  LK.q=job.catch(()=>{});
  return job.then(r=>{if(!quiet)toast(r==='same'?'The offline copy is already up to date.':r==='kept'?'Saved as a new offline copy, because the earlier one was changed on this computer.':'Saved for offline use.');return true},e=>{console.warn('offline copy',p,e);if(!quiet)toast(lkName(p)+' was not saved: '+lkErr(e));return false}).finally(()=>{LK.busy.delete(k);lkRefresh(p)});
 }
 /* the list beside the copies, for when the platform itself can't be opened */
-async function lkIndex(dir,pid){
- const p=pj(pid),by=new Map(lkOf(pid).map(x=>[lkKey(x.p),x.its])),rows=Object.values(LK.m).filter(r=>r.disk&&r.pid===pid&&lkDir(r.disk).toLowerCase()===(dir+'\\').toLowerCase())
-  .map(r=>({r,t:(by.get(lkKey(r.p))||[]).map(i=>ref(i,p)+(i.title?' '+i.title:'')).join('; ')})).sort((a,b)=>a.t.localeCompare(b.t,undefined,{numeric:true})||a.r.p.localeCompare(b.r.p));
- const h=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc((p.no||'')+' linked documents')}</title><style>body{font:16px/1.45 Segoe UI,Arial,sans-serif;margin:32px auto;max-width:1000px;padding:0 20px;color:#1b1b1b}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}small{color:#666}</style></head><body><h1>${esc(((p.no||'')+' '+(p.name||'')).trim())}</h1><p>Offline copies of documents on the office server. Changes made to these copies do not go back to the server.</p><table><thead><tr><th>Linked from</th><th>Document</th><th>Saved</th></tr></thead><tbody>${rows.map(({r,t})=>`<tr><td>${esc(t||'—')}</td><td><a href="${esc(encodeURIComponent(lkName(r.disk)))}">${esc(lkName(r.disk))}</a><br><small>${esc(r.p)}</small></td><td>${esc(fd(dayOf(r.at)))}</td></tr>`).join('')}</tbody></table></body></html>`;
- await SPC.fs.writeFile(spcJoin(dir,'Linked documents.html'),h,'utf8');
+async function lkIndex(pid){
+ const p=pj(pid),dir=spcJoin(await lkRoot(),lkPdir(p)),by=new Map(pfOf(pid).map(x=>[lkKey(x.p),x])),rel=r=>r.disk.slice(dir.length+1),rows=Object.values(LK.m).filter(r=>r.disk&&r.pid===pid&&r.disk.toLowerCase().startsWith((dir+'\\').toLowerCase()))
+  .map(r=>({r,x:by.get(lkKey(r.p))||{}})).sort((a,b)=>rel(a.r).localeCompare(rel(b.r),undefined,{numeric:true}));let last=null;
+ const h=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc((p.no||'')+' project files')}</title><style>body{font:16px/1.45 Segoe UI,Arial,sans-serif;margin:32px auto;max-width:1000px;padding:0 20px;color:#1b1b1b}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere}th[colspan]{padding-top:24px}small{color:#666}</style></head><body><h1>${esc(((p.no||'')+' '+(p.name||'')).trim())}</h1><p>Offline copies of the project’s files, in the same folders as on the office server. Changes made to these copies do not go back to the server or the platform.</p><table><thead><tr><th>Document</th><th>Belongs to</th><th>Saved</th></tr></thead><tbody>${rows.map(({r,x})=>{const f=rel(r).split('\\'),d=f.slice(0,-1).join(' › ')||'Project folder',hd=d!==last?`<tr><th colspan="3">${esc(d)}</th></tr>`:'';last=d;
+  return hd+`<tr><td><a href="${esc(f.map(encodeURIComponent).join('/'))}">${esc(f[f.length-1])}</a>${x.f?`<br><small>${esc(r.p)}</small>`:''}</td><td>${esc(x.t||'—')}</td><td>${esc(fd(dayOf(r.at)))}</td></tr>`}).join('')}</tbody></table></body></html>`;
+ await SPC.fs.mkdir(dir,{recursive:true});await SPC.fs.writeFile(spcJoin(dir,'Project files.html'),h,'utf8');
+ /* the list had another name when only linked documents were kept */
+ const o=spcJoin(dir,'Linked documents.html');if(await SPC.fs.exists(o))await SPC.sh.trashItem(o).catch(()=>{});
 }
 async function lkDrop(p){
  const r=lkRec(p);if(!r)return;
  if(r.disk){if(!SPC.fs){toast('Open the Windows app to remove this copy.');return}
   try{if(await SPC.fs.exists(r.disk))await SPC.sh.trashItem(r.disk)}catch(e){toast('The copy was not removed: '+lkErr(e));return}}
- await lkDel(p);if(r.disk)lkIndex(lkDir(r.disk).replace(/\\$/,''),r.pid).catch(e=>console.warn('offline list',e));
+ await lkDel(p);if(r.disk)lkIndex(r.pid).catch(e=>console.warn('offline list',e));
  toast(r.disk?'Offline copy moved to the Recycle Bin.':'Offline copy removed.');lkRefresh(p);
 }
 /* in a browser the person chooses the file, because a page can't read the path itself */
@@ -8017,48 +8079,58 @@ async function lkTake(p,f){
  catch(e){toast(lkName(p)+' was not saved: '+lkErr(e))}
  lkRefresh(p);
 }
+/* a file the platform holds: it opens from here at any time, and from the saved copy without a connection */
+function pfRow(x){
+ const r=lkRec(x.p),open=r&&r.disk&&SPC.fs?`<button type="button" class="lnk" data-lk="disk" data-p="${esc(x.p)}">${esc(x.n)}</button>`:x.a?`<a href="/_blob/${esc(x.a)}" target="_blank" rel="noopener">${esc(x.n)}</a>`:esc(x.n);
+ return `<div class="lkr"><div>${open}<div class="sub">${esc(x.t)}${r?' · '+esc(lkWhen(r)):''}</div></div></div>`;
+}
 function lkAllDraw(){
- const A=LK.all,L=lkOf(A.pid),p=pj(A.pid),n=L.filter(x=>lkRec(x.p)).length;
- const WHERE=SPC.fs?'Copies are kept in the <b>Iterate Construct Offline</b> folder of your user folder. Open <b>Linked documents</b> there when the platform can’t be reached. Changes made to a copy do not go back to the server.':'Copies chosen here are kept in this browser. They open only while the platform is already open, so for field use rely on OneDrive on a phone, or the Windows app on a computer.';
- const body=`${A.msg?`<p class="${A.bad?'warn':'sub'}" role="status">${esc(A.msg)}</p>`:''}${lkPhBox(A.pid,L)}<h4>${SPC.fs?'This computer':'This device'}</h4><p>${WHERE}</p><div class="lkl">${L.map(x=>`<div><div class="sub" style="margin-bottom:3px">${esc(x.its.map(i=>ref(i,p)).join(', '))}</div>${lkRow(x.p)}</div>`).join('')||'<p>No server files are linked in this project yet.</p>'}</div>`;
- const d=document.getElementById('lkd'),y=d?d.scrollTop:0;
+ const A=LK.all;if(S.pid===A.pid&&!A.run||!A.L)A.L=pfOf(A.pid);const L=A.L,p=pj(A.pid),n=L.filter(x=>lkRec(x.p)).length,G={};L.forEach(x=>(G[x.d]=G[x.d]||[]).push(x));
+ const d=document.getElementById('lkd'),y=d?d.scrollTop:0,was=new Set(d?[...d.querySelectorAll('details[open]')].map(e=>e.dataset.d):[]);
+ const WHERE=SPC.fs?'Copies are kept in the <b>Iterate Construct Offline</b> folder of your user folder, in the same folders as on the server. Open <b>Project files</b> there when the platform can’t be reached. Changes made to a copy do not go back.':'To save every file on a computer, open Offline files in the Windows app. A linked file chosen here is kept in this browser and opens only while the platform is already open, so for field use rely on OneDrive on a phone.';
+ const list=Object.keys(G).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(k=>`<details data-d="${esc(k)}"${was.has(k)||L.length<9?' open':''}><summary><b>${esc(k.replace(/\\/g,' › '))}</b> <span class="sub">${G[k].length} file${G[k].length===1?'':'s'}</span></summary><div class="lkl">${was.has(k)||L.length<9||!A.run?G[k].map(x=>x.f?`<div>${x.t?`<div class="sub" style="margin-bottom:3px">${esc(x.t)}</div>`:''}${lkRow(x.p)}</div>`:pfRow(x)).join(''):''}</div></details>`).join('');
+ const body=`${A.msg?`<p class="${A.bad?'warn':'sub'}" role="status">${esc(A.msg)}</p>`:''}${lkPhBox(A.pid,L)}<h4>${SPC.fs?'This computer':'This device'}</h4><p>${WHERE}</p><h4>Files by folder</h4><div class="pfl">${list||'<p>This project has no files yet.</p>'}</div>`;
  lkDlg(`<div class="dh"><h3>Offline files</h3><span class="sub">${esc([p.no,p.name].filter(Boolean).join(' · '))} · ${n} of ${L.length} saved on this ${SPC.fs?'computer':'device'}</span></div><div class="db">${body}</div><div class="df">${SPC.fs&&n?'<button type="button" class="btn" data-lk="folder">Open the offline folder</button>':''}<span class="sp"></span><button type="button" class="btn" data-lk="shut">Close</button>${SPC.fs&&L.length?`<button type="button" class="btn pri" data-lk="keepall"${A.run?' disabled':''}>${n===L.length?'Update copies here':'Save all on this computer'}</button>`:''}</div>`).scrollTop=y;
 }
+const pfBad=L=>L.slice(0,5).join(' ')+(L.length>5?` And ${L.length-5} more.`:'');
 async function lkKeepAll(){
- const A=LK.all,L=lkOf(A.pid);A.run=1;A.bad=0;let ok=0;const bad=[];
- for(let i=0;i<L.length;i++){A.msg=`Saving ${i+1} of ${L.length}…`;if(await lkKeep(L[i].p,1))ok++;else bad.push(lkName(L[i].p))}
- A.run=0;A.bad=bad.length;A.msg=`${ok} of ${L.length} saved and up to date.${bad.length?' Not saved: '+bad.join(', ')+'. Check that the server is connected and the files have not moved.':''}`;
- if(LK.all===A)lkAllDraw();else toast(A.msg);
+ const A=LK.all;if(A.run)return;if(S.pid===A.pid)A.L=pfOf(A.pid);const L=A.L;A.run=1;A.bad=0;const bad=[];let ok=0;
+ const job=(LK.q||Promise.resolve()).then(async()=>{
+  for(let i=0;i<L.length;i++){A.msg=`Saving ${i+1} of ${L.length}…`;if(LK.all===A)lkAllDraw();try{await lkSave1(L[i],A.pid);ok++}catch(e){console.warn('offline copy',L[i].p,e);bad.push(L[i].n+': '+lkErr(e))}}
+  await lkIndex(A.pid).catch(e=>console.warn('offline list',e))});
+ LK.q=job.catch(()=>{});await job.catch(e=>bad.push(lkErr(e)));
+ A.run=0;A.bad=bad.length;A.msg=`${ok} of ${L.length} saved and up to date.${bad.length?' Not saved: '+pfBad(bad):''}`;
+ if(LK.all===A)lkAllDraw();else toast(A.msg);queue();
 }
-async function lkFolder(){const r=Object.values(LK.m).find(r=>r.disk&&r.pid===(LK.all?LK.all.pid:S.pid));if(!r)return;try{await SPC.sh.openPath(lkDir(r.disk).replace(/\\$/,''))}catch(e){toast('The folder was not opened: '+lkErr(e))}}
+async function lkFolder(){const pid=LK.all?LK.all.pid:S.pid;try{await SPC.sh.openPath(spcJoin(await lkRoot(),lkPdir(pj(pid))))}catch(e){toast('The folder was not opened: '+lkErr(e))}}
 /* ---- copies for phones and tablets, in the project's SharePoint folder ---- */
 const LK_PH='Linked documents',lkPh=pid=>pj(pid).lkph||{},lkPhRec=(pid,p)=>(lkPh(pid).L||[]).find(x=>lkKey(x.p)===lkKey(p));
-const lkPhWeb=(pid,x)=>SPD.web+'/'+[lkPh(pid).d,LK_PH,...(x?[x.n]:[])].map(encodeURIComponent).join('/')+(x?'?web=1':'');
+/* a record without a folder is from when every copy went in one "Linked documents" folder */
+const lkPhD=x=>x.f==null?LK_PH:x.f,lkPhWeb=(pid,x)=>SPD.web+'/'+[lkPh(pid).d,...(x?[...lkPhD(x).split('\\'),x.n]:[])].filter(Boolean).map(encodeURIComponent).join('/')+(x?'?web=1':'');
 async function lkPhone(){
- const A=LK.all,pid=A.pid,p=pj(pid),L=lkOf(pid);if(!p.no&&!p.name){toast('Give the project a number first.');return}
- const say=(t,bad)=>{A.msg=t;A.bad=bad;if(LK.all===A)lkAllDraw()},old=(lkPh(pid).L||[]),out=[],bad=[];let n=0;A.run=1;say('Looking for the project’s SharePoint folder…');
+ const A=LK.all,pid=A.pid,p=pj(pid);if(A.run)return;if(S.pid===pid)A.L=pfOf(pid);const L=A.L;if(!p.no&&!p.name){toast('Give the project a number first.');return}
+ const say=(t,bad)=>{A.msg=t;A.bad=bad;if(LK.all===A)lkAllDraw()},recs=(lkPh(pid).L||[]),out=[],bad=[];let n=0,ok=0,ph=0,mv=0;A.run=1;say('Looking for the project’s SharePoint folder…');
  try{
-  const {dir:pd,nm}=await spcProj(p),dir=spcJoin(pd,LK_PH);await SPC.fs.mkdir(dir,{recursive:true});
-  for(let i=0;i<L.length;i++){const {p:src,its}=L[i],rec=old.find(x=>lkKey(x.p)===lkKey(src));say(`Copying ${i+1} of ${L.length} for phones…`);
-   try{const st=await lkWait(SPC.fs.stat(src),25000);if(st.isDirectory)throw new Error('it is a folder.');
-    const base=rec?rec.n:lkSafe(ref(its[0],p))+' - '+lkName(src),dot=base.lastIndexOf('.'),taken=x=>[...old.filter(o=>o!==rec),...out].some(o=>o.n.toLowerCase()===x.toLowerCase());
-    let name=base,skip=false;
-    /* a copy that someone marked up on a phone is never written over: the newer server file goes beside it */
-    for(let k=1;;k++){const to=spcJoin(dir,name),c=await SPC.fs.exists(to)?await SPC.fs.stat(to):null;
-     if(!taken(name)){if(!c)break;if(k===1&&rec&&rec.s===st.size&&rec.m===st.mtimeMs){skip=true;break}if(k===1&&rec&&c.size===rec.s)break;if(!rec&&c.size===st.size){skip=true;break}}
-     name=`${base.slice(0,dot)} (${today()}${k>1?' '+k:''})${base.slice(dot)}`}
-    if(!skip){const to=spcJoin(dir,name);await SPC.fs.copyFile(src,to);if((await SPC.fs.stat(to)).size!==st.size)throw new Error('it was not copied completely.');n++}
-    out.push({p:src,n:name,s:st.size,m:st.mtimeMs,at:skip&&rec?rec.at:Date.now()})}
-   catch(e){console.warn('phone copy',src,e);bad.push(lkName(src)+': '+lkErr(e));if(rec)out.push(rec)}}
-  const v={d:nm,at:Date.now(),L:out};await db.doc('projects/'+pid).update({lkph:v});S.projects[pid]={...S.projects[pid],lkph:v};
-  A.run=0;say(`${out.length} of ${L.length} ready for phones${n?'. OneDrive is uploading '+n+'.':bad.length?'.':', already up to date.'}${bad.length?' Not updated: '+bad.join(' '):''}`,bad.length);
- }catch(e){console.warn('phone copies',e);A.run=0;say('The files were not copied for phones: '+lkErr(e),1)}
+  LK.tmp=(await SPC.os.info()).tmpdir;const {dir:base,nm}=await spcProj(p),abs=r=>spcJoin(base,(lkPhD(r)?lkPhD(r)+'\\':'')+r.n),keys=new Set(L.map(x=>lkKey(x.p)));
+  const by=new Map(recs.map(r=>[lkKey(r.p),r])),old=new Map(recs.filter(r=>!keys.has(lkKey(r.p))).map(r=>[abs(r).toLowerCase(),r]));
+  for(const d of PF_TREE)await SPC.fs.mkdir(spcJoin(base,d),{recursive:true});
+  for(let i=0;i<L.length;i++){const x=L[i],rec=by.get(lkKey(x.p));say(`Copying ${i+1} of ${L.length} to SharePoint…`);
+   try{
+    /* photos never change and carry their id in the name, so the file itself is the record */
+    if(x.ph){const to=spcJoin(spcJoin(base,x.d),x.n);if(!await SPC.fs.exists(to)){await SPC.fs.mkdir(spcJoin(base,x.d),{recursive:true});await(await pfSrc(x)).put(to);n++}ph++;ok++;continue}
+    const o=await pfPut(base,x,rec?{abs:abs(rec),s:rec.s,m:rec.m??1}:null,old);if(o.k==='new'||o.k==='kept')n++;if(o.k==='moved')mv++;
+    const rel=o.abs.slice(base.length+1),c=rel.lastIndexOf('\\');out.push({p:x.p,f:rel.slice(0,Math.max(0,c)),n:rel.slice(c+1),s:o.s,...(x.a?{}:{m:o.m}),at:o.k==='same'&&rec?rec.at:Date.now()});ok++}
+   catch(e){console.warn('phone copy',x.p,e);bad.push(x.n+': '+lkErr(e));if(rec)out.push(rec)}}
+  const v={d:nm,at:Date.now(),ph,L:out};await db.doc('projects/'+pid).update({lkph:v});S.projects[pid]={...S.projects[pid],lkph:v};
+  const ld=spcJoin(base,LK_PH);if(mv&&await SPC.fs.exists(ld)&&!(await SPC.fs.readdir(ld)).length)await SPC.sh.trashItem(ld).catch(()=>{});
+  A.run=0;say(`${ok} of ${L.length} files are in SharePoint${n?'. OneDrive is uploading '+n+'.':mv?'.':bad.length?'.':', already up to date.'}${mv?` ${mv} moved to ${mv===1?'its':'their'} server folder.`:''}${bad.length?' Not updated: '+pfBad(bad):''}`,bad.length);
+ }catch(e){console.warn('phone copies',e);A.run=0;say('The files were not copied to SharePoint: '+lkErr(e),1)}
  if(LK.all!==A)toast(A.msg);queue();
 }
 function lkPhBox(pid,L){
- const P_=lkPh(pid),n=L.filter(x=>lkPhRec(pid,x.p)).length;if(!L.length)return '';
- const how=`<p class="sub">On the phone, while it has a connection: open <b>OneDrive</b>, go to <b>${esc(SPD.site)}</b> › <b>${esc(P_.d||'the project folder')}</b> › <b>${LK_PH}</b>, tap <b>⋮</b> and choose <b>Make available offline</b> (Android may say <b>Keep offline</b>). Choose the project folder instead to take its drawing and specification PDFs too. Open OneDrive again with a connection to get newer copies.</p>`;
- return `<h4>Phones and tablets</h4><p>${n?`${n} of ${L.length} linked files are in the project’s SharePoint folder, updated ${esc(fd(dayOf(P_.at)))}.`:'The linked files are not in SharePoint yet.'} ${SPC.fs?'Phones can’t reach the office server, so copies go to SharePoint for the OneDrive app to keep offline.':n?'':'In the Windows app, open Offline files and press Copy for phones.'}</p>${n?how:''}<p style="display:flex;flex-wrap:wrap;gap:8px">${SPC.fs&&CAN?`<button type="button" class="btn" data-lk="phone"${LK.all.run?' disabled':''}>${n?'Update phone copies':'Copy for phones'}</button>`:''}${n?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(lkPhWeb(pid))}" target="_blank" rel="noopener">Open the phone folder</a>`:''}</p>`;
+ const P_=lkPh(pid),n=L.filter(x=>!x.ph&&lkPhRec(pid,x.p)).length+Math.min(P_.ph||0,L.filter(x=>x.ph).length);if(!L.length)return '';
+ const how=`<p class="sub">On the phone, while it has a connection: open <b>OneDrive</b>, go to <b>${esc(SPD.site)}</b> › <b>${esc(P_.d||'the project folder')}</b>, tap <b>⋮</b> beside <b>${PF_CA}</b>, or beside one folder in it, and choose <b>Make available offline</b> (Android may say <b>Keep offline</b>). Open OneDrive again with a connection to get newer copies.</p>`;
+ return `<h4>SharePoint, phones and tablets</h4><p>${n?`${n} of ${L.length} files are in the project’s SharePoint folder, updated ${esc(fd(dayOf(P_.at)))}.`:'The project’s files are not in SharePoint yet.'} ${SPC.fs?'Copies go in the same folders as on the office server, and the OneDrive app on a phone can keep them offline.':n?'':'In the Windows app, open Offline files and press Copy to SharePoint.'}</p>${n?how:''}<p style="display:flex;flex-wrap:wrap;gap:8px">${SPC.fs&&CAN?`<button type="button" class="btn" data-lk="phone"${LK.all.run?' disabled':''}>${n?'Update SharePoint copies':'Copy to SharePoint'}</button>`:''}${n?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(lkPhWeb(pid))}" target="_blank" rel="noopener">Open the SharePoint folder</a>`:''}</p>`;
 }
 /* ---- choosing a file on the server (Windows app) ---- */
 /* the normal Windows file window, opened by PowerShell because the app has no file dialog of its own. The start folder goes in through stdin,
@@ -8149,7 +8221,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  switch(b.dataset.lk){
   case 'open':lkOpen(p);break;case 'copy':lkCopy(p);break;case 'keep':lkKeep(p);break;
   case 'drop':lkDrop(p).catch(x=>toast('The copy was not removed: '+lkErr(x)));break;
-  case 'all':LK.all={pid:S.pid};lkAllDraw();break;case 'keepall':lkKeepAll();break;case 'phone':lkPhone();break;case 'folder':lkFolder();break;case 'shut':lkShut();break;
+  case 'all':LK.all={pid:S.pid};lkAllDraw();break;case 'keepall':lkKeepAll();break;case 'phone':lkPhone();break;case 'folder':lkFolder();break;case 'disk':{const r=lkRec(p);if(r&&r.disk)SPC.sh.openPath(r.disk).catch(x=>toast('The copy was not opened: '+lkErr(x)));break}case 'shut':lkShut();break;
   case 'pick':lkChoose(b.dataset.to);break;case 'weblink':lkWebLink();break;case 'cd':lkPickGo(p);break;case 'take':lkPickTake(p);break}},true);
 document.addEventListener('submit',e=>{if(e.target.matches('[data-lkweb]')){e.preventDefault();e.stopPropagation();lkWebLink();return}if(!e.target.matches('[data-lkgo]'))return;e.preventDefault();e.stopPropagation();lkPickGo(document.getElementById('lk_dir').value)},true);
 document.addEventListener('input',e=>{if(e.target.id==='lk_wd'&&LK.web){LK.web.dir=e.target.value;document.getElementById('lk_wp').textContent=lkWebPath()||'Enter the folder to finish the link.';return}const K=LK.pick;if(!K||e.target.id!=='lk_q')return;K.q=e.target.value;document.querySelector('#lkd .lkp').innerHTML=lkPickRows()});
@@ -8937,8 +9009,9 @@ const pcWords=v=>{const a=Math.round(Math.abs(num(v))*100),d=Math.floor(a/100),c
  const parts=[];let n=d;[[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([u,w])=>{if(n>=u){parts.push(h(Math.floor(n/u))+' '+w);n%=u}});if(n||!parts.length)parts.push(n?h(n):'zero');
  const s=(num(v)<0?'minus ':'')+parts.join(' ')+' and '+String(c).padStart(2,'0')+'/100 dollars';return s.charAt(0).toUpperCase()+s.slice(1)};
 const pcCertTitle=(p,c)=>`${terms(p).cert} ${String(c.num).padStart(3,'0')} - Progress Application No. ${c.num}`;
-async function pcCertPdf(){
- claimLive();const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl),q=R.q;
+/* given a certified claim, it returns the PDF instead of saving it */
+async function pcCertPdf(cc){
+ if(!cc)claimLive();const p=cc?pj(cc.pid):P(),c=cc||D.data,t=terms(p),cl=claimsOf(cc?cc.pid:S.pid).filter(x=>x.id!==(cc||D).id),R=claimReview(p,c,cl),q=R.q;
  const ret=q.hb-q.hr,hbl=t.hb,prior=q.prior?claimCalc(p,q.prior,[]):null,N=certNums(p,c,q,prior),own=ofFor(p,'CERT');
  const o={blocks:[]};
  if(R.net>0.005){const L=pcComments(p,c,R).find(b=>b.list);o.blocks.push({h:'Amount in dispute',text:`${money(R.inc)} including tax (${money(R.net)} plus ${money(R.tax)} tax) is not certified${p.prov==='MB'?' and is set out in the Owner’s Notice of Non-Payment':''}.`,sz:9.5});if(L)o.blocks.push({list:L.list})}
@@ -8950,7 +9023,8 @@ async function pcCertPdf(){
   o.blocks.push({h:'Schedule of values',table:{cols:['Scope of Work','Value','Prev. cert. %','Prev. cert. $','Claimed %','Claimed $','Certified %','Certified $','This period'],w:[1.7,1.15,0.76,1.1,0.76,1.1,0.76,1.1,1.1],sz:6.4,rows}})}
  if(c.sd||c.wcb)o.blocks.push({text:[c.sd?'Statutory declaration (CCDC 9A) received.':'',c.wcb?'WCB clearance received.':''].filter(Boolean).join(' ')});
  if(own)distTable(c).forEach(b=>o.blocks.push(b));
- await save(`${p.no||'Project'} ${pcCertTitle(p,c)}.pdf`,pdfBlob(own?await ofFill(own,ofCertVals(p,c,N,R),o.blocks,pcCertTitle(p,c)):await offCertPdf(p,c,N,R,o.blocks)));
+ const pdf=own?await ofFill(own,ofCertVals(p,c,N,R),o.blocks,pcCertTitle(p,c)):await offCertPdf(p,c,N,R,o.blocks);if(cc)return pdf;
+ await save(`${p.no||'Project'} ${pcCertTitle(p,c)}.pdf`,pdfBlob(pdf));
 }
 async function pcCmPdf(){
  claimLive();const p=P(),c=D.data,t=terms(p),cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl);
@@ -8975,8 +9049,8 @@ function nnpReasons(p,c,R){
  L.push(`Amounts above exclude tax and are before the ${p.hb}% holdback. The amount in dispute on this invoice is ${money(R.net)} plus ${money(R.tax)} tax (${p.tax}%), a total of ${money(R.inc)}.`);
  return L;
 }
-async function pcNnpPdf(){
- claimLive();const p=P(),c=D.data,cl=claimsOf(S.pid).filter(x=>x.id!==D.id),R=claimReview(p,c,cl);
+async function pcNnpPdf(cc){
+ if(!cc)claimLive();const p=cc?pj(cc.pid):P(),c=cc||D.data,cl=claimsOf(cc?cc.pid:S.pid).filter(x=>x.id!==(cc||D).id),R=claimReview(p,c,cl);
  if(R.net<=0.005){toast('Nothing is in dispute on this claim.');return}
  const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=54,INK=[0,0,0],GREY=[90,90,90];
  const font=(sz,st)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);doc.setTextColor(...INK)};
@@ -9001,6 +9075,7 @@ async function pcNnpPdf(){
  if(y>H-130){doc.addPage();top()}y=Math.max(y+36,H-150);
  doc.setLineWidth(0.6);doc.line(M,y,M+190,y);doc.line(W-M-250,y,W-M,y);font(9);doc.text('Date',M,y+12);doc.text('Owner',W-M-250,y+12);font(8);doc.setTextColor(...GREY);doc.text(pdfTxt(p.owner||''),W-M-250,y+24);
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(8);doc.setTextColor(...GREY);doc.text(`Page ${i} of ${n}`,W-M,H-30,{align:'right'});doc.text(pdfTxt(`${p.no?p.no+' ':''}Progress claim No. ${c.num}`),M,H-30)}
+ if(cc)return doc.output('arraybuffer');
  await save(`${p.no||'Project'} Notice of Non-Payment - Progress claim ${c.num}.pdf`,pdfBlob(doc.output('arraybuffer')));
 }
 
