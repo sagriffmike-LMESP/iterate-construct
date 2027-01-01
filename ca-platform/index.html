@@ -3188,7 +3188,7 @@ function vDocs(t){
   CO:[['Ref',R],['Title',TI],['Issued',DT('issued')],['Status',ST],['Days',i=>i.days?esc(i.days):'','n'],['Amount',AM,'n']],
   FSR:[['Ref',R],['Title',TI],['Review date',DT('issued')],['Status',ST]],
   MIN:[['Ref',R],['Title',TI],['Meeting date',DT('issued')],['Open actions',i=>{const n=(i.actions||[]).filter(a=>a.t&&!a.done).length;return n?String(n):''},'n'],['Status',ST]]}[t];
- const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="text" autocomplete="off" spellcheck="false" placeholder="L:\\… server file or https://…"></label>${SPC.fs?'<button class="btn" type="button" data-lk="pick" data-to="qa_link">Choose file…</button>':''}<button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
+ const quick=t==='RFI'&&CAN?`<form class="quick card" data-a="rfiadd"><label>RFI no.<input id="qa_num" type="number" inputmode="numeric" value="${nextNum(S.pid,'RFI')}"></label><label class="grow">Subject<input id="qa_title" autocomplete="off" placeholder="As written on the contractor’s RFI"></label><label>Received<input id="qa_date" type="date" value="${today()}"></label><label class="grow">Link to the document (optional)<input id="qa_link" type="text" autocomplete="off" spellcheck="false" placeholder="L:\\… server file or https://…"></label><button class="btn" type="button" data-lk="pick" data-to="qa_link">Choose file…</button><button class="btn pri" type="submit">Log RFI</button><p class="sub">Response due is set ${esc(p.rfiDays)} ${p.work?'working':'calendar'} days after receipt. Open an RFI to write and issue the response.</p></form>`:'';
  const newBtn=(t!=='RFI'&&CAN?`<button class="btn pri sm" data-a="new" data-v="${t}">New ${esc(code(p,t))}</button>`:'')+afNewBtn(t);
  return `${t==='SUB'?srTabs():t==='RFI'?'':docNav(p,t)}<section class="sec"><div class="sh"><h2>${esc(plural(p,t))}</h2>${newBtn}<button class="btn sm" data-a="csvlog" data-v="${t}">Export CSV</button>${lkBtn()}<span class="note">${t==='RFI'?'RFIs received from the contractor, with the LM-ESP responses.':esc(tname(p,t))+' register.'} ${total} logged.</span></div>${quick}
  <div class="filters"><select class="f" data-a="fstate" aria-label="Status filter"><option value="open"${f.state==='open'?' selected':''}>${t==='RFI'||t==='SUB'?'Open':'Open and drafts'}</option><option value="late"${f.state==='late'?' selected':''}>Overdue</option><option value="all"${f.state==='all'?' selected':''}>Everything</option></select>
@@ -7823,9 +7823,9 @@ async function lkDel(p){await lkTx(['m','b'],'readwrite',t=>{t.objectStore('m').
 (async()=>{try{(await lkTx('m','readonly',t=>t.objectStore('m').getAll())||[]).forEach(r=>{LK.m[lkKey(r.p)]=r});if(Object.keys(LK.m).length)queue()}catch(e){console.warn('offline copies',e)}})();
 /* ---- server links in the forms and registers ---- */
 function lkField(label){
- return F('links',label+' (server file or https link, one per line)',{t:'ta',rows:2})+(CAN?`<div class="lkb">${SPC.fs?'<button type="button" class="btn sm" data-lk="pick" data-to="f_links">Choose from the server…</button>':''}<span class="sub">${LK_HOW}</span></div>`:'');
+ return F('links',label+' (server file or https link, one per line)',{t:'ta',rows:2})+(CAN?`<div class="lkb"><button type="button" class="btn sm" data-lk="pick" data-to="f_links">Choose file…</button><span class="sub">${LK_HOW}</span></div>`:'');
 }
-const LK_HOW='To paste a server path: in File Explorer, right-click the file and choose Copy as path.';
+const LK_HOW='You can also paste a path: in File Explorer, right-click the file and choose Copy as path.';
 const lkWhen=r=>'Saved offline '+fd(dayOf(r.at));
 function lkRow(p){
  const r=lkRec(p),b=LK.busy.has(lkKey(p)),q=`data-p="${esc(p)}"`,file=LK_EXT.test(p);
@@ -7872,7 +7872,7 @@ async function lkOpenKept(r){
 }
 function lkDlg(html){
  let d=document.getElementById('lkd');
- if(!d){d=document.createElement('dialog');d.id='lkd';document.body.appendChild(d);d.addEventListener('close',()=>{LK.pick=null;LK.all=null;d.innerHTML='';if(pend&&!dlg.open){pend=0;render()}})}
+ if(!d){d=document.createElement('dialog');d.id='lkd';document.body.appendChild(d);d.addEventListener('close',()=>{LK.pick=null;LK.all=null;LK.web=null;d.innerHTML='';if(pend&&!dlg.open&&!typing()){pend=0;render()}})}
  d.innerHTML=html;if(!d.open)d.showModal();return d;
 }
 const lkShut=()=>{const d=document.getElementById('lkd');if(d&&d.open)d.close()};
@@ -7968,8 +7968,62 @@ function lkPhBox(pid,L){
  return `<h4>Phones and tablets</h4><p>${n?`${n} of ${L.length} linked files are in the project’s SharePoint folder, updated ${esc(fd(dayOf(P_.at)))}.`:'The linked files are not in SharePoint yet.'} ${SPC.fs?'Phones can’t reach the office server, so copies go to SharePoint for the OneDrive app to keep offline.':n?'':'In the Windows app, open Offline files and press Copy for phones.'}</p>${n?how:''}<p style="display:flex;flex-wrap:wrap;gap:8px">${SPC.fs&&CAN?`<button type="button" class="btn" data-lk="phone"${LK.all.run?' disabled':''}>${n?'Update phone copies':'Copy for phones'}</button>`:''}${n?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(lkPhWeb(pid))}" target="_blank" rel="noopener">Open the phone folder</a>`:''}</p>`;
 }
 /* ---- choosing a file on the server (Windows app) ---- */
+/* the normal Windows file window, opened by PowerShell because the app has no file dialog of its own. The start folder goes in through stdin,
+   never in the command, since it can come from a shared record. Resolves the path, '' when cancelled, or null when Windows did not open it */
+const LK_PS=`$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false
+$s=[regex]::Unescape([Console]::In.ReadLine())
+Add-Type -AssemblyName System.Windows.Forms
+$d=New-Object Windows.Forms.OpenFileDialog
+$d.Title='Choose the document to link'
+$d.Filter='Documents|*.pdf;*.doc;*.docx;*.docm;*.rtf;*.txt;*.csv;*.xls;*.xlsx;*.xlsm;*.ppt;*.pptx;*.msg;*.eml;*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.tif;*.tiff;*.webp;*.heic;*.dwg;*.dxf;*.dwf;*.dwfx;*.rvt;*.ifc;*.skp;*.zip;*.mp4;*.mov;*.vsd;*.vsdx|PDF|*.pdf'
+if($s -and (Test-Path -LiteralPath $s)){$d.InitialDirectory=$s}
+$o=New-Object Windows.Forms.Form
+$o.TopMost=$true;$o.ShowInTaskbar=$false;$o.FormBorderStyle='None';$o.StartPosition='CenterScreen';$o.Opacity=0;$o.Width=1;$o.Height=1
+$o.Show();$o.Activate()
+if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write('PICKED:'+$d.FileName)}else{[Console]::Out.Write('CANCELLED')}
+$o.Close()`;
+function lkWin(start){return new Promise(res=>{let out='',err='',c;try{c=SPC.cp.spawn('powershell.exe',['-NoProfile','-STA','-WindowStyle','Hidden','-Command',LK_PS.replace(/\n/g,'; ').replace(/;;+/g,';')])}catch(e){res(null);return}
+ c.stdout.on('data',x=>out+=x);c.stderr.on('data',x=>err+=x);c.on('error',e=>{console.warn('file window',e);res(null)});
+ c.on('close',()=>{const m=out.match(/PICKED:([^\r\n]+)/);if(!m&&!/CANCELLED/.test(out))console.warn('file window',err);res(m?m[1].trim():/CANCELLED/.test(out)?'':null)});
+ Promise.resolve(c.stdin.write([...Array(start.length)].map((_,i)=>'\\u'+start.charCodeAt(i).toString(16).padStart(4,'0')).join('')+'\r\n')).then(()=>c.stdin.end()).catch(()=>{})})}
+const lkStart=()=>lkNorm(ls.get('ca.lkdir.'+S.pid)||'')||lkNorm((P().fr||{}).path||'');
+async function lkChoose(to){
+ if(LK.win)return;if(!SPC.fs){lkWebPick(to);return}
+ const pid=S.pid;LK.win=true;toast('Opening the file window…');let p=null;
+ try{await SPC.os.info();p=await lkWin(lkStart())}catch(e){console.warn('file window',e)}finally{LK.win=false}
+ if(S.pid!==pid)return;if(p===null){lkPick(to);return}if(!p)return;
+ const n=lkNorm(p);if(!n||!LK_EXT.test(n)){toast('That file can’t be linked. Choose a document.');return}
+ ls.set('ca.lkdir.'+pid,lkNorm(lkDir(n)));
+ if(/^c:/i.test(n)&&!await ask(`“${lkName(n)}” is on this computer, not on the server, so other people can’t open the link. Link it anyway?`,'Link it'))return;
+ lkSet(to,n);lkKeep(n);
+}
+/* in a browser the same window opens, but the page is given the file without its folder */
+function lkWebPick(to){
+ const i=document.createElement('input');i.type='file';LK.win=true;const pid=S.pid,off=()=>{LK.win=false};
+ i.addEventListener('cancel',off);addEventListener('focus',()=>setTimeout(off,1500),{once:true});
+ i.addEventListener('change',()=>{const f=i.files[0];off();if(!f||S.pid!==pid)return;if(!LK_EXT.test(f.name)){toast('That file can’t be linked. Choose a document.');return}LK.web={to,f,pid,dir:lkStart()};lkWebDraw()});i.click();
+}
+const lkWebPath=()=>{const d=lkNorm(LK.web.dir);return d?lkNorm(d.replace(/\\$/,'')+'\\'+LK.web.f.name):''};
+function lkWebDraw(){
+ const W=LK.web,app=['available','installed'].includes(SPC.inst);
+ const d=lkDlg(`<div class="dh"><h3>${esc(W.f.name)}</h3></div><div class="db"><form data-lkweb><label for="lk_wd"><b>Folder it is in</b></label><div class="lkd1" style="margin-top:6px"><input id="lk_wd" autocomplete="off" spellcheck="false" placeholder="L:\\…  or  \\\\server\\share\\…" value="${esc(W.dir)}"></div></form><p class="sub" style="margin-top:8px">A web page is told the file’s name but not its folder. Check the folder, or click the address bar in File Explorer, copy it and paste it here. It is remembered for the next file.</p><div class="lkr"><div id="lk_wp">${esc(lkWebPath()||'Enter the folder to finish the link.')}</div></div>${app?'<p class="sub" style="margin-top:12px">In the platform’s own Windows app, choosing the file is enough.</p>':''}</div><div class="df">${app?`<button type="button" class="btn" data-x="spcinst">${SPC.inst==='installed'?'Open the app':'Install as app'}</button>`:''}<span class="sp"></span><button type="button" class="btn" data-lk="shut">Cancel</button><button type="button" class="btn pri" data-lk="weblink">Link this file</button></div>`);
+ d.querySelector('#lk_wd').focus();
+}
+function lkWebLink(){
+ const W=LK.web,p=lkWebPath();if(!p){toast('Enter the folder, such as L:\\2024 or \\\\server\\share.');document.getElementById('lk_wd').focus();return}
+ ls.set('ca.lkdir.'+W.pid,lkNorm(W.dir));lkShut();lkSet(W.to,p);lkTake(p,W.f);
+}
+/* put the chosen path in the box it is for */
+function lkSet(to,p){
+ const e=document.getElementById(to);if(!e)return;
+ if(to==='qa_link'){e.value=p;e.focus();return}
+ const v=e.value.trim();e.value=v.split(/\r?\n/).some(l=>lkKey(lkNorm(l))===lkKey(p))?v:(v?v+'\n':'')+p;
+ if(D&&D.kind==='item'){const y=dlg.scrollTop;syncRows();readF();keepLinks();redraw();dlg.scrollTop=y}
+}
+/* the platform's own folder list, when Windows does not open the file window */
 async function lkPick(to){
- const start=lkNorm(ls.get('ca.lkdir.'+S.pid)||'')||lkNorm((P().fr||{}).path||'');
+ const start=lkStart();
  LK.pick={to,pid:S.pid,dir:start,L:null,err:'',q:'',keep:true};lkPickDraw();if(start)lkPickGo(start);
 }
 async function lkPickGo(dir){
@@ -7995,10 +8049,7 @@ function lkPickDraw(){
 }
 function lkPickTake(p){
  const K=LK.pick;if(!K)return;if(!LK_EXT.test(p)){toast('Choose a document.');return}
- const e=document.getElementById(K.to),keep=K.keep;lkShut();if(!e)return;
- if(K.to==='qa_link'){e.value=p;e.focus()}
- else{const v=e.value.trim();e.value=v.split(/\r?\n/).some(l=>lkKey(lkNorm(l))===lkKey(p))?v:(v?v+'\n':'')+p;
-  if(D&&D.kind==='item'){const y=dlg.scrollTop;syncRows();readF();keepLinks();redraw();dlg.scrollTop=y}}
+ const {to,keep}=K;lkShut();lkSet(to,p);
  if(keep)lkKeep(p);
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lk]');if(!b)return;e.preventDefault();e.stopPropagation();const p=b.dataset.p;
@@ -8006,12 +8057,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   case 'open':lkOpen(p);break;case 'copy':lkCopy(p);break;case 'keep':lkKeep(p);break;
   case 'drop':lkDrop(p).catch(x=>toast('The copy was not removed: '+lkErr(x)));break;
   case 'all':LK.all={pid:S.pid};lkAllDraw();break;case 'keepall':lkKeepAll();break;case 'phone':lkPhone();break;case 'folder':lkFolder();break;case 'shut':lkShut();break;
-  case 'pick':lkPick(b.dataset.to);break;case 'cd':lkPickGo(p);break;case 'take':lkPickTake(p);break}},true);
-document.addEventListener('submit',e=>{if(!e.target.matches('[data-lkgo]'))return;e.preventDefault();e.stopPropagation();lkPickGo(document.getElementById('lk_dir').value)},true);
-document.addEventListener('input',e=>{const K=LK.pick;if(!K||e.target.id!=='lk_q')return;K.q=e.target.value;document.querySelector('#lkd .lkp').innerHTML=lkPickRows()});
+  case 'pick':lkChoose(b.dataset.to);break;case 'weblink':lkWebLink();break;case 'cd':lkPickGo(p);break;case 'take':lkPickTake(p);break}},true);
+document.addEventListener('submit',e=>{if(e.target.matches('[data-lkweb]')){e.preventDefault();e.stopPropagation();lkWebLink();return}if(!e.target.matches('[data-lkgo]'))return;e.preventDefault();e.stopPropagation();lkPickGo(document.getElementById('lk_dir').value)},true);
+document.addEventListener('input',e=>{if(e.target.id==='lk_wd'&&LK.web){LK.web.dir=e.target.value;document.getElementById('lk_wp').textContent=lkWebPath()||'Enter the folder to finish the link.';return}const K=LK.pick;if(!K||e.target.id!=='lk_q')return;K.q=e.target.value;document.querySelector('#lkd .lkp').innerHTML=lkPickRows()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lk_keep'&&LK.pick){LK.pick.keep=t.checked;return}
  if(!t.dataset||t.dataset.lkfile==null||!t.files||!t.files[0])return;e.stopPropagation();const f=t.files[0];t.value='';lkTake(t.dataset.lkfile,f)},true);
-const lkUpNow=()=>{const d=document.getElementById('lkd');return !!(d&&d.open)};
+const lkUpNow=()=>{const d=document.getElementById('lkd');return !!(LK.win||d&&d.open)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x=adsopen],[data-x=adsupd]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.x==='adsopen')openAddSets();else openAddSets('upd')},true);
 document.addEventListener('change',e=>{const t=e.target;if(D&&D.kind==='ads'&&t.id==='f_mode'){readF();drawAddSets();return}if(!t.dataset||!('adspick' in t.dataset)||!t.files)return;e.stopPropagation();const l=[...t.files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');t.value='';if(l.length)adsRun(l)},true);
 /* ---- manage the drawing set: delete one sheet, a selection, an upload package, a discipline or every drawing ----
@@ -10340,7 +10391,8 @@ window.addEventListener('beforeunload',e=>{if(JB.list.some(J=>(J._mem||!J.stored
 const JB_RUN={ads:adsJob,spec:specJob,specupd:specUpdJob,lf:lfJob};
 
 /* ---------- data ---------- */
-let rq=0,pend=0;const typing=()=>{const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
+let rq=0,pend=0;/* an RFI being logged in the quick form counts too: a redraw would clear it, or swallow the press of Log RFI */
+const typing=()=>{if(['#qa_title','#qa_link'].some(q=>$(q)&&$(q).value.trim()))return true;const a=document.activeElement;return a&&$('#view').contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
 const queue=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;try{rvTick()}catch(e){console.warn('reviews',e)}if(dlg.open||lkUpNow()||typing()){pend=1;header()}else render()})};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!dlg.open&&!lkUpNow()&&!typing()){pend=0;render()}},0));
 dlg.addEventListener('close',()=>{pend=0});
