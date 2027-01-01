@@ -5173,8 +5173,8 @@ function drawRfiR(){
  body+=`<details class="rt"${(D.rows.reviews||[]).length?' open':''}><summary>Send to a consultant${(D.rows.reviews||[]).length?' ('+D.rows.reviews.length+')':''}</summary>${cs.length?rowsEd('reviews',[{k:'d',l:'Consultant',t:'sel',opts:['',...cs]},{k:'sent',l:'Sent',t:'date'},{k:'due',l:'Due back',t:'date'},{k:'back',l:'Returned',t:'date'},{k:'res',l:'Note'}])+(CAN?` <button class="btn sm" data-a="sendall">Send to every consultant (due in ${esc(p.consultDays)} days)</button>`:''):'<p class="sub">Add consultants on the Project &amp; team page to route RFIs to them.</p>'}</details>`;
  if((it.log||[]).length)body+=`<h4>History</h4><ul class="hist">${it.log.slice().reverse().map(l=>`<li>${esc(new Date(l.t).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}))} · <span data-uid="${esc(l.u||'')}">Someone</span>: ${esc(l.m)}</li>`).join('')}</ul>`;
  const issued=!!it.rpdf;
- const extra=CAN&&D.id?(issued?`<button class="btn sm" data-x="rfipdf">Download response PDF</button><button class="btn sm" data-x="rfiissue">Update the response PDF</button>`:`<button class="btn sm pri" data-x="rfiissue">Issue response and PDF</button>`):(issued?`<button class="btn sm" data-x="rfipdf">Download response PDF</button>`:'');
- openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'Log an RFI'}</h3><span class="sub">${issued?'Response issued '+esc(fd(it.rdate))+(it.rpdfAt?' · PDF saved':''):it.resp&&rtText(it.resp)?'Response drafted, not issued':'Received from the contractor'}</span></div><div class="db">${body}</div>${foot(extra+(D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':''))}`);
+ const extra=issued?'<button class="btn sm" data-x="rfipdf" title="Download the response PDF as it was issued">Issued PDF</button>':'';
+ openDlg(`<div class="dh"><h3>${D.id?esc(ref(it,p)):'Log an RFI'}</h3><span class="sub">${issued?'Response issued '+esc(fd(it.rdate))+(it.rpdfAt?' · PDF saved':''):it.resp&&rtText(it.resp)?'Response drafted, not issued':'Received from the contractor'}</span></div><div class="db">${body}</div><div class="df">${extra}${D.id&&CAN?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}${docBtns(issued,'Issue the response to the contractor: saves the RFI, marks it Answered and makes the response PDF')}</div>`);
  dlg.classList.add('wide');fillNames(dlg);
  if(CAN&&!it.rby&&user&&ME)user.profiles([ME]).then(ps=>{const e=dlg.querySelector('#f_rby');if(e&&!e.value&&ps[ME]?.name){e.value=ps[ME].name;offSigFill()}}).catch(()=>{});
  else if(CAN)offSigFill();
@@ -5196,7 +5196,9 @@ async function rfiPdf(it){
 }
 async function rfiIssue(btn){
  syncRows();readF();const it=D.data;
- if(!rtText(it.resp).trim()){toast('Write the response first.');dlg.querySelector('#f_resp')?.focus();return}
+ const need=(k,m)=>{toast(m);setTimeout(()=>dlg.querySelector('#f_'+k)?.focus(),0)};
+ if(!String(it.title||'').trim())return need('title','Add a subject first.');
+ if(!rtText(it.resp).trim())return need('resp','Write the response first.');
  const w=[];if(!String(it.rby||'').trim())w.push('Response by is empty.');if(!it.impact)w.push('Contract Price and Contract Time is not stated.');
  if(w.length&&!await ask(`Before issuing ${ref(it,P())}:\n• ${w.join('\n• ')}\n\nIssue the response anyway?`,'Issue'))return;
  const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
@@ -5209,7 +5211,7 @@ async function rfiIssue(btn){
   const bytes=await rfiPdf(D.data),a=await storePdf(bytes);
   if(a){const u={rpdf:a,rpdfAt:new Date().toISOString(),log:[...(D.data.log||[]),{t:new Date().toISOString(),u:ME||'',m:first?'Response issued':'Response PDF updated'}].slice(-60)};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}
   else toast('PDF made, but it could not be stored with the RFI.');
-  drawRfiR();await save(rfiFile(D.data),pdfBlob(bytes));
+  drawItem();await save(rfiFile(D.data),pdfBlob(bytes));if(a)toast(first?'Response issued. The PDF is saved with the RFI.':'Response issued again with the current PDF.');
  }catch(e){console.error(e);toast(e&&e.message?e.message:'The response could not be issued.')}
  finally{btn.disabled=false}
 }
@@ -5398,7 +5400,7 @@ function mkSide(){
  el.innerHTML=`<p class="sub" style="margin:0 0 10px">${esc(MK.files[MK.fi].name||'')}</p>`+stampUI+`
  <h4>Comments on this file (${notes.length})</h4>${notes.length?`<ol class="mkcl">${notes.map(o=>`<li><div class="mkch"><b>${esc(o.s.n)}</b><span class="sub">Sheet ${o.pg}</span><button class="lnk" data-m="goto" data-p="${o.pg}" data-i="${o.i}">Show</button>${ro?'':`<button class="x" data-m="delnote" data-p="${o.pg}" data-i="${o.i}" aria-label="Delete comment ${esc(o.s.n)}">×</button>`}</div><textarea data-m="ntext" data-p="${o.pg}" data-i="${o.i}" rows="2"${ro?' disabled':''} aria-label="Comment ${esc(o.s.n)}">${esc(o.s.t||'')}</textarea></li>`).join('')}</ol>`:`<p class="sub">${ro?'None.':'Choose Comment and tap the drawing to add a numbered comment.'}</p>`}
  ${others?`<p class="sub">${others} more on the other file${MK.files.length>2?'s':''}.</p>`:''}
- ${MK.rfi?`<h4>${MK.it.type==='QT'?'Review PDF':'Response'}</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button></div><p class="sub">${MK.it.type==='QT'?'These markups and numbered comments are added to the quote’s review PDF.':'When you issue the response from the RFI, these markups and the numbered comments go into the response PDF.'}</p>`:`<h4>Finish</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button>${ro?'':`<button class="btn sm pri" data-m="finish">Finish review and return</button>`}</div>
+ ${MK.rfi?`<h4>${MK.it.type==='QT'?'Review PDF':'Response'}</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button>${MK.it.type==='RFI'?`<button class="btn sm" data-subx="prev">Preview response</button>${ro?'':'<button class="btn sm pri" data-subx="ret">Issue response</button>'}`:''}</div><p class="sub">${MK.it.type==='QT'?'These markups and numbered comments are added to the quote’s review PDF.':'These markups and the numbered comments go into the response PDF.'}</p>`:`<h4>Finish</h4><div class="mkfin"><button class="btn sm" data-m="dlpdf">Download marked-up PDF</button><button class="btn sm" data-subx="prev">Preview</button>${ro?'':`<button class="btn sm pri" data-m="finish">Issue to contractor</button>`}</div>
  <p class="sub">The PDF starts with a review sheet (result, review comments, numbered comments), then every attached file with its markups.${MK.it.ret?` Returned ${esc(fd(dayOf(Date.parse(MK.it.ret.at))))}.`:''}</p>`}`;
 }
 function mkPt(e,pg){const r=pg.getBoundingClientRect();return [(e.clientX-r.left)/MK.z,(e.clientY-r.top)/MK.z]}
@@ -5472,7 +5474,7 @@ function mkWire(){
  };
  pages.addEventListener('pointerup',up);pages.addEventListener('pointercancel',up);pages.addEventListener('lostpointercapture',e=>{if(MK&&e.pointerId===MK.gid)up(e)});
  /* finishing a comment by tapping anywhere else (toolbar, side panel) keeps its text */
- if(!el._mkw)el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages'))mkEdClose(true)},true);
+ if(!el._mkw)el.addEventListener('pointerdown',e=>{if(MK&&MK.ed&&!e.target.closest('.mked')&&!e.target.closest('.mkpages')&&!e.target.closest('[data-subx],[data-m=finish],[data-m=dlpdf]'))mkEdClose(true)},true); /* those buttons finish it themselves: redrawing the panel here would lose their click */
  pages.addEventListener('dblclick',e=>{const pg=e.target.closest('.mkpg');if(!pg||!CAN)return;const p=+pg.dataset.p,[x,y]=mkPt(e,pg),h=mkHitAt(p,x,y);if(h){const sh=mkCur().pages[p][h.i];if(['note','text'].includes(sh.k))mkEdOpen(p,h.i,false)}});
  if(!el._mkw)el.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b||!MK)return;const m=b.dataset.m;
   if(m==='close')return mkClose();
@@ -5566,7 +5568,7 @@ async function subReviewSheet(it,notes,res,by,date){
 }
 async function mkExport(finish){
  if(MK.ed)mkEdClose(true);const it=MK.it,p=P();
- if(finish){if(!await ask(`Return ${ref(it,p)} to the contractor as “${MK.res}”?\n\nThis saves the markups, sets the status to Returned and makes the returned PDF.${MK.stamp.ok?'':'\n\nThe stamp wording has not been confirmed yet.'}`,'Return'))return}
+ if(finish){if(!await ask(`Issue ${ref(it,p)} to the contractor as “${MK.res}”?\n\nThis saves the markups, sets the status to Returned and makes the returned PDF.${MK.stamp.ok?'':'\n\nThe stamp wording has not been confirmed yet.'}`,'Issue'))return}
  await mkSaveNow().catch(()=>{});
  mkStat('Building the PDF…');
  const L=await loadPdfLib(),out=await L.PDFDocument.create();
@@ -5604,7 +5606,6 @@ document.addEventListener('click',async e=>{
  const run=async fn=>{b.disabled=true;try{await fn()}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.')}finally{if(b.isConnected)b.disabled=false}};
  if(x==='markup')return run(()=>mkOpen(+b.dataset.i||0,b.dataset.k));
  if(x==='filedel')return run(()=>delFile(b.dataset.k,+b.dataset.i));
- if(x==='rfiissue')return rfiIssue(b);
  if(x==='rfipdf')return run(async()=>{const it=D.data;if(!(it.rpdf&&await savedPdf(it.rpdf,rfiFile(it)))){toast('Building the response PDF…');await save(rfiFile(it),pdfBlob(await rfiPdf(it)))}});
  if(x==='rfipdfrow')return run(async()=>{const it=S.items[b.dataset.id];if(!it)return;if(!await savedPdf(it.rpdf,rfiFile(it)))toast('The saved PDF could not be opened. Open the RFI and download it from there.')});
  if(x==='dlpdf')return run(dlItemPdf);
@@ -8046,8 +8047,8 @@ async function saveItem(){
  if(it.type==='RFI'&&['Open','Draft'].includes(it.status))it.closed='';
  if(it.links&&String(it.links).split(/\s+/).filter(Boolean).some(u=>!safeUrl(u))){toast('Links must start with https://');return false}
  it.log=log.slice(-60);it.updated=new Date().toISOString();
- const ref_=D.id?db.doc('items/'+D.id):db.collection('items').doc();
- await ref_.set(JSON.parse(JSON.stringify(it)));D.id=ref_.id;S.items[ref_.id]=JSON.parse(JSON.stringify(it));
+ const d_=D,ref_=D.id?db.doc('items/'+D.id):db.collection('items').doc();
+ await ref_.set(JSON.parse(JSON.stringify(it)));d_.id=ref_.id;S.items[ref_.id]=JSON.parse(JSON.stringify(it));
  if(it.type==='QT')await qtSync(ref_.id,it,old);
  if(it.type==='CO')await coSync(ref_.id,it,old);
  if(['SI','PC','CD','CO'].includes(it.type)&&(it.rdwf||[]).some(f=>!f.imp)){const id=ref_.id,cp=JSON.parse(JSON.stringify(it));setTimeout(()=>importRdw(id,cp),250)}
@@ -10989,7 +10990,7 @@ document.addEventListener('click',e=>{
    opens a full-screen compare view: the submittal page on the left and the cited specification clause (whole section,
    clause highlighted), drawing detail (or whole sheet), AP detail or schedule row on the right. The bottom bar has the
    comment (editable for Claude's items, with Accept / Dismiss), previous / next comment, the review result buttons,
-   Return and PDF. The submittal form's footer carries the same result buttons, Return and PDF. */
+   Preview, PDF and Issue. The submittal form's footer carries the same result buttons. */
 let SCMP=null;
 const SCMP_RES=RESULTS.filter(Boolean);
 function scmpDlg(){let d=document.getElementById('scmp');if(!d){d=document.createElement('dialog');d.id='scmp';d.setAttribute('aria-label','Compare a review comment with its source');document.body.appendChild(d);
@@ -11036,7 +11037,7 @@ function scmpHtml(){
  return `<div class="sch"><button class="btn sm" data-scmp="close" title="Back to the submittal (Esc)">← Back</button><h3>${esc(ref(it,p))}${it.title?' · '+esc(it.title):''}</h3><span class="sub">Review comments against their source</span><span class="sp"></span><label class="scpick"><span class="sub">Comment</span><select data-scmp="pick" aria-label="Comment">${SCMP.list.map((c,j)=>`<option value="${j}"${j===SCMP.i?' selected':''}>${j+1}. ${esc(String(c.f?(c.f.topic||c.f.comment||''):c.text).slice(0,70))}</option>`).join('')}</select></label><button class="btn sm" data-scmp="prev" aria-label="Previous comment">‹ Prev</button><button class="btn sm" data-scmp="next" aria-label="Next comment">Next ›</button></div>
  <div class="scgrid"><section class="scl"><div class="scbar"><b>Submittal</b><span class="sub" data-scp></span><span class="sp"></span><button class="btn sm" data-scmp="pp" aria-label="Previous page">‹</button><button class="btn sm" data-scmp="np" aria-label="Next page">›</button><button class="btn sm" data-scmp="zo" aria-label="Zoom out">−</button><button class="btn sm" data-scmp="zi" aria-label="Zoom in">+</button>${CAN?'<button class="btn sm" data-scmp="mk">Mark up</button>':''}</div><div class="scbody" tabindex="0"><p class="sub">Opening the submittal…</p></div></section>
  <section class="scr"><div class="scbar"><b>Source</b><span class="sub" data-scs></span><span class="sp"></span><span data-scsb></span></div><div class="scbody" tabindex="0"></div></section></div>
- <div class="scft">${scmpCmt()}<div class="scrow2">${CAN?`<span class="sub">Review result</span>${scmpResBtns()}<span class="sp"></span><button class="btn sm" data-subx="pdf">PDF</button><button class="btn sm pri" data-subx="ret">Return</button>`:'<span class="sp"></span>'}<button class="btn sm" data-scmp="close">Close</button></div></div>`;
+ <div class="scft">${scmpCmt()}<div class="scrow2">${CAN?`<span class="sub">Review result</span>${scmpResBtns()}<span class="sp"></span><button class="btn sm" data-subx="prev">Preview</button><button class="btn sm" data-subx="pdf">PDF</button><button class="btn sm pri" data-subx="ret">Issue</button>`:'<span class="sp"></span>'}<button class="btn sm" data-scmp="close">Close</button></div></div>`;
 }
 function scmpCmt(){
  const c=SCMP.list[SCMP.i],ro=!CAN,ref_=c.src?saiRefLabel(c.src):'';
@@ -11133,12 +11134,12 @@ function scmpChange(e){
   c.src=s;if(c.f){c.f.src=s||{};saiSaveSoon()}SCMP.whole=false;SCMP.dz=1;scmpSrc();if(v&&!s)toast('That reference could not be read. Try 08 71 00 2.3.1 or Detail 4 / A5.5.')}
 }
 document.addEventListener('keydown',e=>{if(!SCMP||e.target.closest('textarea,input,select'))return;if(e.key==='ArrowRight'&&e.altKey){e.preventDefault();scmpMove(SCMP.i+1)}else if(e.key==='ArrowLeft'&&e.altKey){e.preventDefault();scmpMove(SCMP.i-1)}else if(e.key==='PageDown'){e.preventDefault();scmpGo(SCMP.cur+1)}else if(e.key==='PageUp'){e.preventDefault();scmpGo(SCMP.cur-1)}});
-/* ---------- the submittal form's footer: result buttons, Return and PDF ---------- */
+/* ---------- the submittal form's footer: result buttons, then the save and issue buttons ---------- */
 function subFoot(it,extra){
  const ex=String(extra||'').replace('<button class="btn sm" data-x="dlpdf">Download PDF</button>','');
  const r=resNorm(it.result);
  const res=CAN?`<div class="subres"><span class="sub">Review result</span><input type="hidden" id="f_result" value="${esc(r)}"><span class="scres" role="group" aria-label="Review result">${SCMP_RES.map(x=>`<button type="button" class="btn sm" data-subres="${esc(x)}" aria-pressed="${r===x}">${esc(x)}</button>`).join('')}</span>${it.status==='Returned'&&it.ret&&it.ret.at?`<span class="sub">Returned ${esc(fd(dayOf(Date.parse(it.ret.at))))}</span>`:''}</div>`:`<div class="subres"><span class="sub">Review result</span> <b>${esc(r||'Not reviewed yet')}</b></div>`;
- return `<div class="df subft">${res}<div class="subft2">${ex}<span class="sp"></span><button class="btn" data-subx="pdf" title="The review sheet with the comments, then the submittal with its markups">PDF</button>${CAN?'<button class="btn" data-subx="ret" title="Return the reviewed submittal to the contractor">Return</button>':''}<button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn pri" data-a="save">Save</button>':''}</div></div>`;
+ return `<div class="df subft">${res}<div class="subft2">${ex}${docBtns(it.status==='Returned'&&it.ret,'Issue the reviewed submittal to the contractor: saves it, marks it Returned and makes the PDF')}</div></div>`;
 }
 function subSetRes(v){
  if(!D||D.kind!=='item')return;const h=dlg.querySelector('#f_result');const cur=h?h.value:D.data.result;const nv=cur===v?'':v;
@@ -11151,15 +11152,84 @@ async function subReviewBytes(it,res,by,date){
  return {bytes:files.length?await pdfAppend(sheet,files,mk):sheet,notes};
 }
 async function subWho(it){if(it.rby)return it.rby;try{if(user&&ME){const ps=await user.profiles([ME]);return ps[ME]?.name||''}}catch(e){}return ''}
-async function subPdf(){
- syncRows();readF();const it=D.data;
- toast('Building the PDF…');const {bytes}=await subReviewBytes(it,resNorm(it.result)||'Not Reviewed',await subWho(it),today());
- await save(`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -'),pdfBlob(bytes));
+/* ---------- Save, Save & close, Preview, PDF and Issue, on the submittal and RFI forms (Jan 1) ----------
+   Save keeps the form open where it is. Preview shows the PDF with what is on the form, saving nothing. PDF saves, then
+   downloads. Issue saves, sets the status, stores the PDF with the record and downloads it. */
+function docBtns(again,tip){
+ return `<span class="sp"></span><button class="btn" data-a="close">${CAN?'Cancel':'Close'}</button>${CAN?'<button class="btn" data-subx="keep" title="Save and stay on this page">Save</button><button class="btn" data-a="save" title="Save and go back to the list">Save &amp; close</button>':''}<button class="btn" data-subx="prev" title="See the PDF before it goes out. Nothing is saved or issued.">Preview</button><button class="btn" data-subx="pdf" title="${CAN?'Save, then download the PDF':'Download the PDF'}">PDF</button>${CAN?`<button class="btn pri" data-subx="ret" title="${esc(tip)}">${again?'Issue again':'Issue'}</button>`:''}`;
+}
+
+/* save and stay; the form is redrawn so a new record gets its number, files and history */
+async function docSave(){
+ const d=D;syncRows();readF();keepLinks();if(await saveItem()===false||D!==d)return false;
+ const sd=document.getElementById('scmp');if(!(sd&&sd.open))drawItem();try{render()}catch(e){console.warn(e)}return true;
+}
+async function docBytes(it){
+ if(it.type==='RFI')return rfiPdf({...it,rdate:it.rdate||today()});
+ const m=MK&&!MK.rfi?MK:null;
+ return (await subReviewBytes(it,m?m.res:resNorm(it.result)||'Not Reviewed',m&&m.by||await subWho(it),m&&m.date||today())).bytes;
+}
+const docFile=it=>it.type==='RFI'?rfiFile(it):`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -');
+async function docPdf1(){
+ if(CAN&&await docSave()===false)return;
+ if(!CAN){syncRows();readF()}
+ const it=D.data;toast('Building the PDF…');await save(docFile(it),pdfBlob(await docBytes(it)));
+}
+async function docIssue(b){
+ if(D.data.type!=='RFI')return subReturn();
+ if(MK){await mkClose();if(MK||!D)return}
+ return rfiIssue(b);
+}
+async function docPreview(){
+ if(MK){if(MK.ed)mkEdClose(true);await mkSaveNow()}
+ const d=D;syncRows();readF();keepLinks();const it=D.data;toast('Building the preview…');
+ const bytes=new Uint8Array(await docBytes(it));if(D!==d)return;await pvOpen(`${ref(it,P())}${it.title?' – '+it.title:''}`,bytes);
+}
+let PV=null;
+async function pvOpen(title,bytes){
+ const L=await loadPdfJs(),pdf=await L.getDocument({data:bytes,isEvalSupported:false,cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+ const pages=[];for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1});pages.push({pg,w:v.width,h:v.height})}
+ let el=document.getElementById('pvw');
+ if(!el){el=document.createElement('dialog');el.id='pvw';el.setAttribute('aria-label','Preview of the PDF');document.body.appendChild(el);
+  el.addEventListener('close',()=>{const v=PV;PV=null;if(v){v.io.disconnect();try{v.pdf.destroy()}catch(e){}}el.innerHTML=''});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b||!PV)return;if(b.dataset.pv==='close')el.close();else{PV.z=Math.max(0.4,Math.min(4,PV.z*(b.dataset.pv==='in'?1.25:0.8)));pvSize()}})}
+ const mkv=!!MK,sub=D.data.type==='SUB';
+ el.innerHTML=`<div class="pvbar"><button class="btn sm" data-pv="close">← Back</button><b>${esc(title)}</b><span class="sub">Preview only · ${pages.length} page${pages.length===1?'':'s'} </span><span class="sp"></span><button class="btn sm" data-pv="out" aria-label="Zoom out">−</button><button class="btn sm" data-pv="in" aria-label="Zoom in">+</button>${mkv?'':'<button class="btn sm" data-subx="pdf">PDF</button>'}${!CAN?'':mkv&&sub?'<button class="btn sm pri" data-subx="mkret">Issue</button>':'<button class="btn sm pri" data-subx="ret">Issue</button>'}</div><div class="pvs" tabindex="0">${pages.map((p,i)=>`<div class="pvp" data-i="${i}"><canvas role="img" aria-label="Page ${i+1} of ${pages.length}"></canvas></div>`).join('')}</div>`;
+ el.showModal();const sc=el.querySelector('.pvs');
+ PV={el,pdf,pages,z:1,io:new IntersectionObserver(es=>es.forEach(x=>{x.target._on=x.isIntersecting;pvDraw(x.target)}),{root:sc,rootMargin:'900px 0px'})};
+ pvSize();el.querySelectorAll('.pvp').forEach(x=>PV.io.observe(x));sc.focus();
+}
+function pvSize(){
+ const sc=PV.el.querySelector('.pvs'),f=sc.scrollHeight?sc.scrollTop/sc.scrollHeight:0,w=Math.min(sc.clientWidth-32,960)*PV.z;
+ PV.el.querySelectorAll('.pvp').forEach(x=>{const p=PV.pages[+x.dataset.i];x.style.width=w+'px';x.style.height=w*p.h/p.w+'px'});
+ sc.scrollTop=f*sc.scrollHeight;PV.el.querySelectorAll('.pvp').forEach(pvDraw);
+}
+async function pvDraw(x){
+ if(!PV)return;const c=x.querySelector('canvas'),p=PV.pages[+x.dataset.i];if(x._t){try{x._t.cancel()}catch(e){}x._t=null}
+ if(!x._on){c.width=c.height=1;x._w=0;return}
+ const w=x.clientWidth*Math.min(2,devicePixelRatio||1),s=Math.min(w/p.w,4096/p.w,4096/p.h);if(x._w===s)return;x._w=s;
+ const v=p.pg.getViewport({scale:s});c.width=Math.round(v.width);c.height=Math.round(v.height);
+ try{x._t=p.pg.render({canvasContext:c.getContext('2d'),viewport:v});await x._t.promise;x._t=null}catch(e){if(e&&e.name!=='RenderingCancelledException'){x._w=0;console.warn('preview page',e)}}
+}
+/* one action at a time; the form can't be typed in while it is being saved, so nothing typed is lost when it is redrawn */
+let docBusy=false;
+async function docRun(x,b){
+ if(docBusy)return;docBusy=true;b.disabled=true;dlg.inert=true;
+ try{
+  if(x!=='prev'&&PV)PV.el.close();
+  const sd=document.getElementById('scmp');if(x==='ret'&&sd&&sd.open)sd.close();
+  if(x==='keep'){if(await docSave())toast('Saved.')}
+  else if(x==='prev')await docPreview();
+  else if(x==='pdf')await docPdf1();
+  else if(x==='mkret')await mkExport(true);
+  else if(x==='ret')await docIssue(b);
+ }catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
+ finally{docBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}
 }
 async function subReturn(){
  if(!CAN)return;syncRows();readF();keepLinks();const it=D.data,p=P();
  if(!it.result){toast('Choose a review result first (Reviewed, Reviewed as Modified, Revise and Resubmit…).');const r=document.querySelector('.subres');if(r)r.scrollIntoView({block:'nearest'});return}
- if(!await ask(`Return ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this returns it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Return'))return;
+ if(!await ask(`Issue ${ref(it,p)} to the contractor as “${it.result}”?${it.status==='Returned'?'\n\nIt was already returned; this issues it again with the current comments.':''}\n\nThis saves the submittal, sets the status to Returned and makes the returned PDF: the review sheet with the comments, then the submittal with its markups.`,'Issue'))return;
  if(await saveItem()===false)return;
  toast('Building the returned PDF…');
  const by=await subWho(it),date=today(),{bytes,notes}=await subReviewBytes(it,it.result,by,date);
@@ -11167,15 +11237,14 @@ async function subReturn(){
  const u={status:'Returned',result:it.result,rby:by,closed:it.closed||date,ret:{a:a||'',at:now,by:ME||'',size:bytes.length},log:[...(it.log||[]),{t:now,u:ME||'',m:'Review returned: '+it.result+(notes.length?` (${notes.length} comment${notes.length===1?'':'s'} on the submittal)`:'')}].slice(-60)};
  try{await db.doc('items/'+D.id).update(JSON.parse(JSON.stringify(u)));Object.assign(it,u);if(S.items[D.id])Object.assign(S.items[D.id],JSON.parse(JSON.stringify(u)))}catch(e){toast('The PDF was made but the submittal could not be updated.')}
  await save(retFile(it),pdfBlob(bytes));
- const keep=dlg.scrollTop;drawItem();dlg.scrollTop=keep;if(typeof render==='function')try{render()}catch(e){}
- toast(a?'Returned. The PDF is saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');
+ drawItem();try{render()}catch(e){}
+ toast(a?'Issued. The PDF is saved with the submittal.':'Returned. The PDF is over 20 MB, so only the download was kept.');
 }
 document.addEventListener('click',async e=>{
  const r=e.target.closest&&e.target.closest('[data-subres]');if(r&&D&&D.kind==='item'){e.preventDefault();e.stopPropagation();if(CAN)subSetRes(r.dataset.subres);return}
  const b=e.target.closest&&e.target.closest('[data-subx],[data-scmp=refs]');if(!b||!D||D.kind!=='item')return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
  if(b.dataset.scmp==='refs')return scmpOpen('resp');
- const x=b.dataset.subx,sd=document.getElementById('scmp');
- b.disabled=true;try{if(x==='ret'){if(sd&&sd.open)sd.close();await subReturn()}else if(x==='pdf')await subPdf()}catch(err){console.error(err);toast(err&&err.message?err.message:'Something went wrong. Try again.')}finally{if(b.isConnected)b.disabled=false}
+ return docRun(b.dataset.subx,b);
 },true);
 }
 </script>
@@ -11857,6 +11926,14 @@ label.btn:has(>input[data-afnew]){display:inline-flex;align-items:center;cursor:
 .subft .subft2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .subft .subft2 .sp{flex:1}
 .saifa [data-sai=cmp]{margin-right:4px}
+@media (max-width:900px){.subft{gap:6px}.subft .subres{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.subft .scres{flex-wrap:nowrap}.subft .subres>*,.subft .scres .btn{flex:none}#dlg .df .btn{min-height:44px;padding-inline:10px;font-size:14px}#dlg .df:has([data-subx]) .btn[data-a=close]{display:none}}
+#pvw{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#2a2b2e;overflow:hidden}
+#pvw[open]{display:flex;flex-direction:column}
+#pvw .pvbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+#pvw .pvbar .sp{flex:1}
+#pvw .pvs{flex:1;min-height:0;overflow:auto;padding:16px;outline:none}
+#pvw .pvp{margin:0 auto 14px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+#pvw .pvp canvas{display:block;width:100%;height:100%}
 .scmpbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
 @media (max-width:900px){#scmp .scgrid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#scmp .scsrc{margin-left:0;width:100%}#scmp .scsrc input{flex:1;min-width:0}.subft .subft2 .sp{display:none}}
 </style>
