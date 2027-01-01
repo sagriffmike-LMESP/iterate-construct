@@ -263,7 +263,8 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 
 ## FSR buttons match the RFI (Jan 1)
 - The FSR footer uses `docBtns`: **Save**, **Save & close**, **Preview**, **PDF**, **Issue**, and **Email** once issued, plus Send for review when a Reviewer is set. Copy report text, Issued PDF, Reopen draft and Delete stay.
-- **Issue** (`fsrIssue`) replaced Finalize. The signing prompt lists what is missing, the signer becomes Prepared By, and the item numbers are fixed. The signature prints above their name. `sgn`, `pdf` and the history are saved with the report.
+- **Issue** (`fsrIssue`) replaced Finalize. The signing prompt lists what is missing, the signer is named first in Prepared by, and the item numbers are fixed. The signature prints above their name. `sgn`, `pdf` and the history are saved with the report.
 - **Preview** shows what is typed but not saved: `fsrBytes` passes the form's items, notes and wording to `buildFsrPdf` as `_ch`, `_gn` and `_std`.
 - **Email** uses the template `mailtpl/FSR`, with the extra field `{review date}`.
+- **Prepared by** fills itself in (`fsrPrep`) from user profiles: whoever logged the day's items on the drawings, else whoever added items to the report, else whoever has the draft open. On Issue the signer goes first and the other observers stay. Issued reports keep their names. It can be typed only when no name can be read.
 - Prepared By is left out of what a reviewer signs (`rvPrint`), because issuing sets it.
