@@ -3115,6 +3115,251 @@ function dgDash(pid){
  document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('button.dgdot');if(d&&S.items[d.dataset.item]){hide();openItem(d.dataset.item)}});
  document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.dgt)(S.dgo=S.dgo||{})[d.dataset.dgt]=d.open},true)}
 
+/* ---------- dashboard reports as PDF: the owner's report and the marketing sheet (Jan 2027) ----------
+   Export PDF on a project dashboard. Both are drawn from the project's own records when they are made; nothing is stored but the choices and
+   the marketing text (projects.rep). These leave the office, so anything about overdue items, response times, names on action items or the
+   reasons for changes starts unticked, and unnecessary RFIs, fees and staff data are never offered. RP: [key, label, hint, ticked at first]. */
+const RP={
+ owner:{n:'Owner’s report',d:'A dated report on cost, payments, progress and decisions needed, in the office style.',s:[
+  ['photo','Project photo','The photo in the dashboard header',1],
+  ['cost','Contract value and changes','Original contract, change orders and the value to date, before tax',1],
+  ['pend','Pending changes and forecast','One total. It includes prices LM-ESP is still reviewing and change orders in draft',1],
+  ['pay','Payment certificates','Certified claims only',1],
+  ['sched','Progress and milestones','From the contractor’s schedule, with the key dates',1],
+  ['own','Waiting on the owner','Open items the owner needs to act on',1],
+  ['per','Activity in this period','Change orders, certificates, site reviews and RFIs between the two dates',1],
+  ['rfi','RFIs by month','Received and answered',1],
+  ['why','Reasons for changes','Can read as a comment on the drawings or the site',0],
+  ['resp','Response times against targets','Shows LM-ESP, its consultants and the contractor',0],
+  ['ball','Open items by who acts next','Shows what is overdue, and with whom',0],
+  ['acts','Open action items','Prints people’s names and due dates',0]]},
+ mkt:{n:'Marketing sheet',d:'A photo-led page about the project, with no contract administration records.',s:[
+  ['photo','Project photo','The photo in the dashboard header, across the top of the page',1],
+  ['loc','Location','The address on Project & team',1],
+  ['client','Client name','Check that the client has agreed to be named',1],
+  ['con','Contractor name','',1],
+  ['team','Consultant team','Company and discipline, no contact details',1],
+  ['dates','Start and completion','Month and year. A target date that has passed is left out',1],
+  ['prog','Percent complete','From the contractor’s schedule',1],
+  ['value','Construction value','Rounded. Check that the client has agreed to share it',0]]}};
+const RPC={ON:[33,90,168],PALE:[169,195,230],LATE:[201,60,55],INK:[31,32,34],GREY:[92,94,97],LINE:[210,212,215],SOFT:[238,242,248]};
+const rpMon=s=>{const d=pd(s);return d?d.toLocaleDateString('en-CA',{month:'long',year:'numeric'}):''};
+
+/* every figure either report prints */
+function rpData(pid,from,to){
+ const X=dgData(pid),p={...X.p,_id:pid},ct=X.ct,T=today(),claims=claimsOf(pid),cert=claims.filter(c=>c.status==='Certified');
+ const cds=ct.cds.filter(i=>i.status==='Approved').reduce((a,i)=>a+num(i.amount),0),con=ct.revised+cds,pend=ct.pendAmt+ct.cdAmt-cds;
+ const certs=cert.map(c=>({c,q:claimCalc(p,c,claims)})),last=certs[certs.length-1],sm=schSummary(pid),ms=schActs(pid).filter(a=>a.ms).sort((a,b)=>String(a.finish||a.start).localeCompare(String(b.finish||b.start)));
+ const inP=d=>!!d&&d>=from&&d<=to,act=[];
+ if(from&&to){
+  const cos=ct.exec.filter(i=>inP(i.issued)),pc=cert.filter(c=>inP(c.certified)),fs=X.its.filter(i=>i.type==='FSR'&&i.status==='Issued'&&inP(i.rday||i.issued)),si=X.its.filter(i=>i.type==='SI'&&i.status==='Issued'&&inP(i.issued)),rr=X.rfis.filter(i=>inP(i.issued)),ra=X.rfis.filter(i=>['Answered','Closed'].includes(i.status)&&inP(i.closed));
+  cos.forEach(i=>act.push([ref(i,p),i.title||'Change order',num(i.amount)?money(num(i.amount)):'No amount',i.issued]));
+  pc.forEach(c=>act.push([terms(p).cert+' '+c.num,c.period?'Work to '+fd(c.period):'',money(claimCalc(p,c,claims).due),c.certified]));
+  si.forEach(i=>act.push([ref(i,p),i.title||'Supplemental instruction','',i.issued]));
+  act.sort((a,b)=>a[3].localeCompare(b[3]));
+  act.sum=[[cos.length,'change order'],[pc.length,'certificate'],[si.length,'site instruction'],[fs.length,'site review report']].filter(x=>x[0]).map(([n,w])=>dgPl(n,w)+(w==='change order'?' executed':' issued')).concat(rr.length||ra.length?[`${dgPl(rr.length,'RFI')} received and ${ra.length} answered`]:[]);
+ }
+ const own=X.open.filter(i=>ballOf(i)==='Owner'&&i.status!=='Draft').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+ const key=[['Construction start',p.start],p.sp?['Substantial performance',p.sp]:['Target substantial performance',p.spTarget],p.takeover?['Takeover',p.takeover]:null].filter(k=>k&&pd(k[1]));
+ return {...X,p,T,con,cds,pend,bare:ct.exec.filter(i=>!num(i.amount)).length,certs,last,sm,ms,act,own,key,
+  why2:Object.entries(X.why),acts:X.A.filter(r=>r.status!=='Done').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')))};
+}
+/* what has something to print; the rest shows as empty in the form and is left out of the PDF */
+function rpHas(t,X){
+ const p=X.p;
+ return t==='mkt'?{photo:!!hpId(p),loc:!!p.address,client:!!p.owner,con:!!p.contractor,team:rpTeam(p).length>0,dates:rpDates(p).length>0,prog:X.sm.n>0,value:num(p.sum)>0}
+ :{photo:!!hpId(p),cost:num(p.sum)>0,pend:num(p.sum)>0&&!!X.pend,pay:X.certs.length>0,sched:X.sm.n>0||X.key.length>0,own:X.own.length>0,per:X.act.length>0||(X.act.sum||[]).length>0,rfi:X.rfis.some(i=>pd(i.issued)),why:X.why2.length>0,resp:X.resp.some(r=>r.v.length),ball:X.open.length>0,acts:X.acts.length>0};
+}
+const rpTeam=p=>{const m=new Map();(p.team||[]).filter(t=>t.role==='Consultant'&&t.co).forEach(t=>{const k=t.co.trim();if(!m.has(k))m.set(k,new Set());if(t.disc)m.get(k).add(t.disc)});return [...m].map(([co,d])=>[[...d].join(', ')||'Consultant',co])};
+const rpDates=p=>[p.start?['Construction start',rpMon(p.start)]:null,p.sp||p.takeover?['Completed',rpMon(p.takeover||p.sp)]:p.spTarget&&p.spTarget>=today()?['Target completion',rpMon(p.spTarget)]:null].filter(x=>x&&x[1]);
+
+/* ---- photos: cut to the shape of their place on the page ---- */
+async function rpCut(src,w,h){
+ try{const b=src instanceof Blob?src:await(async()=>{const r=await fetch('/_blob/'+src);if(!r.ok)throw new Error('photo '+r.status);return r.blob()})();
+  const im=await createImageBitmap(b),k=Math.max(w/im.width,h/im.height),s=Math.min(3,1/k),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(im,(c.width-im.width*k*s)/2,(c.height-im.height*k*s)/2,im.width*k*s,im.height*k*s);return c.toDataURL('image/jpeg',0.86);
+ }catch(e){console.warn('report photo',e);return ''}
+}
+const rpPut=(doc,du,x,y,w,h)=>doc.addImage(du,'JPEG',x,y,w,h,undefined,'FAST');
+
+/* ---- charts, drawn as lines and shapes so they print sharp. c is the drawing context docPdf hands to a block ---- */
+const rpT=(c,s,x,y,sz,st,col,al)=>{c.font(sz,st||'normal',col||RPC.INK);c.doc.text(c.txt(s),x,y,al?{align:al}:undefined)};
+const rpFit=(c,s,w,sz,st)=>{const L=c.wrap(s,w,sz,st);return L.length>1?L[0].replace(/\s*\S{0,3}$/,'')+'…':L[0]||''};
+function rpKey(c,x,y,L){L.forEach(([col,t])=>{c.doc.setFillColor(...col);c.doc.roundedRect(x,y-6,7,7,1.5,1.5,'F');rpT(c,t,x+11,y,7.5,'normal',RPC.GREY);x+=c.doc.getTextWidth(c.txt(t))+24})}
+function rpPlot(c,x,y,w,h,tk,fmt,ms){
+ const lo=tk[0],hi=tk[tk.length-1],L=x+34,W=w-34,Y=v=>y+h-(v-lo)/(hi-lo)*h;
+ tk.forEach(v=>{c.doc.setDrawColor(...(v===0?[150,152,155]:[226,228,231]));c.doc.setLineWidth(v===0?0.7:0.4);c.doc.line(L,Y(v),L+W,Y(v));rpT(c,fmt(v),L-5,Y(v)+2.5,7,'normal',RPC.GREY,'right')});
+ const n=ms.length,X=i=>L+(i+.5)/n*W;ms.forEach((m,i)=>rpT(c,dgMon(m),X(i),y+h+11,n>7?6.2:7,'normal',RPC.GREY,'center'));
+ return {X,Y,bw:W/n};
+}
+const RPH=196;/* height of a chart card */
+const RPG={
+ cost(c,x,y,w,X,o){
+  const ms=dgMonths(X.priced.map(i=>i.issued.slice(0,7)).sort()[0]),cum=ms.map(m=>X.priced.filter(i=>i.issued.slice(0,7)<=m).reduce((a,i)=>a+num(i.amount),0)),end=cum[cum.length-1],pend=o.pend?X.pend:0,all=end+pend;
+  const g=rpPlot(c,x,y,w,100,dgTicks(Math.min(0,...cum,all),Math.max(0,...cum,all)||1),dgShort,ms),P=cum.map((v,i)=>[g.X(i),g.Y(v)]);
+  if(pend){c.doc.setFillColor(...RPC.PALE);c.doc.rect(P[P.length-1][0]-6,Math.min(g.Y(end),g.Y(all)),12,Math.abs(g.Y(all)-g.Y(end)),'F')}
+  c.doc.setDrawColor(...RPC.ON);c.doc.setLineWidth(1.6);P.slice(1).forEach((q,i)=>c.doc.line(P[i][0],P[i][1],q[0],q[1]));
+  const e=P[P.length-1];c.doc.setFillColor(...RPC.ON);c.doc.setDrawColor(255,255,255);c.doc.setLineWidth(1);c.doc.circle(e[0],e[1],3.2,'FD');
+  rpKey(c,x,y+130,[[RPC.ON,'Executed'],...(pend?[[RPC.PALE,'Pending']]:[])]);
+ },
+ rfi(c,x,y,w,X){
+  const R=X.rfis.filter(i=>pd(i.issued)),an=R.filter(i=>['Answered','Closed'].includes(i.status)),ms=dgMonths(R.map(i=>i.issued.slice(0,7)).sort()[0]),n=(L,k)=>ms.map(m=>L.filter(i=>String(i[k]||'').slice(0,7)===m).length),a=n(R,'issued'),b=n(an,'closed');
+  const g=rpPlot(c,x,y,w,100,dgTicks(0,Math.max(...a,...b,1),1),String,ms),bw=Math.min(9,g.bw*.34);
+  ms.forEach((m,i)=>[[a[i],RPC.PALE,-bw-.6],[b[i],RPC.ON,.6]].forEach(([v,col,d])=>{if(v){c.doc.setFillColor(...col);c.doc.rect(g.X(i)+d,g.Y(v),bw,g.Y(0)-g.Y(v),'F')}}));
+  rpKey(c,x,y+130,[[RPC.PALE,'Received'],[RPC.ON,'Answered']]);
+ },
+ bars(c,x,y,w,rows,late){
+  rows=rows.slice().sort((a,b)=>(b[1].on+b[1].late)-(a[1].on+a[1].late)||a[0].localeCompare(b[0]));
+  if(rows.length>6){const r=rows.slice(5).reduce((t,[,b])=>({on:t.on+b.on,late:t.late+b.late}),{on:0,late:0});rows=[...rows.slice(0,5),[`${rows.length-5} others`,r]]}
+  const mx=Math.max(...rows.map(([,b])=>b.on+b.late),1),L=x+92,W=w-92-20;
+  rows.forEach(([n,b],i)=>{const yy=y+i*20;rpT(c,rpFit(c,n,86,8),x,yy+8,8);let q=L;[[b.on,RPC.ON],[b.late,RPC.LATE]].forEach(([v,col])=>{if(v){const k=v/mx*W;c.doc.setFillColor(...col);c.doc.rect(q,yy+1,Math.max(k-1,1),9,'F');q+=k}});rpT(c,String(b.on+b.late),x+w,yy+8.5,8.5,'bold',RPC.INK,'right')});
+  if(late)rpKey(c,x,y+130,[[RPC.ON,'Not overdue'],[RPC.LATE,'Overdue']]);
+ },
+ resp(c,x,y,w,X){
+  const R=X.resp,mx=Math.max(...R.map(r=>Math.max(r.t*1.5,Math.min(r.v.length?dgAvg(r.v.map(v=>v.n)):0,r.t*3))),1);
+  R.forEach((r,i)=>{const yy=y+i*24,a=r.v.length?dgAvg(r.v.map(v=>v.n)):null;rpT(c,r.l,x,yy+6,8);rpT(c,a===null?'No dates yet':`${dgN(a)} of ${r.t} days`,x+w,yy+6,8,a===null?'normal':'bold',a===null?RPC.GREY:RPC.INK,'right');
+   c.doc.setFillColor(...RPC.SOFT);c.doc.rect(x,yy+10,w,5,'F');if(a!==null){c.doc.setFillColor(...(a>r.t?RPC.LATE:RPC.ON));c.doc.rect(x,yy+10,Math.min(a/mx,1)*w,5,'F')}c.doc.setDrawColor(...RPC.INK);c.doc.setLineWidth(1);c.doc.line(x+r.t/mx*w,yy+8,x+r.t/mx*w,yy+17)});
+  rpKey(c,x,y+130,[[RPC.ON,'Within target'],[RPC.LATE,'Over target']]);
+ }};
+
+/* ---- owner's report ---- */
+async function rpOwner(X,on,d){
+ const {p,ct}=X,yes=k=>on[k],B=[],G=[],tc=terms(p),full=(p.no?p.no+' ':'')+(p.name||'Project'),hero=yes('photo')?await rpCut(hpId(p),491,170):'';
+ const pct=X.last&&X.con>0?X.last.q.tot/X.con*100:null;
+ const tiles=[yes('cost')?['Contract value to date',money(X.con).replace(/\.\d\d$/,''),'before tax']:null,
+  yes('pay')&&pct!==null?['Work certified to date',Math.round(pct)+'%',(yes('cost')?'of contract value':'of contract value')+(X.last.c.period?', to '+fd(X.last.c.period):'')]:null,
+  yes('sched')&&X.sm.n?['Construction complete',Math.round(X.sm.pct)+'%','from the contractor’s schedule']:null,
+  yes('sched')&&X.key.length?(k=>[k[0],fd(k[1]),yes('sched')&&X.sm.hi&&!p.sp?'schedule shows '+fd(X.sm.hi):''])(X.key.find(k=>/ubstantial/.test(k[0]))||X.key[X.key.length-1]):null].filter(Boolean);
+ const draw=c=>{const {doc,M,W}=c,w=W-2*M;let y=c.TOP;
+  if(hero){rpPut(doc,hero,M,y,w,170);y+=188}
+  rpT(c,'OWNER’S REPORT',M,y+6,8.5,'bold',RPC.ON);rpT(c,fdLong(d.date),W-M,y+6,8.5,'normal',RPC.GREY,'right');y+=14;
+  c.wrap(p.name||'Project',w,20,'bold').forEach(l=>{rpT(c,l,M,y+18,20,'bold');y+=24});y+=4;
+  c.wrap([p.address,p.no?'Project '+p.no:'',d.from&&d.to?`Period ${fd(d.from)} to ${fd(d.to)}`:''].filter(Boolean).join('  ·  '),w,9).forEach(l=>{rpT(c,l,M,y+8,9,'normal',RPC.GREY);y+=12});
+  c.wrap([p.owner?'Owner: '+p.owner:'',p.contractor?'Contractor: '+p.contractor:''].filter(Boolean).join('  ·  ')||' ',w,9).forEach(l=>{rpT(c,l,M,y+8,9,'normal',RPC.GREY);y+=12});y+=8;
+  if(tiles.length){const n=tiles.length,tw=(w-8*(n-1))/n;tiles.forEach(([l,v,s],i)=>{const x=M+i*(tw+8);doc.setFillColor(...RPC.SOFT);doc.roundedRect(x,y,tw,62,4,4,'F');rpT(c,rpFit(c,l,tw-16,7.5),x+9,y+14,7.5,'normal',RPC.GREY);let z=16;c.font(z,'bold');while(z>9&&doc.getTextWidth(c.txt(v))>tw-18)c.font(--z,'bold');rpT(c,v,x+9,y+34,z,'bold');c.wrap(s||' ',tw-16,6.8).slice(0,2).forEach((t,k)=>rpT(c,t,x+9,y+46+k*8.5,6.8,'normal',RPC.GREY))});y+=76}
+  return y};
+ const tbl=(h,cols,w,rows,note)=>B.push({h,fn0:1},{table:{cols,w,rows,sz:8.5}},note?{text:note,sz:8,col:RPC.GREY}:null);
+ if(String(d.sum||'').trim())B.push({h:'Summary'},...String(d.sum).trim().split(/\n\s*\n/).map(t=>({text:t,sz:9.5})));
+ if(yes('own'))tbl('Waiting on the owner',['Ref','Item','Status','Due'],[62,250,110,72],X.own.map(i=>[ref(i,p),i.title||'',i.status,i.due?fd(i.due):'']));
+ if(yes('cost')){const r=[['Original contract value',money(num(p.sum))],['Executed change orders ('+ct.exec.length+')',money(ct.execAmt)]];
+  if(Math.abs(ct.allocAmt)>.004)r.push(['Less: change orders paid from cash allowances or contingency in the contract',money(-ct.allocAmt)]);if(X.cds)r.push(['Approved change directives',money(X.cds)]);
+  r.push(['Contract value to date',money(X.con)]);if(yes('pend'))r.push(['Pending changes',money(X.pend)],['Forecast contract value',money(X.con+X.pend)]);
+  if(ct.days)r.push(['Days added to the contract by change orders',String(ct.days)]);
+  tbl('Contract value',['Before tax','Amount'],[370,120],r,[X.bare?`${dgPl(X.bare,'executed change order')} ${X.bare===1?'has':'have'} no amount recorded and ${X.bare===1?'is':'are'} not included in these figures.`:'',yes('pend')?'Pending changes include prices still under review. They are not approved.':''].filter(Boolean).join(' '))}
+ if(yes('pay')){let t=0;const rows=X.certs.map(({c,q})=>{t+=q.due;return [String(c.num),c.period?fd(c.period):'',c.certified?fd(c.certified):'',money(q.due),money(q.pay)]});rows.push(['Total','','',money(t),money(X.certs.reduce((a,{q})=>a+q.pay,0))]);
+  tbl('Payment certificates',['No.','Work to','Certified','Before tax','With tax'],[50,110,110,110,110],rows,`${tc.hb} retained to date: ${money(X.last.q.hb-X.last.q.hr)}.`)}
+ if(yes('sched')){if(X.ms.length)tbl('Milestones',['Milestone','Baseline','Current date','Status'],[240,80,85,85],X.ms.map(a=>{const e=a.af||a.finish||a.start;return [a.name,a.bf?fd(a.bf):'',e?fd(e):'',schPct(a)>=100?'Complete':'To come']}));
+  if(X.key.length)tbl('Key dates',['Date','' ],[370,120],X.key.map(([l,v])=>[l,fd(v)]))}
+ if(yes('per'))B.push({h:'Activity in this period'},{text:X.act.sum.join(', ')+'.',sz:9.5}),X.act.length&&B.push({table:{cols:['Document','Subject','Amount before tax','Date'],w:[110,210,95,75],rows:X.act.map(a=>[a[0],a[1],a[2],fd(a[3])]),sz:8.5}});
+ if(yes('cost')&&(X.priced.length||(yes('pend')&&X.pend)))G.push(['Cost of changes','Executed change orders added up by month'+(yes('pend')&&X.pend?', plus pending':''),(c,x,y,w)=>RPG.cost(c,x,y,w,X,{pend:yes('pend')})]);
+ if(yes('rfi')){const o=X.rfis.filter(isOpen).length;G.push(['RFIs by month',`${X.rfis.length} received, ${X.rfis.length-o} answered, ${o} open`,(c,x,y,w)=>RPG.rfi(c,x,y,w,X)])}
+ if(yes('why')){const n=X.why2.reduce((a,[,v])=>a+v,0);G.push(['Reasons for changes',`${n} of ${dgPl(n+X.none,'change')} ${n===1?'has':'have'} a reason recorded`,(c,x,y,w)=>RPG.bars(c,x,y,w,X.why2.map(([k,v])=>[k,{on:v,late:0}]))])}
+ if(yes('resp'))G.push(['Response times',`Average ${p.work?'working days':'days'}. The upright line is the target`,(c,x,y,w)=>RPG.resp(c,x,y,w,X)]);
+ if(yes('ball'))G.push(['Open items by who acts next',dgPl(X.open.length,'open item'),(c,x,y,w)=>RPG.bars(c,x,y,w,Object.entries(X.ball),1)]);
+ for(let i=0;i<G.length;i+=2){const row=G.slice(i,i+2);B.push({fn:c=>{const w=(c.W-2*c.M-22)/2;c.need(RPH);c.y+=10;row.forEach(([t,s,f],k)=>{const x=c.M+k*(w+22);rpT(c,t,x,c.y+9,10,'bold');rpT(c,rpFit(c,s,w,7.5),x,c.y+20,7.5,'normal',RPC.GREY);f(c,x,c.y+34,w)});c.y+=RPH-10}})}
+ if(yes('acts'))tbl('Open action items',['Action','Who','Due'],[310,110,70],X.acts.map(r=>[r.t,r.who||'',r.due?fd(r.due):'']));
+ if(d.ph.length)B.push({fn:async c=>{const w=(c.W-2*c.M-12)/2,h=w*.68;for(let i=0;i<d.ph.length;i+=2){const two=[];for(const q of d.ph.slice(i,i+2)){const du=await rpCut(q.b||q.a,w,h);if(du)two.push(du)}if(!two.length)continue;c.need(h+(i?12:40));if(!i){c.y+=14;rpT(c,'Photos',c.M,c.y+8,9,'bold');c.y+=16}two.forEach((du,k)=>rpPut(c.doc,du,c.M+k*(w+12),c.y,w,h));c.y+=h+12}}});
+ return docPdf({off:1,title:full,draw,flow:1,blocks:B});
+}
+
+/* ---- marketing sheet: one page when it fits ---- */
+async function rpMkt(X,on,d){
+ const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),F=offFont(doc),W=612,M=48,BOT=716,p=X.p;
+ const font=(sz,st,col)=>{doc.setFont(F,st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||RPC.INK))},wrap=(t,w,sz,st)=>{font(sz,st);return doc.splitTextToSize(pdfTxt(t),w)},c={doc,font,wrap,txt:pdfTxt};
+ const hero=on.photo?await rpCut(hpId(p),W,318):'',shots=[];for(const q of d.ph)shots.push(q);
+ let top=hero?null:shots.shift(),im=hero||(top?await rpCut(top.b||top.a,W,318):''),y=0;
+ if(im){rpPut(doc,im,0,0,W,318);y=318}
+ doc.setFillColor(...RPC.ON);doc.rect(0,y,W,5,'F');y+=im?34:64;
+ wrap(d.head||p.name||'Project',W-2*M,24,'bold').forEach(l=>{rpT(c,l,M,y+14,24,'bold');y+=28});
+ if(on.loc){wrap(String(p.address).replace(/\s*\n\s*/g,', '),W-2*M,10.5).forEach(l=>{rpT(c,l,M,y+6,10.5,'normal',RPC.GREY);y+=14})}
+ y+=16;
+ const facts=[...(on.client?[['Client',p.owner]]:[]),['Prime consultant','LM-ESP'],...(on.con?[['Contractor',p.contractor]]:[]),...(on.dates?rpDates(p):[]),...(on.prog?[['Progress',Math.round(X.sm.pct)+'% complete']]:[]),...(on.value?[['Construction value',dgShort(X.con).replace('M',' million')]]:[]),
+  ...String(d.facts||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const k=s.indexOf(':');return k>0?[s.slice(0,k).trim(),s.slice(k+1).trim()]:['',s]}),...(on.team?rpTeam(p):[])];
+ /* two columns that each run on to the next page if they have to */
+ const y0=y,body=String(d.text||'').trim(),col=(L,x)=>{let pg=1,yy=y0;L.forEach(([h,f])=>{if(yy+h>BOT){pg++;if(pg>doc.getNumberOfPages())doc.addPage();yy=56}doc.setPage(pg);f(x,yy);yy+=h});return [pg,yy]};
+ const A=body?body.split('\n').flatMap(t=>t.trim()?wrap(t,300,10.5).map(l=>[15,(x,q)=>rpT(c,l,x,q+9,10.5)]):[[7,()=>{}]]):[];
+ const fw=body?164:W-2*M,Q=facts.map(([l,v])=>{const V=wrap(v,fw,10,'bold'),K=l?wrap(l,fw,7.8):[];return [K.length*10+V.length*12.5+8,(x,q)=>{K.forEach((t,i)=>rpT(c,t,x,q+7+i*10,7.8,'normal',RPC.GREY));V.forEach((t,i)=>rpT(c,t,x,q+K.length*10+9+i*12.5,10,'bold'))}]});
+ const e1=col(A,M),e2=body||!Q.length?col(Q,W-M-164):(()=>{const h=Math.ceil(Q.length/3),E=[0,1,2].map(k=>col(Q.slice(k*h,k*h+h).map(r=>r),M+k*176));return E.sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0]})();
+ let [pg,yy]=[e1,e2].sort((a,b)=>b[0]-a[0]||b[1]-a[1])[0];doc.setPage(pg);yy+=14;
+ const n=shots.length>2||shots.length===0?3:shots.length;
+ for(let i=0;i<shots.length;i+=n){const w=(W-2*M-10*(n-1))/n,h=Math.min(w*.7,200),row=[];for(const q of shots.slice(i,i+n)){const du=await rpCut(q.b||q.a,w,h);if(du)row.push(du)}if(!row.length)continue;if(yy+h>BOT){doc.addPage();yy=56}row.forEach((du,k)=>rpPut(doc,du,M+k*(w+10),yy,w,h));yy+=h+10}
+ const logo=(document.querySelector('.foot img')||{}).src,N=doc.getNumberOfPages();
+ for(let i=1;i<=N;i++){doc.setPage(i);doc.setDrawColor(...RPC.LINE);doc.setLineWidth(0.6);doc.line(M,734,W-M,734);if(logo)try{doc.addImage(logo,'PNG',M,745,112,24)}catch(e){}
+  rpT(c,'Creating spaces that inspire.',W-M,754,9,'italic',RPC.INK,'right');rpT(c,'500-136 Market Ave, Winnipeg, MB  ·  +1 (204) 942-0681',W-M,767,7.5,'normal',RPC.GREY,'right')}
+ return doc.output('arraybuffer');
+}
+
+/* ---- the form ---- */
+function openRep(){
+ const p=P(),sv=p.rep||{},T=today(),mk=t=>Object.fromEntries(RP[t].s.map(([k,,,v])=>[k,((sv[t]||{}).on||{})[k]??!!v]));
+ const d=pd(T);d.setMonth(d.getMonth()-1);let from=ymd(d);if(from.slice(0,7)===T.slice(0,7))from=T.slice(0,8)+'01';
+ D={kind:'rep',pid:S.pid,t:'owner',on:{owner:mk('owner'),mkt:mk('mkt')},ph:[],site:0,data:{date:T,from,to:T,sum:'',head:(sv.mkt||{}).head||p.name||'',text:(sv.mkt||{}).text||'',facts:(sv.mkt||{}).facts||''}};drawRep();
+}
+function rpRead(){readF();dlg.querySelectorAll('[data-rpk]').forEach(e=>{if(!e.disabled)D.on[D.t][e.dataset.rpk]=e.checked})}
+/* site photos on the project, newest first */
+const rpSite=pid=>pinsOf(pid).flatMap(n=>photosOf(n.id).filter(x=>x.a).map(x=>({a:x.a,at:x.at||0,cap:n.text||(n.kind==='cond'?'Site photo':'')}))).sort((a,b)=>b.at-a.at);
+function drawRep(){
+ const t=D.t,R=RP[t],d=D.data,X=rpData(D.pid,d.from,d.to),H=rpHas(t,X),last=((X.p.rep||{}).owner||{}).sum,site=rpSite(D.pid),own=t==='owner';
+ const opt=([k,l,h])=>`<label class="cb rpo${H[k]?'':' off'}"><input type="checkbox" data-rpk="${k}"${H[k]&&D.on[t][k]?' checked':''}${H[k]?'':' disabled'}><span>${esc(l)}<small>${H[k]?esc(h):'Nothing recorded yet, so it is left out'}</small></span></label>`;
+ const first=R.s.filter(s=>s[3]),rest=R.s.filter(s=>!s[3]);
+ openDlg(`<div class="dh"><h3>Export PDF</h3></div><div class="db">
+ <div class="rpt" role="group" aria-label="Which PDF">${Object.entries(RP).map(([k,r])=>`<button type="button" data-rp="type" data-v="${k}" aria-pressed="${k===t}"><b>${esc(r.n)}</b><span>${esc(r.d)}</span></button>`).join('')}</div>
+ ${own?`<div class="fg"><label>Report date<input type="date" id="f_date" value="${esc(d.date)}"></label><label>Period from<input type="date" id="f_from" data-rpd value="${esc(d.from)}"></label><label>Period to<input type="date" id="f_to" data-rpd value="${esc(d.to)}"></label>
+ <label class="w">Summary<textarea id="f_sum" rows="5" placeholder="What happened this period, what comes next, and anything the owner should know. Left out if blank.">${esc(d.sum)}</textarea></label>${last&&!d.sum?'<div class="w"><button type="button" class="btn sm" data-rp="last">Start from the last report’s summary</button></div>':''}</div>`
+ :`<div class="fg"><label class="w">Heading<input id="f_head" value="${esc(d.head)}"></label><label class="w">Description<textarea id="f_text" rows="7" placeholder="What the project is, who it serves and what makes it notable.">${esc(d.text)}</textarea></label><label class="w">More facts<textarea id="f_facts" rows="3" placeholder="One per line, such as&#10;Size: 1,200 m²">${esc(d.facts)}</textarea></label></div>`}
+ <section class="rpb"><h4>What to include</h4><div class="rpg">${first.map(opt).join('')}</div><h4>${own?'Usually kept in the office':'Needs the client’s agreement'}</h4><p class="sub">These start unticked. Tick one only if it should go out.</p><div class="rpg">${rest.map(opt).join('')}</div>
+ ${own&&X.bare&&num(X.p.sum)?`<p class="warn">${dgPl(X.bare,'executed change order')} ${X.bare===1?'has':'have'} no amount, so the contract value is not complete. The report says so. Enter the amounts under Changes to correct it.</p>`:''}</section>
+ <section class="rpb"><h4>Photos</h4><p class="sub">${own?'Printed at the end of the report.':'Printed under the text. Without a project photo, the first one goes across the top.'} Site photos are often of deficiencies, so none are chosen for you.</p>
+ <div class="rpph">${D.ph.map((q,i)=>`<button type="button" class="on" data-rp="rm" data-i="${i}" aria-label="Remove photo ${i+1}"><img alt="" src="${esc(q.du||'/_blob/'+q.a)}"><i>×</i></button>`).join('')}</div>
+ <div class="rpbt"><label class="btn sm" style="cursor:pointer">Add photos from this device<input type="file" hidden multiple accept="image/*" data-rpf></label>${site.length?`<button type="button" class="btn sm" data-rp="site" aria-expanded="${!!D.site}">${D.site?'Hide site photos':'Choose from site photos ('+site.length+')'}</button>`:''}</div>
+ ${D.site?`<div class="rpph">${site.slice(0,D.site).filter(s=>!D.ph.some(q=>q.a===s.a)).map(s=>`<button type="button" data-rp="add" data-v="${esc(s.a)}" title="${esc(s.cap)}" aria-label="Add photo: ${esc(s.cap||'no description')}"><img alt="" loading="lazy" src="/_blob/${esc(s.a)}"></button>`).join('')}</div>${site.length>D.site?'<button type="button" class="btn sm" data-rp="more">Show more</button>':''}`:''}</section>
+ </div><div class="df"><span class="sp"></span><button class="btn" data-a="close">Cancel</button><button class="btn" data-rp="prev">Preview</button><button class="btn pri" data-rp="pdf">Download PDF</button></div>`);
+}
+async function rpBytes(){
+ const d=D,X=rpData(d.pid,d.data.from,d.data.to),H=rpHas(d.t,X),on=Object.fromEntries(Object.entries(d.on[d.t]).map(([k,v])=>[k,v&&!!H[k]]));if(!on.cost)on.pend=false;
+ return (d.t==='owner'?rpOwner:rpMkt)(X,on,{...d.data,ph:d.ph.slice()});
+}
+async function rpKeep(d){
+ if(!CAN)return;const old=(S.projects[d.pid]||{}).rep||{},now=new Date().toISOString(),v=d.data;
+ const rep={...old,[d.t]:d.t==='owner'?{on:d.on.owner,sum:v.sum.trim()||(old.owner||{}).sum||'',at:now}:{on:d.on.mkt,head:v.head,text:v.text,facts:v.facts,at:now}};
+ try{await db.doc('projects/'+d.pid).update({rep});if(S.projects[d.pid])S.projects[d.pid].rep=rep}catch(e){console.warn('report choices',e)}
+}
+let rpBusy=false;
+document.addEventListener('click',async e=>{
+ const b=e.target.closest&&e.target.closest('[data-rp]');if(!b)return;e.preventDefault();e.stopPropagation();const x=b.dataset.rp;
+ if(x==='open'){if(P())openRep();return}
+ if(!D||D.kind!=='rep'||rpBusy)return;rpRead();const d=D;
+ if(x==='type'){d.t=b.dataset.v;drawRep()}
+ else if(x==='last'){d.data.sum=((pj(d.pid).rep||{}).owner||{}).sum||'';drawRep()}
+ else if(x==='site'){d.site=d.site?0:24;drawRep()}
+ else if(x==='more'){d.site+=24;drawRep()}
+ else if(x==='add'){d.ph.push({a:b.dataset.v});drawRep()}
+ else if(x==='rm'){d.ph.splice(+b.dataset.i,1);drawRep()}
+ else if(x==='prev'||x==='pdf'){
+  if(d.t==='owner'&&(!pd(d.data.date)||!pd(d.data.from)||!pd(d.data.to)||d.data.from>d.data.to)){toast('Check the report date and the period.');return}
+  rpBusy=true;b.disabled=true;toast(x==='prev'?'Building the preview…':'Building the PDF…');
+  try{const bytes=await rpBytes(),p=pj(d.pid),nm=`${p.no?p.no+' ':''}${p.name||'Project'} - ${RP[d.t].n} ${d.t==='owner'?d.data.date:today()}`;if(D!==d)return;
+   if(x==='prev')await pvOpen(RP[d.t].n,new Uint8Array(bytes),1);else if(await save(nm+'.pdf',pdfBlob(bytes)))await rpKeep(d)}
+  catch(err){console.error(err);toast(err&&err.message?err.message:'The PDF could not be made. Try again.')}
+  finally{rpBusy=false;if(b.isConnected)b.disabled=false}}
+},true);
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!D||D.kind!=='rep')return;
+ if('rpd' in t.dataset){rpRead();drawRep();return}
+ if(!('rpf' in t.dataset))return;e.stopPropagation();rpRead();const d=D,fs=[...t.files];t.value='';let bad=0;
+ for(const f of fs){const b=await shrinkImg(f,2400),du=await rpCut(b,220,160);if(du)d.ph.push({b,du});else bad++}
+ if(D===d){rpRead();drawRep()}if(bad)toast(`${dgPl(bad,'photo')} could not be read. Use JPG or PNG files.`);
+},true);
+document.head.insertAdjacentHTML('beforeend',`<style id="rpcss">
+.rpt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:16px}
+.rpt button{text-align:left;display:flex;flex-direction:column;gap:4px;padding:16px 18px;border:1px solid var(--fieldline);border-radius:var(--r-card);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.rpt b{font-size:16px}.rpt span{font-size:14px;color:var(--mute);line-height:1.4}
+.rpt button[aria-pressed=true]{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky);background:var(--accsoft)}
+.rpb{margin-top:16px;padding:20px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)}.rpb h4{margin:0 0 10px}.rpb .rpg+h4{margin-top:22px}.rpb .sub{margin:0 0 12px}.rpb .warn{margin:16px 0 0}
+.rpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.rpo{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border:1px solid var(--fieldline);border-radius:var(--r-field);background:var(--fieldbg);cursor:pointer;font-size:15px;color:var(--ink);line-height:1.35}.rpo input{width:18px;height:18px;flex:none;margin:1px 0 0}.rpo small{display:block;font-size:13px;color:var(--mute);margin-top:2px}.rpo.off{opacity:.6;cursor:default}.rpo:has(input:checked){border-color:color-mix(in srgb,var(--sky) 45%,transparent);background:var(--accsoft)}
+.rpph{display:flex;flex-wrap:wrap;gap:10px}.rpph:not(:empty){margin:0 0 12px}.rpph button{position:relative;width:110px;height:80px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--s2);cursor:pointer}.rpph img{width:100%;height:100%;object-fit:cover;display:block}.rpph i{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:#141314cc;color:#fff;font-style:normal;line-height:21px;text-align:center}
+.rpbt{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+</style>`);
+
 /* ---------- dashboard ---------- */
 function vDash(o){
  o=o||{};const multi=!!o.pids,pids=o.pids||(S.pid?[S.pid]:[]),mine=multi?!!o.mine:S.mine;
@@ -3188,7 +3433,7 @@ function dashTop(mine){
  const p=P(),its=itemsOf(S.pid);
  const asg=ME?its.filter(i=>i.asg===ME&&(isOpen(i)||isOurs(i,p))).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))):[];
  const acts=MYNAME?actRows(S.pid).filter(r=>r.status!=='Done'&&meWho(r.who)):[];
- const seg=`<div class="filters"><div class="seg"><button data-hm="mine" data-v="0" aria-pressed="${!mine}">Team tasks</button><button data-hm="mine" data-v="1" aria-pressed="${mine}">Assigned to me${asg.length+acts.length?` <span class="cnt">${asg.length+acts.length}</span>`:''}</button></div><a class="btn sm" href="#home">← All projects</a><span class="sub">${mine?'Only items and action items assigned to you on this project.':'Everything open for the project team.'}</span></div>`;
+ const seg=`<div class="filters"><div class="seg"><button data-hm="mine" data-v="0" aria-pressed="${!mine}">Team tasks</button><button data-hm="mine" data-v="1" aria-pressed="${mine}">Assigned to me${asg.length+acts.length?` <span class="cnt">${asg.length+acts.length}</span>`:''}</button></div><a class="btn sm" href="#home">← All projects</a>${mine?'':'<button class="btn sm" data-rp="open">Export PDF</button>'}<span class="sub">${mine?'Only items and action items assigned to you on this project.':'Everything open for the project team.'}</span></div>`;
  if(mine)return seg;
  const rows=[...asg.map(i=>`<tr class="go" data-item="${esc(i.id)}"><td><span class="ref">${esc(ref(i,p))}</span></td><td>${esc(i.title)}<div class="sub">${esc(i.status)}</div></td><td>${isOpen(i)?ballChip(ballOf(i),p):''}</td><td class="n">${dueChip(i.due)}</td></tr>`),
   ...acts.map(r=>`<tr><td><span class="ref">Action</span></td><td>${esc(r.t)}<div class="sub">${esc(r.src)}</div></td><td>${esc(r.who)}</td><td class="n">${dueChip(r.due)}</td></tr>`)];
