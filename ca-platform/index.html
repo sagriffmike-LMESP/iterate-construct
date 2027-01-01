@@ -3437,8 +3437,11 @@ async function saveAct(){readF();const a=D.data;if(!String(a.t).trim()){toast('D
 /* ---------- FSR drafts: every note made on the drawings on a review day ---------- */
 function areaOf(pid,p){if(p.area)return p.area;const f=S.frd[pid]||{},sh=p.s>=0&&f.sheets?f.sheets[p.s]:null;
  if(sh&&sh.floor)return sh.floor+(sh.part?' – Part '+sh.part:'');if(p.room&&f.roomFloor&&f.roomFloor[p.room])return f.roomFloor[p.room];if(sh)return 'Drawing '+sh.num;return 'General'}
+/* the day's pins; f._ch holds what is typed on the open form but not saved, so Preview shows it */
+const fsrPins=(pid,f)=>pinsOf(pid).filter(p=>p.rday===f.rday).map(p=>f._ch&&f._ch[p.id]?{...p,...f._ch[p.id]}:p).filter(p=>!f._ch||!p.manual||String(p.text||'').trim()||photosOf(p.id).length);
+const fsrTyped=()=>{const ch={};dlg.querySelectorAll('[data-pin]').forEach(e=>{(ch[e.dataset.pin]=ch[e.dataset.pin]||{})[e.dataset.k]=e.value});return ch};
 function fsrObs(pid,f){
- const list=pinsOf(pid).filter(p=>p.rday===f.rday&&p.kind!=='cond').map(p=>({p,area:areaOf(pid,p)}));
+ const list=fsrPins(pid,f).filter(p=>p.kind!=='cond').map(p=>({p,area:areaOf(pid,p)}));
  list.sort((a,b)=>a.area.localeCompare(b.area)||(a.p.at||0)-(b.p.at||0));
  let n=0;return list.map(o=>({...o,no:o.p.fn||(String(f.num)+'.'+(++n))}));
 }
@@ -3535,12 +3538,12 @@ function drawFsr(){
   <li>Capitalize CCDC terms (Owner, Contractor, Consultant, Work, Contract Documents). Canadian spelling, dates written out, no “as per”, “ASAP” or “rectify”.</li>
   <li>An item that asks for something is never “For Record Only”. Never renumber issued items.</li></ul></details></div>`;
  const keep=dlg.open?dlg.scrollTop:0;
- openDlg(`<div class="dh"><h3>FSR No. ${esc(X)}${it.status==='Issued'?'':' · draft'}</h3><span class="sub">${esc(fd(it.rday))} · ${obs.length} observation${obs.length===1?'':'s'} · ${esc(it.status)}${it.status==='Issued'&&it.dissued?' '+esc(fd(it.dissued)):''}${it.pdf?' · PDF saved':''}</span></div><div class="db">${body}</div>${foot(`<button class="btn sm" data-a="fsrcopy">Copy report text</button>${it.status==='Issued'?'<button class="btn sm pri" data-a="fsrpdf">Download PDF</button>'+(CAN?'<button class="btn sm" data-a="fsrreopen">Reopen draft</button>':''):(CAN?'<button class="btn sm pri" data-a="fsrfinal">Finalize and PDF</button>':'')}${D.id&&CAN&&it.status!=='Issued'?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}`)}`);
+ openDlg(`<div class="dh"><h3>FSR No. ${esc(X)}${it.status==='Issued'?'':' · draft'}</h3><span class="sub">${esc(fd(it.rday))} · ${obs.length} observation${obs.length===1?'':'s'} · ${esc(it.status)}${it.status==='Issued'&&it.dissued?' '+esc(fd(it.dissued)):''}${it.sgn&&it.status==='Issued'?' · signed by '+esc(it.sgn.name):''}${it.pdf?' · PDF saved':''}</span></div><div class="db">${body}</div><div class="df"><button class="btn sm" data-a="fsrcopy">Copy report text</button>${it.pdf?'<button class="btn sm" data-a="fsrpdf" title="Download the PDF as it was issued">Issued PDF</button>':''}${CAN&&it.status==='Issued'?'<button class="btn sm" data-a="fsrreopen">Reopen draft</button>':''}${D.id&&CAN&&it.status!=='Issued'?'<button class="btn sm warn" data-a="delitem">Delete</button>':''}${docBtns(!!it.pdf||it.status==='Issued','Issue the report: signs it, saves it, marks it Issued and makes the PDF and the email')}</div>`);
  if(keep)dlg.scrollTop=keep;
  fillNames(dlg);rvMount();
 }
 async function saveFsrPins(){
- const ch={};dlg.querySelectorAll('[data-pin]').forEach(e=>{(ch[e.dataset.pin]=ch[e.dataset.pin]||{})[e.dataset.k]=e.value});
+ const ch=fsrTyped();
  const it=D.data,all=pinsOf(S.pid).filter(x=>x.rday===it.rday),obs=fsrObs(S.pid,it),num=Object.fromEntries(obs.map(o=>[o.p.id,o.no]));
  for(const x of all){const c=ch[x.id];if(!c)continue;const u={};
   ['text','act','area','loc','resp'].forEach(k=>{if(k in c&&(c[k]??'')!==(x[k]||''))u[k]=c[k]});
@@ -3792,7 +3795,7 @@ function vFsrs(){
  const p=P(),list=itemsOf(S.pid).filter(i=>i.type==='FSR').sort((a,b)=>(b.num||0)-(a.num||0));
  const row=f=>{const ps=f.rday?pinsOf(S.pid).filter(x=>x.rday===f.rday):[];const ob=ps.filter(x=>x.kind!=='cond').length,dfo=ps.filter(x=>DEFK.includes(x.kind)&&x.status!=='closed').length,ph=ps.reduce((t,x)=>t+photosOf(x.id).length,0),man=ps.filter(x=>x.manual).length,gn=f.rday&&(visitOf(S.pid,f.rday)||{}).notes;
   return `<tr class="go" data-item="${esc(f.id)}"><td><span class="ref">FSR No. ${esc(String(f.num).padStart(2,'0'))}</span></td><td>${esc(fd(f.rday||f.issued))}<div class="sub">${esc(f.title||'')}</div></td><td>${f.status==='Issued'?'<span class="chip ok">Issued</span>':'<span class="chip ours">Draft</span>'}${f.dissued?`<div class="sub">${esc(fd(f.dissued))}</div>`:''}</td><td class="n">${f.rday?ob:'—'}${man?`<div class="sub">${man} added by hand</div>`:''}</td><td class="n">${f.rday?dfo:'—'}</td><td class="n">${f.rday?ph:'—'}</td><td>${gn?'Yes':''}</td><td>${f.pdf?`<button class="btn sm" data-a="fsrpdfrow" data-id="${esc(f.id)}">PDF</button>`:''}</td></tr>`};
- return `<section class="sec"><div class="sh"><h2>Field Services Reports</h2>${CAN?'<button class="btn pri sm" data-a="newfsr">New FSR</button>':''}<a class="btn sm" href="#drawings">Open the drawings</a><span class="note">Each site review day has one FSR. Notes, pins and photos made on the Drawings tab, and the day's site notes, go into it automatically; add more items by hand in the report. Laid out to the LM-ESP FSR standard. Finalize a report to issue it and save its PDF.</span></div>
+ return `<section class="sec"><div class="sh"><h2>Field Services Reports</h2>${CAN?'<button class="btn pri sm" data-a="newfsr">New FSR</button>':''}<a class="btn sm" href="#drawings">Open the drawings</a><span class="note">Each site review day has one FSR. Notes, pins and photos made on the Drawings tab, and the day's site notes, go into it automatically; add more items by hand in the report. Laid out to the LM-ESP FSR standard. Issue a report to sign it, save its PDF and draft its email.</span></div>
  ${list.length?`<table class="stack"><thead><tr><th>FSR</th><th>Site review</th><th>Status</th><th class="n">Observations</th><th class="n">Open deficiencies</th><th class="n">Photos</th><th>General notes</th><th>PDF</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`:`<div class="empty">No FSRs yet. Start one with New FSR, or log something on the Drawings tab during a site review.</div>`}</section>`;
 }
 function openFsrDay(pid,day){
@@ -4307,8 +4310,8 @@ async function imgData(url){
 const pdfTxt=s=>String(s??'').replace(/[\u2010\u2011\u2012\u2212]/g,'-').replace(/\u2264/g,'<=').replace(/\u2265/g,'>=').replace(/\u2192/g,'->').replace(/[\u2713\u2714]/g,'x').replace(/\u2032/g,"'").replace(/\u2033/g,'"').replace(/[\u200b\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[^\x09\x0a\x0d\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g,'?');
 async function buildFsrPdf(pid,it){
  const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=50,TOP=72,BOT=H-56,BLUE=[33,90,168],INK=[31,32,34],GREY=[92,94,97],LINE=[210,212,215];
- const p=pj(pid),std=fsrStd(p),X=String(it.num).padStart(2,'0'),obs=fsrObs(pid,it),car=fsrCarried(pid,it),vis=visitOf(pid,it.rday)||{},gnotes=D&&D.gnotes!=null?D.gnotes:notesRich(vis);
- const prog=pinsOf(pid).filter(x=>x.rday===it.rday&&x.kind==='cond');
+ const p=pj(pid),std=it._std||fsrStd(p),X=String(it.num).padStart(2,'0'),obs=fsrObs(pid,it),car=fsrCarried(pid,it),vis=visitOf(pid,it.rday)||{},gnotes=it._gn??(D&&D.gnotes!=null?D.gnotes:notesRich(vis));
+ const prog=fsrPins(pid,it).filter(x=>x.kind==='cond');
  let y=TOP;
  const font=(sz,st,col)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
  const lines=(t,w,sz,st)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);return doc.splitTextToSize(pdfTxt(t),w)};
@@ -4381,7 +4384,9 @@ async function buildFsrPdf(pid,it){
  // ---- end: general review statement, end line, signature ----
  y+=16;need(230);para(std.g,M,W-2*M,9.5,'normal',INK,10);
  font(10,'bold',INK);doc.text(pdfTxt(`End of FSR No. ${X}`),M,y+10);y+=40;
- need(90);doc.setDrawColor(...INK);doc.setLineWidth(0.6);doc.line(M,y+30,M+220,y+30);font(9.5,'bold',INK);doc.text(pdfTxt(it.prep||'Contract Administrator'),M,y+44);font(8.5,'normal',GREY);doc.text('Contract Administrator, LM-ESP',M,y+56);
+ need(90);doc.setDrawColor(...INK);doc.setLineWidth(0.6);doc.line(M,y+30,M+220,y+30);font(9.5,'bold',INK);doc.text(pdfTxt(it.prep||'Contract Administrator'),M,y+44);font(8.5,'normal',GREY);
+ {const g=it._sig;if(g){const k=Math.min(130/g.w,32/g.h);doc.addImage(g.img,'PNG',M+2,y+31-g.h*k,g.w*k,g.h*k,undefined,'FAST')}
+  (g?[[g.c,g.p||'Contract Administrator','LM-ESP'].filter(Boolean).join(', '),fdLong(g.date)]:['Contract Administrator, LM-ESP']).forEach((t,i)=>doc.text(pdfTxt(t),M,y+56+i*11))}
  const rk=await rvInk(it);
  if(rk){const X0=M+300;font(8,'bold',GREY);doc.text('REVIEWED BY',X0,y-8,{charSpace:0.4});doc.line(X0,y+30,W-M,y+30);if(rk.sig){const k=Math.min(130/rk.sig.w,32/rk.sig.h);doc.addImage(rk.sig.img,'PNG',X0+2,y+31-rk.sig.h*k,rk.sig.w*k,rk.sig.h*k,undefined,'FAST')}
   font(9.5,'bold',INK);doc.text(pdfTxt(rk.name),X0,y+44);font(8.5,'normal',GREY);[rk.sub.filter(Boolean).join(', '),rk.sig?fdLong(rk.sig.date):''].filter(Boolean).forEach((t,i)=>doc.text(pdfTxt(t),X0,y+56+i*11))}
@@ -4393,15 +4398,30 @@ async function buildFsrPdf(pid,it){
   rule(H-44);font(7.5,'normal',GREY);doc.text(foot,M,H-30);doc.text(`Sheet ${i} of ${n}`,W-M,H-30,{align:'right'})}
  return doc.output('blob');
 }
-async function finalizeFsr(){
- await saveFsrPins();if(!await rvGate(D.data,D.id))return;
- const di=dlg.querySelector('#f_dissued');if(di&&!di.value)di.value=today();
- const it=D.data;if(!it.dissued)it.dissued=di?di.value:today();it.status='Issued';D.issueNow=1;
- await saveStd();toast('Saving FSR No. '+String(it.num).padStart(2,'0')+'…');
- if(await saveItem()===false){it.status='Draft';return}
- toast('Building the PDF…');const blob=await buildFsrPdf(S.pid,D.data);
- if(assets){try{const up=await assets.upload(blob,{type:'application/pdf'});const u={pdf:up.id,pdfAt:new Date().toISOString()};await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u)}catch(e){console.warn('pdf upload',e)}}
- drawFsr();await save(fsrFile(P(),D.data),blob);
+const fsrNo=it=>'FSR No. '+String(it.num||0).padStart(2,'0');
+/* Issue: sign, number the items for good, save, make the signed PDF and draft the email */
+async function fsrIssue(){
+ syncRows();readF();const d=D,it=D.data,w=fsrChecks();
+ if(rvOn(rvLive(it,D.id)||it))await saveFsrPins();/* the review is checked against what is on the form */
+ if(!await rvGate(it,D.id)||D!==d)return;
+ const sg=await sgnAsk({ref:fsrNo(it),lab:'Prepared By',text:'This saves the report, signs it, fixes its item numbers, marks it Issued and makes the PDF and the email.',warn:w,cur:it.prep});if(!sg||D!==d)return;
+ const was={status:it.status,prep:it.prep,dissued:it.dissued,sgn:it.sgn},first=!it.pdf;
+ const set=(k,v)=>{const e=dlg.querySelector('#f_'+k);if(e)e.value=v;it[k]=v};
+ const back=()=>{set('prep',was.prep||'');set('dissued',was.dissued||'');it.status=was.status;it.sgn=was.sgn;D.issueNow=0};
+ set('prep',sg.name);if(!it.dissued)set('dissued',today());it.sgn=sgnMark(sg);it.status='Issued';D.issueNow=1;
+ try{if(await saveItem()===false){back();return}}catch(e){back();throw e}
+ toast('Building the PDF…');
+ const bytes=await fsrBytes({...D.data,_sig:sg}),a=await storePdf(bytes),at=new Date().toISOString();
+ const u={...(a?{pdf:a,pdfAt:at}:{}),log:[...(D.data.log||[]),{t:at,u:ME||'',m:(first?'Signed and issued by ':'Signed and issued again by ')+sg.name}].slice(-60)};
+ await db.doc('items/'+D.id).update(u);Object.assign(D.data,u);if(S.items[D.id])Object.assign(S.items[D.id],u);
+ const sent={...D.data,id:D.id};drawFsr();await save(fsrFile(P(),sent),pdfBlob(bytes));
+ toast(!a?'FSR issued. The PDF could not be stored with it, so keep the download.':first?'FSR issued. The signed PDF is saved with it.':'FSR issued again with the current PDF.');
+ await mlIssued(sent,bytes,fsrFile(P(),sent));
+}
+/* the PDF of what is on the form */
+async function fsrBytes(it){
+ const q=k=>dlg.querySelector('#std_'+k),gh=fsrGn();
+ return new Uint8Array(await (await buildFsrPdf(S.pid,{...it,_ch:fsrTyped(),...(gh!=null?{_gn:isRt(gh)?gh:unEsc(gh)}:{}),...(D.stdOpen&&q('n')?{_std:{n:q('n').value,d:q('d').value,g:q('g').value}}:{})})).arrayBuffer());
 }
 async function fsrPdfDownload(){
  const it=D.data;let blob=null;
@@ -5350,7 +5370,7 @@ async function sgnRun(q){
    ${E&&S_.draw?'<div class="sgd"><canvas id="sg_pad" role="img" aria-label="Box to sign in with a finger, pen or mouse"></canvas><i aria-hidden="true"></i></div>':`<div class="sgp"><img src="${esc(S_.pic.img)}" alt="Your signature"></div>`}
    ${E?`<div class="filters" style="margin:10px 0">${S_.draw?`<button class="btn sm" data-sg="undo">Undo</button><button class="btn sm" data-sg="clear">Clear</button>${S_.pic?'<button class="btn sm" data-sg="keep">Keep the current one</button>':''}`:'<button class="btn sm" data-sg="draw">Draw it instead</button>'}<label class="btn sm">${S_.pic&&!S_.draw?'Choose another picture':'Upload a picture'}<input type="file" id="sg_file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
    <div class="fg"><label class="w">Name as it prints<input id="sg_name" value="${esc(f.name)}" autocomplete="name"></label><label>Certifications<input id="sg_c" value="${esc(f.c)}"></label><label>Position<input id="sg_p" value="${esc(f.p)}"></label></div>`
-   :`<p><b>${esc([f.name,f.c].filter(Boolean).join(', '))}</b>${f.p?' · '+esc(f.p):''}${q?' · '+esc(fdLong(today())):''} <button class="btn sm" data-sg="edit">Change</button></p>${chg?`<p class="warn">Issued By changes from ${esc(q.cur)} to ${esc(f.name)}, because you are signing.</p>`:''}${q?`<label class="sgc"><input type="checkbox" id="sg_ok"${S_.ok?' checked':''}> <span>${esc(q.confirm||'I have reviewed this document and I am signing it.')}</span></label>`:''}`}
+   :`<p><b>${esc([f.name,f.c].filter(Boolean).join(', '))}</b>${f.p?' · '+esc(f.p):''}${q?' · '+esc(fdLong(today())):''} <button class="btn sm" data-sg="edit">Change</button></p>${chg?`<p class="warn">${esc(q.lab||'Issued By')} changes from ${esc(q.cur)} to ${esc(f.name)}, because you are signing.</p>`:''}${q?`<label class="sgc"><input type="checkbox" id="sg_ok"${S_.ok?' checked':''}> <span>${esc(q.confirm||'I have reviewed this document and I am signing it.')}</span></label>`:''}`}
    <p class="warn" role="alert" id="sge">${esc(S_.err)}</p></div>
    <div class="df">${!q&&have?'<button class="btn danger" data-sg="del">Remove</button>':''}<span class="sp"></span><button class="btn" data-sg="close">${q?'Cancel':'Close'}</button>${E?`<button class="btn pri" data-sg="save">${q?'Save and continue':'Save signature'}</button>`:q?`<button class="btn pri" data-sg="sign"${S_.ok?'':' disabled'}>${esc(q.btn||'Sign and issue')}</button>`:''}</div>`;
    const c=el.querySelector('#sg_pad');if(c)pad(c)};
@@ -5415,7 +5435,7 @@ async function rvPrint(r,id){
   Object.assign(v,{num:N(r.num),period:S_(r.period),pfrom:S_(r.pfrom),received:S_(r.received),invno:S_(r.invno),taxno:S_(r.taxno),lines:[nz(r.cpct),nz(r.pct)],cm:[r.cm||{},S_(r.cmco),S_(r.cmmos),S_(r.gcm).trim()],adj:(r.adj||[]).map(x=>[S_(x.d),N(x.amt)]),other:['co','cco','mos','cmos','hbrel'].map(k=>String(num(r[k]))),sd:[!!r.sd,!!r.wcb],pay:[R.claimedPay,R.certPay].map(x=>num(x).toFixed(2))});
  }else{
   Object.assign(v,{num:N(r.num),rev:String(num(r.rev)),desc:rtText(r.desc),resp:rtText(r.resp)});
-  ['spec','disc','dref','reason','att','rdw','pend','impact','weather','attend','purpose','next','prep'].forEach(k=>v[k]=S_(r[k]));['amount','days','cdmax'].forEach(k=>v[k]=N(r[k]));
+  ['spec','disc','dref','reason','att','rdw','pend','impact','weather','attend','purpose','next'].forEach(k=>v[k]=S_(r[k]));['amount','days','cdmax'].forEach(k=>v[k]=N(r[k]));
   v.links=[[...(r.linked||[])].sort(),[...(r.quotes||[])].sort()];if(t==='SUB')v.result=resNorm(r.result);
   const F_=[...(r.files||[]),...(r.rfiDoc||[]),...(r.ratt||[])];v.files=[...F_,...(r.catt||[]),...(r.rdwf||[])].map(f=>f.id||f.a||f.name);if(t==='RFI'&&r.rappend===false)v.files.push('not appended');
   if(id&&F_.length)v.marks=await marksFor(id,F_);else v.marks={};
@@ -5510,7 +5530,7 @@ function rvShow(){
  dlg.querySelectorAll('.df [data-rv]').forEach(b=>b.remove());
  const ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,h=me&&rv.st==='sent'?'<button class="btn pri" data-rv="sign">Mark reviewed and sign</button>':!ro&&rv.uid&&rv.st!=='sent'&&rv.st!=='ok'?'<button class="btn" data-rv="send" title="Save, then notify the reviewer">Send for review</button>':'';
  const df=dlg.querySelector('.df .subft2')||dlg.querySelector('.df');
- const put=x=>{if(!df||!x)return;const at=[...df.children].find(e=>e.matches('[data-subx=ret],[data-a=fsrfinal],[data-pcappr],[data-a=save]'));if(at)at.insertAdjacentHTML('beforebegin',x);else df.insertAdjacentHTML('beforeend',x)};put(h);
+ const put=x=>{if(!df||!x)return;const at=[...df.children].find(e=>e.matches('[data-subx=ret],[data-pcappr],[data-a=save]'));if(at)at.insertAdjacentHTML('beforebegin',x);else df.insertAdjacentHTML('beforeend',x)};put(h);
  if(rv.st==='ok'&&D.id)rvCheck(rvLive(r,D.id)||r,D.id).then(k=>{if(D!==d||k.ok||!k.chg||!box.isConnected)return;const c=box.querySelector('#rv_ok'),g=box.querySelector('#rv_chg');if(!c)return;c.className='chip late';c.textContent='Changed since review';if(g)g.textContent='Changed: '+k.chg.join(', ')+'. Send it for review again.';if(!ro&&!dlg.querySelector('.df [data-rv]'))put('<button class="btn" data-rv="send">Send for review</button>')}).catch(e=>console.warn('review check',e));
 }
 function rvMount(){
@@ -5581,28 +5601,29 @@ document.head.insertAdjacentHTML('beforeend',`<style id="rvcss">
    shown to open in Outlook or copy. The platform never sends it. */
 const MT={
  RFI:{n:'RFI response',subj:'{project no} {project} – {number} Response: {title}',body:'Hello {contact},\n\nPlease find attached our response to {number}, {title}, for {project}.\n\n{price and time}\n\nPlease forward it to the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'},
- SUB:{n:'Submittal review',subj:'{project no} {project} – {number} {title}: {result}',body:'Hello {contact},\n\nPlease find attached our review of {number}, {title}, for {project}.\n\nReview result: {result}\n\nPlease forward it to the supplier and the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'}};
-const MT_F=[['number','Document number, such as RFI-012'],['title','Title or subject of the document'],['project','Project name'],['project no','Project number'],['contractor','Contractor'],['contact','First names of the people in To'],['date','Date issued'],['spec section','Specification section'],['result','Review result','SUB'],['price and time','The Contract Price and Contract Time statement','RFI'],['sender','Name of the person issuing it'],['position','Their position']];
+ SUB:{n:'Submittal review',subj:'{project no} {project} – {number} {title}: {result}',body:'Hello {contact},\n\nPlease find attached our review of {number}, {title}, for {project}.\n\nReview result: {result}\n\nPlease forward it to the supplier and the affected trades. If you have any questions, please contact me.\n\nRegards,\n{sender}'},
+ FSR:{n:'Field Services Report',subj:'{project no} {project} – {number}, site review {review date}',body:'Hello {contact},\n\nPlease find attached {number} for the site review of {review date} at {project}.\n\nThe Contractor is to correct each deficiency noted in the report and respond in writing, stating the date each item was corrected, with photographs.\n\nIf you have any questions, please contact me.\n\nRegards,\n{sender}'}};
+const MT_F=[['number','Document number, such as RFI-012'],['title','Title or subject of the document'],['project','Project name'],['project no','Project number'],['contractor','Contractor'],['contact','First names of the people in To'],['date','Date issued'],['review date','Date of the site review','FSR'],['spec section','Specification section'],['result','Review result','SUB'],['price and time','The Contract Price and Contract Time statement','RFI'],['sender','Name of the person issuing it'],['position','Their position']];
 const mtOf=t=>{const s=(S.mailtpl||{})[t];return s&&s.subj&&s.body?{subj:s.subj,body:s.body}:{subj:MT[t].subj,body:MT[t].body}};
 const mlOk=e=>/^[^\s@<>;,"]+@[^\s@<>;,"]+\.[^\s@<>;,"]+$/.test(String(e||'').trim());
 function mlMake(it,p,tpl){
  const g=distOf(it),seen=new Set(),pick=L=>L.filter(d=>mlOk(d.email)).map(d=>d.email.trim()).filter(e=>{const k=e.toLowerCase();return seen.has(k)?false:seen.add(k)}),to=pick(g.to),cc=pick(g.cc);
  const first=[...new Set(g.to.filter(d=>mlOk(d.email)).map(d=>String(d.name||'').trim().split(/\s+/)[0]).filter(Boolean))],who=it.sgn&&it.sgn.by===ME?it.sgn.name:MYNAME||it.rby||'';
- const v={number:ref(it,p),title:it.title,project:p.name,'project no':p.no,contractor:p.contractor,contact:first.length>3?'all':first.length>1?first.slice(0,-1).join(', ')+' and '+first[first.length-1]:first[0]||'',date:fdLong((it.type==='RFI'?it.rdate:it.closed)||today()),'spec section':it.spec,result:resNorm(it.result),'price and time':RFI_IMPT[it.impact]||'',sender:who,position:sigOf(who).p};
+ const v={number:it.type==='FSR'?fsrNo(it):ref(it,p),'review date':it.type==='FSR'?fdLong(it.issued||it.rday):'',title:it.title,project:p.name,'project no':p.no,contractor:p.contractor,contact:first.length>3?'all':first.length>1?first.slice(0,-1).join(', ')+' and '+first[first.length-1]:first[0]||'',date:fdLong((it.type==='RFI'?it.rdate:it.type==='FSR'?it.dissued:it.closed)||today()),'spec section':it.spec,result:resNorm(it.result),'price and time':RFI_IMPT[it.impact]||'',sender:who,position:sigOf(who).p};
  const line=l=>{let n=0,got=0;const t=l.replace(/\{([^{}\n]{1,40})\}/g,(m,k)=>{k=k.trim().toLowerCase();if(!(k in v))return m;n++;const x=String(v[k]||'').replace(/\s+/g,' ').trim();if(x)got++;return x});return n&&!got?null:n?t.replace(/ {2,}/g,' ').replace(/ +([,.;:])/g,'$1').trim():l};
  return {to,cc,none:[...g.to,...g.cc].filter(d=>!mlOk(d.email)).map(d=>d.name||d.co||d.email),subj:line(tpl.subj)||'',body:tpl.body.split('\n').map(line).filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
 }
 let ML=null;
 async function mlIssued(it,bytes,name){
  if(!MT[it.type])return;
- try{const p=pj(it.pid)||P(),m={...mlMake(it,p,mtOf(it.type)),name:fileName(name),bytes,ref:ref(it,p),err:''};
+ try{const p=pj(it.pid)||P(),m={...mlMake(it,p,mtOf(it.type)),name:fileName(name),bytes,ref:it.type==='FSR'?fsrNo(it):ref(it,p),err:''};
   if(SPC.cp&&m.to.length){try{await mlOutlook(m);return}catch(e){console.warn('outlook',e);m.err=mlErr(e)}}
   mlShow(m)}
  catch(e){console.error(e);toast('The document was issued, but its email could not be drafted.')}
 }
 /* later, from the form: the same email, with the PDF as it was issued */
 async function mlAgain(it){
- const a=it.type==='RFI'?it.rpdf:it.ret&&it.ret.a,name=it.type==='RFI'?rfiFile(it):retFile(it);let b=null;
+ const a=it.type==='RFI'?it.rpdf:it.type==='FSR'?it.pdf:it.ret&&it.ret.a,name=['RFI','FSR'].includes(it.type)?docFile(it):retFile(it);let b=null;
  if(a)try{b=await blobBytes(a)}catch(e){console.warn(e)}
  return mlIssued(it,b,name);
 }
@@ -8643,7 +8664,6 @@ document.addEventListener('click',async e=>{
   case 'showpin':{const pn=pinsOf(S.pid).find(x=>x.id===el.dataset.id);if(pn&&pn.pid&&pn.pid!==S.pid){S.pid=pn.pid}S.frFocus=el.dataset.id;closeDlg();if(view()==='drawings'&&FRI){FRI.focus(S.frFocus);S.frFocus=''}else location.hash='#drawings';break}
   case 'newact':openAct();break;
   case 'newfsr':openNewFsr();break;
-  case 'fsrfinal':{readF();syncRows();const w=fsrChecks();if(w.length&&!await ask('Before finalizing FSR No. '+String(D.data.num).padStart(2,'0')+':\n• '+w.join('\n• ')+'\n\nFinalize and make the PDF anyway?','Finalize'))break;el.disabled=true;try{await finalizeFsr()}catch(err){console.error(err);toast(err&&err.message?err.message:'The PDF could not be made.')}el.disabled=false;break}
   case 'fsrpdf':{el.disabled=true;try{await fsrPdfDownload()}catch(err){console.error(err);toast(err&&err.message?err.message:'The PDF could not be made.')}el.disabled=false;break}
   case 'fsrreopen':{if(!await ask('Reopen FSR No. '+String(D.data.num).padStart(2,'0')+' as a draft? Item numbers stay as issued.','Reopen'))break;D.data.status='Draft';try{await saveItem();drawFsr()}catch(err){toast('Could not reopen.')}break}
   case 'fsrpdfrow':{const f=S.items[el.dataset.id];if(!f)break;el.disabled=true;try{const r=await fetch('/_blob/'+f.pdf);if(!r.ok)throw 0;await save(fsrFile(P(),f),await r.blob())}catch(err){toast('The saved PDF could not be opened. Open the FSR and use Download PDF.')}el.disabled=false;break}
@@ -9159,9 +9179,9 @@ A.mt={};
 const mtNow=t=>A.mt[t]||mtOf(t);
 const mtBad=x=>[...new Set([...(x.subj+'\n'+x.body).matchAll(/\{([^{}\n]{1,40})\}/g)].filter(m=>!MT_F.some(f=>f[0]===m[1].trim().toLowerCase())).map(m=>m[0]))];
 function mtSample(t){
- const L=Object.entries(S.items).filter(([,i])=>i.type===t&&(t==='RFI'?i.rpdf:i.ret)&&S.projects[i.pid]).sort((a,b)=>String(b[1].updated||'').localeCompare(String(a[1].updated||'')));
+ const L=Object.entries(S.items).filter(([,i])=>i.type===t&&(t==='RFI'?i.rpdf:t==='FSR'?i.pdf:i.ret)&&S.projects[i.pid]).sort((a,b)=>String(b[1].updated||'').localeCompare(String(a[1].updated||'')));
  if(L.length)return {it:{id:L[0][0],...L[0][1]},p:S.projects[L[0][1].pid]};
- return {it:{type:t,num:12,title:'Door frame anchors',spec:'08 11 00',result:'Reviewed as Modified',impact:'none',rdate:today(),closed:today(),distl:[{name:'Jordan Lee',co:'Contractor',email:'jordan@example.com',cc:0}]},p:{...PDEF,no:'0000',name:'Sample project',contractor:'Contractor'},made:1};
+ return {it:{type:t,num:12,title:'Door frame anchors',spec:'08 11 00',result:'Reviewed as Modified',impact:'none',rdate:today(),closed:today(),issued:today(),distl:[{name:'Jordan Lee',co:'Contractor',email:'jordan@example.com',cc:0}]},p:{...PDEF,no:'0000',name:'Sample project',contractor:'Contractor'},made:1};
 }
 function mtPrev(t){const s=mtSample(t),m=mlMake(s.it,s.p,mtNow(t));return `<p class="sub">${s.made?'Shown with made-up details.':'Shown with '+esc(ref(s.it,s.p))+', the latest one issued.'}</p><div class="mtp"><b>${esc(m.subj)}</b><div>${esc(m.body)}</div></div>`}
 function adEmails(){
@@ -11648,16 +11668,18 @@ async function docSave(){
 }
 async function docBytes(it){
  if(it.type==='RFI')return rfiPdf({...it,rdate:it.rdate||today()});
+ if(it.type==='FSR')return fsrBytes(it);
  const m=MK&&!MK.rfi?MK:null;
  return (await subReviewBytes(it,m?m.res:resNorm(it.result)||'Not Reviewed',m&&m.by||await subWho(it),m&&m.date||today())).bytes;
 }
-const docFile=it=>it.type==='RFI'?rfiFile(it):`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -');
+const docFile=it=>it.type==='RFI'?rfiFile(it):it.type==='FSR'?fsrFile(P(),it):`${P().no?P().no+' ':''}${ref(it,P())} ${it.title||''} - review.pdf`.replace(/\s+-/,' -');
 async function docPdf1(){
  if(CAN&&await docSave()===false)return;
  if(!CAN){syncRows();readF()}
  const it=D.data;toast('Building the PDF…');await save(docFile(it),pdfBlob(await docBytes(it)));
 }
 async function docIssue(b){
+ if(D.data.type==='FSR')return fsrIssue();
  if(D.data.type!=='RFI')return subReturn();
  if(MK){await mkClose();if(MK||!D)return}
  return rfiIssue(b);
@@ -11665,7 +11687,7 @@ async function docIssue(b){
 async function docPreview(){
  if(MK){if(MK.ed)mkEdClose(true);await mkSaveNow()}
  const d=D;syncRows();readF();keepLinks();const it=D.data;toast('Building the preview…');
- const bytes=new Uint8Array(await docBytes(it));if(D!==d)return;await pvOpen(`${ref(it,P())}${it.title?' – '+it.title:''}`,bytes);
+ const bytes=new Uint8Array(await docBytes(it));if(D!==d)return;await pvOpen(it.type==='FSR'?fsrNo(it)+' – '+fd(it.issued||it.rday):`${ref(it,P())}${it.title?' – '+it.title:''}`,bytes);
 }
 let PV=null;
 async function pvOpen(title,bytes){
