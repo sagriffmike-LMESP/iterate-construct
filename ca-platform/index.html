@@ -3329,7 +3329,7 @@ function ensureFsrDay(pid,day,why){
  const exId=Object.keys(S.items).find(k=>S.items[k].pid===pid&&S.items[k].type==='FSR'&&S.items[k].rday===day);
  if(exId)return Promise.resolve(exId);
  if(fsrPend.has(pid+day))return fsrPend.get(pid+day);
- const pr=(async()=>{const r=db.collection('items').doc();const doc={pid,type:'FSR',num:nextNum(pid,'FSR'),rev:0,title:'Site review '+fd(day),status:'Draft',issued:day,rday:day,auto:true,disc:'Architectural',from:'LM-ESP',purpose:'General review of the Work',reviews:[],actions:[],linked:[],log:[{t:new Date().toISOString(),u:ME||'',m:why||'FSR draft started'}],updated:new Date().toISOString()};
+ const pr=(async()=>{const r=db.collection('items').doc();const doc={pid,type:'FSR',num:nextNum(pid,'FSR'),rev:0,title:'Site review '+fd(day),status:'Draft',issued:day,rday:day,auto:true,disc:'Architectural',from:'LM-ESP',purpose:'General Review',reviews:[],actions:[],linked:[],log:[{t:new Date().toISOString(),u:ME||'',m:why||'FSR draft started'}],updated:new Date().toISOString()};
   await r.set(doc);S.items[r.id]=doc;return r.id})();
  fsrPend.set(pid+day,pr);pr.finally(()=>fsrPend.delete(pid+day));return pr;
 }
@@ -3467,9 +3467,9 @@ function fsrRevOpts(p,cur){const n=[...new Set((p.team||[]).filter(m=>m.role==='
 /* next review is picked from a calendar; a date typed as words on an earlier report stays as it was typed */
 const fsrIso=v=>/^\d{4}-\d\d-\d\d$/.test(v||''),fsrNext=it=>fsrIso(it.next)?fdLong(it.next):it.next||'';
 /* purpose: typical reviews, or Other to type one */
-const FSR_PUR=['General review of the Work','Progress review','Deficiency review','Follow-up review of open deficiencies','Mock-up review','Building envelope review','Roofing review','Doors, frames and hardware review','Interior finishes review','Fire separation and firestopping review','Substantial Performance review','Total Performance review','Occupancy review','Warranty review'];
-function fsrPurHtml(it){const v=it.purpose||'',own=!!v&&!FSR_PUR.includes(v),dis=CAN?'':' disabled';
- return `<label class="w">Purpose of review<select id="fsr_pur"${dis}><option value="">Choose a purpose</option>${FSR_PUR.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}<option value="*"${own?' selected':''}>Other (type it)</option></select><input id="f_purpose" type="text" value="${esc(v)}" placeholder="Type the purpose" aria-label="Purpose of review, typed"${own?'':' hidden'}${dis}></label>`}
+const FSR_PUR=['General Review','Deficiency Review','Mockup','Occupancy','Substantial'];
+function fsrPurHtml(it){/* drafts started before the list changed carry the old default */if(it.status!=='Issued'&&it.purpose==='General review of the Work')it.purpose='General Review';const v=it.purpose||'',own=!!v&&!FSR_PUR.includes(v),dis=CAN?'':' disabled';
+ return `<label class="w">Purpose of review<select id="fsr_pur"${dis}><option value="">Choose a purpose</option>${FSR_PUR.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}<option value="*"${own?' selected':''}>Other</option></select><input id="f_purpose" type="text" value="${esc(v)}" placeholder="Type the purpose" aria-label="Purpose of review, typed"${own?'':' hidden'}${dis}></label>`}
 /* attendees: saved as one line, "Name (Company); Name (Company)", so the PDF, the site notes and older reports read it the same way */
 const fsrAtt=v=>String(v||'').split(/[;\n]|(?<=\)),/).map(x=>x.trim()).filter(Boolean);
 const fsrWho=m=>m.name+(m.co?' ('+m.co+')':'');
