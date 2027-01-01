@@ -268,3 +268,10 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Email** uses the template `mailtpl/FSR`, with the extra field `{review date}`.
 - **Prepared by** fills itself in (`fsrPrep`) from user profiles: whoever logged the day's items on the drawings, else whoever added items to the report, else whoever has the draft open. On Issue the signer goes first and the other observers stay. Issued reports keep their names. It can be typed only when no name can be read.
 - Prepared By is left out of what a reviewer signs (`rvPrint`), because issuing sets it.
+
+## Meeting minutes (Jan 2027)
+- **Meetings** stores the minutes of every construction meeting, whoever prepared them. **Upload minutes** (or dropping PDFs on the page) makes one MIN record per PDF, with the meeting date, number (`mno`), kind (`mtype`), who prepared them (`from`) and attendees read from it. Several files are read oldest first. The same file is not stored twice, and minutes that were only logged by name (folder import) get their PDF added to that entry.
+- **Search.** The text is kept page by page in `mintx/<item id>` (`{pid, pg:[text]}`, 180,000 characters at most), outside `items` so the register stays small; one project's text loads when Meetings or Search is opened. Results show the passage and open the PDF at that page. Platform search reads it too, and its Claude answers get the matching passages. Scanned pages (up to 30) are typed out by Claude first.
+- **Action items.** Claude lists the action items with their party. Those for the Consultant (LM-ESP or a sub-consultant, alone or jointly) are added to the record's `actions`, which Action items already lists, with a link to the page. Other parties' items are kept in `mread.other` and can be added one by one.
+- **Carried-over items.** Claude gets the current action list. An item already on it is not added again, but takes a newer due date; one the minutes record as complete is marked Done. Minutes older than the item never change it. An item that later minutes simply drop stays open.
+- Without Claude the PDF is stored and searchable, and **Find action items** reads it later.
