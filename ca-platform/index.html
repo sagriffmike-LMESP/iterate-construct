@@ -7945,13 +7945,13 @@ const dlg=$('#dlg');let D=null;const inD=()=>D&&dlg.open;
 /* A form redraws itself after most clicks (adding a row, a drop-down that changes other fields). A redraw of the form that is
    already open, at the same step, keeps its place: scroll position, scrolled lists inside it and opened sections. Anything else
    (another record, another step) starts at the top. */
-let dlgD=null,dlgK='';
-const dlgKey=()=>D?[D.kind,D.ak,D.id||D.rid||D.job,D.step,...['tx','lf','sto'].map(k=>D[k]?k+':'+D[k].step:'')].join('|'):'';
+let dlgD=null,dlgK='',dlgI='';
+const dlgKey=()=>D?[D.kind,D.ak,D.step,...['tx','lf','sto'].map(k=>D[k]?k+':'+D[k].step:'')].join('|'):'';
 const dlgParts=()=>{const n={},k=(e,t)=>{t=e.tagName+t;n[t]=(n[t]||0)+1;return t+'#'+n[t]},m=new Map();
  dlg.querySelectorAll('.db details').forEach(e=>{const s=e.querySelector('summary');m.set(k(e,(s?s.textContent:'').replace(/[\d().,$%]+/g,'').trim()),e)});
  dlg.querySelectorAll('.db div,.db ul,.db ol').forEach(e=>m.set(k(e,'.'+e.className),e));return m};
 function dlgPlace(){
- const k=dlgKey(),same=dlg.open&&!!D&&k===dlgK&&(dlgD===D||!!(D.id||D.rid||D.job));dlgD=D;dlgK=k;
+ const k=dlgKey(),i=D&&(D.id||D.rid||D.job)||'',same=dlg.open&&!!D&&k===dlgK&&(dlgD===D||!!i&&i===dlgI);dlgD=D;dlgK=k;dlgI=i;
  if(!same)return ()=>{dlg.scrollTop=0};
  const top=dlg.scrollTop,left=dlg.scrollLeft,a=document.activeElement,find=a&&a.type==='search'&&dlg.contains(a),was=[];
  dlgParts().forEach((e,id)=>{const o=e.tagName==='DETAILS'&&e.open,t=find?0:e.scrollTop,l=e.scrollLeft;if(o||t||l)was.push([id,o,t,l])});
