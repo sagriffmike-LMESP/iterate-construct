@@ -314,3 +314,12 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **No wording per project any more.** `projects.fsrStd` and `projects.subStamp` are not read; neither was in use.
 - **Owner forms** are added and edited here; a project only chooses between them. A new form is no longer chosen for the open project by itself.
 - **Office files**: `offtpl/f_<id>` holds a PDF (asset), a link to the Word or Excel original, and earlier revisions in `hist`. Word and Excel files can't be stored as assets. `offtpl` is in `STORE_COLS`, so *Free up space* leaves these files alone.
+
+## Dashboard charts (Jan 2027)
+- **Trends** sits on every project dashboard between the Team tasks / Assigned to me buttons and the lists (`dgDash`, called from `dashTop`). It is hidden under *Assigned to me*. Nothing is stored: `dgData` works everything out from `items`, `acts`, `pins` and the minutes each time.
+- **Everyone who opens a project sees it**, so never add fees or staff rates here. Those stay in the Admin portal.
+- **Cost of changes:** executed COs by the CO date, added up by month, plus pending (`changeTotals`). COs with no amount are counted in the note, not in the line.
+- **RFIs received and answered** and **RFI response time** (one dot per RFI, clicks through to it) use Received and Answered on. Records imported from the project folder have one date for both; those are left out of every response time (`dgImported`). Very long answers sit on the top line.
+- **Response times** compare averages with the targets on Project & team, in working days when that is set. Contractor pricing is PCN issued to first quote received; quote review is quote received to the first approved, rejected or resubmit status in its log; consultant reviews are Sent to Returned.
+- **Why changes happen** counts PCNs, CDs and COs with no linked change, by reason. **Who has the ball** counts open items; **Action items** counts open ones by the name written on them.
+- Month charts show at most 12 months. Each has *Show as a table*. Colours are `--dgon`, `--dgpale` and `--dglate`, checked for colour blindness in both themes.
