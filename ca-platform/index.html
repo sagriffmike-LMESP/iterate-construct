@@ -258,6 +258,7 @@ select.sm{min-height:36px;font-size:14px}
 .tns{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}.tn{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--s2)}
 .lnk{background:none;border:0;padding:4px 0;color:var(--sky);cursor:pointer;font-size:13.5px;text-decoration:underline;min-height:32px}
 .fsr .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--soft);margin:22px 0 8px}
+.fsratt{grid-column:1/-1}.fsratt .fl{display:block;font-size:13px;font-weight:600;color:var(--soft);margin-bottom:6px}.fsratt ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.fsratt li{display:inline-flex;align-items:center;gap:4px;background:var(--s2);border-radius:99px;padding:2px 4px 2px 14px;font-size:14px;min-height:36px}.fsratt li button{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer}.fsratt li button:hover{color:var(--ink);background:var(--line)}
 .fsr .area{font-weight:600;margin:16px 0 6px;color:var(--mute)}
 .obs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:12px;padding:14px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--s1)}
 .obs .no{font-weight:700;font-variant-numeric:tabular-nums}
@@ -3340,7 +3341,7 @@ async function pinSaved(pid,b){
 const visitId=(pid,day)=>pid+'_'+day;
 const visitOf=(pid,day)=>S.visits[visitId(pid,day)]||null;
 async function saveVisit(pid,day,data){
- const id=visitId(pid,day),cur=S.visits[id]||{};const doc={...cur,pid,day,weather:data.weather??cur.weather??'',attend:data.attend??cur.attend??'',notes:data.notes??cur.notes??'',by:ME||'',updated:new Date().toISOString()};
+ const id=visitId(pid,day),cur=S.visits[id]||{};const doc={...cur,pid,day,weather:data.weather??cur.weather??'',attend:data.attend??cur.attend??'',notes:data.notes??cur.notes??'',notesH:data.notesH??cur.notesH??'',by:ME||'',updated:new Date().toISOString()};
  await db.doc('visits/'+id).set(doc);S.visits[id]=doc;
  if((doc.notes||doc.weather||doc.attend)&&!fsrOfDay(pid,day))await ensureFsrDay(pid,day,'FSR draft started from site visit notes');
 }
@@ -3463,29 +3464,70 @@ function obsCard(pid,o,X,cap,ro){
 /* who can be named as reviewer: anyone from LM-ESP on the project team; a name saved earlier stays in the list */
 function fsrRevOpts(p,cur){const n=[...new Set((p.team||[]).filter(m=>m.role==='LM-ESP').map(m=>String(m.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  if(cur&&!n.includes(cur))n.unshift(cur);return [['',n.length?'Choose a person':'No LM-ESP people on the project team'],...n]}
+/* next review is picked from a calendar; a date typed as words on an earlier report stays as it was typed */
+const fsrIso=v=>/^\d{4}-\d\d-\d\d$/.test(v||''),fsrNext=it=>fsrIso(it.next)?fdLong(it.next):it.next||'';
+/* purpose: typical reviews, or Other to type one */
+const FSR_PUR=['General review of the Work','Progress review','Deficiency review','Follow-up review of open deficiencies','Mock-up review','Building envelope review','Roofing review','Doors, frames and hardware review','Interior finishes review','Fire separation and firestopping review','Substantial Performance review','Total Performance review','Occupancy review','Warranty review'];
+function fsrPurHtml(it){const v=it.purpose||'',own=!!v&&!FSR_PUR.includes(v),dis=CAN?'':' disabled';
+ return `<label class="w">Purpose of review<select id="fsr_pur"${dis}><option value="">Choose a purpose</option>${FSR_PUR.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}<option value="*"${own?' selected':''}>Other (type it)</option></select><input id="f_purpose" type="text" value="${esc(v)}" placeholder="Type the purpose" aria-label="Purpose of review, typed"${own?'':' hidden'}${dis}></label>`}
+/* attendees: saved as one line, "Name (Company); Name (Company)", so the PDF, the site notes and older reports read it the same way */
+const fsrAtt=v=>String(v||'').split(/[;\n]|(?<=\)),/).map(x=>x.trim()).filter(Boolean);
+const fsrWho=m=>m.name+(m.co?' ('+m.co+')':'');
+function fsrAttHtml(p,it){const L=fsrAtt(it.attend),team=(p.team||[]).filter(m=>String(m.name||'').trim()),by={};
+ team.forEach(m=>{const w=fsrWho(m);if(!L.includes(w))(by[m.co||m.role||'Other']=by[m.co||m.role||'Other']||new Set()).add(w)});
+ return `<div class="fsratt" id="fsr_att"><span class="fl">Attendees</span><input type="hidden" id="f_attend" value="${esc(it.attend||'')}">
+ ${L.length?`<ul>${L.map((x,i)=>`<li>${esc(x)}${CAN?`<button type="button" data-attx="${i}" aria-label="Remove ${esc(x)}">×</button>`:''}</li>`).join('')}</ul>`:''}
+ ${CAN?`<div class="fg"><label>From the project team<select id="fsr_attsel"><option value="">${team.length?'Add a team member':'No one on the project team yet'}</option>${Object.keys(by).sort((a,b)=>a.localeCompare(b)).map(c=>`<optgroup label="${esc(c)}">${[...by[c]].sort((a,b)=>a.localeCompare(b)).map(w=>`<option value="${esc(w)}">${esc(w.replace(/ \([^()]*(\([^()]*\)[^()]*)*\)$/,''))}</option>`).join('')}</optgroup>`).join('')}</select></label><label>Someone else<input id="fsr_attnew" type="text" placeholder="Name (Company), then Enter"></label></div>`:''}</div>`}
+function fsrAttSet(L,focus){const b=dlg.querySelector('#fsr_att');if(!b||!D)return;D.data.attend=L.join('; ');b.outerHTML=fsrAttHtml(P(),D.data);const e=focus&&dlg.querySelector(focus);if(e)e.focus()}
+const fsrAttNow=()=>fsrAtt((dlg.querySelector('#f_attend')||{}).value);
+/* a name typed but not entered still counts when the report is saved */
+function fsrAttTyped(focus){const e=dlg.querySelector('#fsr_attnew'),v=e&&e.value.trim();if(!v)return;e.value='';const L=fsrAttNow();fsrAtt(v).forEach(x=>{if(!L.includes(x))L.push(x)});fsrAttSet(L,focus)}
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='fsr_attsel'&&t.value)fsrAttSet([...fsrAttNow(),t.value],'#fsr_attsel');
+ else if(t.id==='fsr_attnew')fsrAttTyped('');
+ else if(t.id==='fsr_pur'){const i=dlg.querySelector('#f_purpose'),o=t.value==='*';i.hidden=!o;i.value=o?'':t.value;if(o)i.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fsr_attnew'){e.preventDefault();fsrAttTyped('#fsr_attnew')}});
+document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.attx!=null){const L=fsrAttNow();L.splice(+t.dataset.attx,1);fsrAttSet(L,'#fsr_attsel')}
+ /* the whole date box opens the calendar, not only its small icon */
+ else if(t.type==='date'&&t.closest('.fsr')&&!t.disabled&&t.showPicker)try{t.showPicker()}catch(x){}});
+/* general notes: visits.notes is the plain text the Drawings tab edits, notesH the formatted copy made here. The formatting is used
+   while its words still match; an edit on the Drawings tab wins and the notes go back to plain text. */
+const unEsc=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
+const notesRich=v=>v&&v.notesH&&rtText(v.notesH)===String(v.notes||'').trim()?v.notesH:(v&&v.notes)||'';
+/* a first line typed without a paragraph gets one, so it does not run into the next line as plain text */
+function fsrGn(){const e=dlg.querySelector('#fsr_gn');if(!e)return null;const d=document.createElement('div');d.innerHTML=rtClean(e.innerHTML);
+ const blk=n=>/^(P|H3|H4|UL|OL|BLOCKQUOTE|TABLE|HR|DIV)$/.test(n.nodeName);if(![...d.childNodes].some(blk))return d.innerHTML;
+ let w=null;[...d.childNodes].forEach(n=>{if(blk(n)){w=null;return}if(!w){if(!n.textContent.trim()&&n.nodeName!=='BR'){n.remove();return}w=document.createElement('p');n.before(w)}w.append(n)});return rtClean(d.innerHTML)}
+/* distribution: picked from the team like an RFI. A list typed on an earlier report is matched to the team, and the rest goes under Others */
+const fsrDist=it=>Array.isArray(it.distl)?distOf(it):distParseList(it.dist);
+function fsrDistInit(p,it){if(Array.isArray(it.distl))return;const team=distTeam(p);
+ if(!String(it.dist||'').trim()){it.distl=team.map(m=>dSnap(m,0));return}
+ const g=distParseList(it.dist),k=new Map(team.map(m=>[dKey(m),m])),L=[],x=[];
+ [...g.to,...g.cc].forEach(d=>{const m=k.get(dKey(d));if(m)L.push(dSnap(m,d.cc));else x.push((d.cc?'Cc: ':'')+distLine(d))});
+ it.distl=L;it.distx=x.join('\n');it.dist=''}
 function drawFsr(){
  const p=P(),it=D.data,pid=S.pid,obs=fsrObs(pid,it),car=fsrCarried(pid,it),X=String(it.num).padStart(2,'0'),vis=visitOf(pid,it.rday)||{};
  const prog=pinsOf(pid).filter(x=>x.rday===it.rday&&x.kind==='cond');
- if(!it.dist)it.dist=(p.team||[]).filter(m=>m.email||m.name).map(m=>[m.name,m.co].filter(Boolean).join(', ')+(m.email?' <'+m.email+'>':'')).join('\n');
+ fsrDistInit(p,it);
  if(!it.weather&&vis.weather)it.weather=vis.weather;if(!it.attend&&vis.attend)it.attend=vis.attend;
- if(D.gnotes===undefined)D.gnotes=vis.notes||'';
+ if(D.gnotes===undefined)D.gnotes=notesRich(vis);
  let img=0;const cap=x=>`Img. ${X}.${String(++img).padStart(2,'0')} – ${pinWhere(pid,x)||'Location to confirm'}.`;
  const ro=!CAN||it.status==='Issued';
  let areas='',lastA='';
  obs.forEach(o=>{if(o.area!==lastA){areas+=`<div class="area">${esc(o.area)}</div>`;lastA=o.area}areas+=obsCard(pid,o,X,cap,ro)});
  const progCards=prog.map(x=>obsCard(pid,{p:x,no:'photo',area:''},X,cap,ro)).join('');
- const body=`<div class="fsr"><div class="fg">${F('num','FSR No.',{t:'number'})}${F('issued','Site review date',{t:'date'})}${F('dissued','Date issued',{t:'date'})}${F('weather','Weather')}${F('prep','Prepared by (contract administrator)')}${F('revby','Reviewed by',{t:'sel',opts:fsrRevOpts(p,it.revby)})}${F('attend','Attendees (name and company)',{w:1})}${F('purpose','Purpose of review',{w:1})}${F('next','Next anticipated review')}</div>
+ const body=`<div class="fsr"><div class="fg">${F('num','FSR No.',{t:'number'})}${F('issued','Site review date',{t:'date'})}${F('dissued','Date issued',{t:'date'})}${F('weather','Weather')}${F('prep','Prepared by (contract administrator)')}${F('revby','Reviewed by',{t:'sel',opts:fsrRevOpts(p,it.revby)})}${fsrAttHtml(p,it)}${fsrPurHtml(it)}${F('next','Next anticipated review',{t:!it.next||fsrIso(it.next)?'date':''})}</div>
  <p class="sub" style="margin:10px 0 0">${esc(p.name)} · ${esc(p.address||'')} · Comm. ${esc(p.no||'')} · Client ${esc(p.owner||'—')} · Contractor ${esc(p.contractor||'—')}</p>
  <div class="notice" style="margin-top:12px">${esc(fsrStd(p).n)}<br><b>${esc(fsrStd(p).d)}</b></div>
  ${stdEditor(p,ro)}
  <div class="lbl">General notes from the site visit</div>
- <div class="fg"><label class="w">Also on the Drawings tab under Site notes; edits here update both<textarea id="fsr_gn" rows="5"${ro?' disabled':''} placeholder="Site conditions, progress, who was met, anything not tied to a spot on the drawings">${esc(D.gnotes)}</textarea></label></div>
+ <div class="fg">${RT('gnotes','Also on the Drawings tab under Site notes; edits here update both',{v:D.gnotes,id:'fsr_gn',ro,h:160,ph:'Site conditions, progress, who was met, anything not tied to a spot on the drawings'})}</div>
  <div class="lbl">01 · Carried items</div>${car.length?`<table class="carried"><tbody>${car.map(c=>`<tr><td style="white-space:nowrap">${esc(c.ref)}</td><td>${esc(c.p.text||'')}</td><td style="white-space:nowrap">${c.open?'<b>OPEN</b>':'CLOSED '+esc(fd(dayOf(c.p.closedAt)))}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">No open items from earlier reviews.</p>'}
  <div class="lbl">02 · Observations</div>${areas||'<p class="sub">Nothing yet. Items, pins and photos logged on the drawings on '+esc(fd(it.rday))+' appear here, and you can add items below.</p>'}
  ${ro?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-a="fsradd" data-v="def">+ Add deficiency</button><button class="btn sm" data-a="fsradd" data-v="act">+ Add action item</button><button class="btn sm" data-a="fsradd" data-v="note">+ Add note</button>${txOn()?'<button class="btn sm pri" data-a="txopen" title="Upload or pick a transcript from Plaud, Notion or Claude, add photos, and let Claude draft the items">Draft from transcript</button>':''}</div>`}
  <div class="lbl">03 · Progress photos (for information only)</div>${progCards||'<p class="sub">Condition records with photos from the drawings appear here.</p>'}
  ${ro?'':'<div style="margin-top:6px"><button class="btn sm" data-a="fsradd" data-v="cond">+ Add progress photo</button></div>'}
- <div class="lbl">Distribution</div><div class="fg">${F('dist','One per line: name, company <email>. Start a line with Cc: to copy them, or put Cc: on its own line above everyone copied. Must match the issue email.',{t:'ta',rows:4})}</div><div id="dprev_dist">${distGridHtml(distParseList(it.dist))}</div>
+ ${distBox(it)}
  <details class="rt"><summary>Writing standard (LM-ESP FSR)</summary><ul class="sub" style="line-height:1.6;padding-inline-start:18px">
   <li>Architectural scope only: envelope, doors, windows and hardware, roofing, cladding, sealants, finishes, accessibility, fire separations. Refer other consultants' scope to them in writing.</li>
   <li>Observation: what was seen and exactly where. Action Required: what the Contract Documents require, active voice: “The Contractor to install …”.</li>
@@ -3508,7 +3550,7 @@ async function saveFsrPins(){
   if(Object.keys(u).length){u.edited=Date.now();await setPin(S.pid,x.id,u)}}
  // remove empty items added in the report
  for(const x of all)if(x.manual&&!String((ch[x.id]||{}).text??x.text??'').trim()&&!photosOf(x.id).length){await db.doc('pins/'+x.id).delete();delete S.pins[x.id]}
- const gn=dlg.querySelector('#fsr_gn');if(gn){const v=visitOf(S.pid,it.rday)||{};if(gn.value!==(v.notes||'')||(it.weather&&it.weather!==(v.weather||''))||(it.attend&&it.attend!==(v.attend||'')))await saveVisit(S.pid,it.rday,{notes:gn.value,weather:it.weather||v.weather||'',attend:it.attend||v.attend||''});D.gnotes=gn.value}
+ const gh=fsrGn();if(gh!=null){const v=visitOf(S.pid,it.rday)||{},nt=isRt(gh)?rtText(gh):unEsc(gh),same=gh===rtClean(rtHtml(notesRich(v)));if(!same||(it.weather&&it.weather!==(v.weather||''))||(it.attend&&it.attend!==(v.attend||'')))await saveVisit(S.pid,it.rday,{...(same?{}:{notes:nt,notesH:isRt(gh)?gh:''}),weather:it.weather||v.weather||'',attend:it.attend||v.attend||''});D.gnotes=isRt(gh)?gh:nt}
  await saveStd();
  if(D.issueNow){it.title='FSR No. '+String(it.num).padStart(2,'0')+' · '+fd(it.rday);D.issueNow=0}
 }
@@ -3531,8 +3573,8 @@ async function addPhotos(pinId,files){
  if(n)toast(n+' photo'+(n>1?'s':'')+' added.');drawFsr();
 }
 function fsrText(){
- const p=P(),it=D.data,X=String(it.num).padStart(2,'0'),obs=fsrObs(S.pid,it),car=fsrCarried(S.pid,it),gn=(dlg.querySelector('#fsr_gn')||{}).value??(visitOf(S.pid,it.rday)||{}).notes??'';let L=[];
- L.push(`${p.name} — FSR No. ${X}`,`Comm. ${p.no||''}`,`Site review: ${fd(it.issued)}   Date issued: ${it.dissued?fd(it.dissued):''}`,`Weather: ${it.weather||''}`,`Attendees: ${it.attend||''}`,`Purpose: ${it.purpose||''}`,`Next review: ${it.next||''}`);
+ const p=P(),it=D.data,X=String(it.num).padStart(2,'0'),obs=fsrObs(S.pid,it),car=fsrCarried(S.pid,it),gh=fsrGn(),gn=gh!=null?(isRt(gh)?rtText(gh):unEsc(gh)):(visitOf(S.pid,it.rday)||{}).notes??'';let L=[];
+ L.push(`${p.name} — FSR No. ${X}`,`Comm. ${p.no||''}`,`Site review: ${fd(it.issued)}   Date issued: ${it.dissued?fd(it.dissued):''}`,`Weather: ${it.weather||''}`,`Attendees: ${it.attend||''}`,`Purpose: ${it.purpose||''}`,`Next review: ${fsrNext(it)}`);
  if(gn)L.push('','GENERAL NOTES',gn);
  L.push('','01 · CARRIED ITEMS');
  car.forEach(c=>L.push(`${c.ref}  ${c.p.text||''}  ${c.open?'OPEN':'CLOSED '+fd(dayOf(c.p.closedAt))}`));if(!car.length)L.push('None.');
@@ -3540,7 +3582,7 @@ function fsrText(){
  obs.forEach(o=>{if(o.area!==last){L.push('',o.area.toUpperCase());last=o.area}L.push(`${o.no}  ${o.p.fst||fstDefault(o.p.kind)}`,`Observation: ${o.p.text||''}`,`Action Required: ${o.p.act||''}`,`Location: ${pinWhere(S.pid,o.p)}${photosOf(o.p.id).length?' · '+photosOf(o.p.id).length+' photo(s)':''}`,'')});
  const prog=pinsOf(S.pid).filter(x=>x.rday===it.rday&&x.kind==='cond');
  if(prog.length){L.push('','03 · PROGRESS PHOTOS (FOR INFORMATION ONLY)');prog.forEach(x=>L.push(`${x.text||''} (${photosOf(x.id).length} photo(s))`))}
- L.push('','Distribution:',it.dist||'');return L.join('\n');
+ {const g=fsrDist(it);L.push('','Distribution:',...g.to.map(distLine),...g.cc.map(d=>'Cc: '+distLine(d)))};return L.join('\n');
 }
 /* ---------- FSR: draft items from a site visit transcript (Plaud, Notion, Claude, or a file) and photos ---------- */
 // Claude reads the transcript and looks at the photos, then proposes deficiencies, action items and observations
@@ -3717,8 +3759,9 @@ async function txApply(btn){
   const g=t.gen,v=visitOf(S.pid,it.rday)||{},cur=v.notes||'',add=(g.notes||'').trim();
   if(g.weather&&!it.weather)it.weather=g.weather;if(g.attendees&&!it.attend)it.attend=g.attendees;
   const notes=add&&!cur.includes(add)?(cur.trim()?cur.trim()+'\n\n':'')+add:cur;
-  if(notes!==cur||(it.weather&&!v.weather)||(it.attend&&!v.attend))await saveVisit(S.pid,it.rday,{notes,weather:v.weather||it.weather||'',attend:v.attend||it.attend||''});
-  D.gnotes=notes;
+  const rh=notesRich(v),nh=notes===cur?v.notesH||'':isRt(rh)?rtClean(rh+'<p>'+esc(add).replace(/\n/g,'<br>')+'</p>'):'';
+  if(notes!==cur||(it.weather&&!v.weather)||(it.attend&&!v.attend))await saveVisit(S.pid,it.rday,{notes:isRt(nh)&&notes!==cur?rtText(nh):notes,notesH:nh,weather:v.weather||it.weather||'',attend:v.attend||it.attend||''});
+  D.gnotes=notesRich(visitOf(S.pid,it.rday)||{notes});
   if(D.id){const lg=(it.log||[]).slice();lg.push({t:new Date().toISOString(),u:ME||'',m:`${keep.length} item${keep.length>1?'s':''} drafted from ${t.srcName||'a transcript'}`});it.log=lg;try{await db.doc('items/'+D.id).update({log:lg,weather:it.weather||'',attend:it.attend||''})}catch(e){}}
  }catch(e){toast(e&&e.code==='invalid_argument'?'You have view-only access, so the items were not saved.':'Some items could not be added.');console.warn(e)}
  const msg=`${keep.length} item${keep.length>1?'s':''}${np?' and '+np+' photo'+(np>1?'s':''):''} added to FSR No. ${X}.`+(bad?` ${bad} photo${bad>1?'s':''} could not be uploaded.`:'');
@@ -4215,15 +4258,18 @@ const FSR_STD={
 const fsrStd=p=>({...FSR_STD,ok:false,...(p.fsrStd||{})});
 const fdLong=s=>{const d=pd(s);return d?d.toLocaleDateString('en-CA',{month:'long',day:'numeric',year:'numeric'}):''};
 const fsrFile=(p,it)=>`${p.no?p.no+' ':''}${p.name||'Project'} - FSR No. ${String(it.num).padStart(2,'0')}.pdf`;
-function stdEditor(p,ro){const s=fsrStd(p);
- return `<details class="rt"${s.ok?'':' open'}><summary>Standard wording${s.ok?'':' <span class="warn">(check against the master template)</span>'}</summary><div class="fg">
+/* the wording is shared by every FSR on the project, so it opens for editing only with an administrator's passcode */
+async function stdUnlock(){const d=D;if(!await askAdmin('Edit the standard wording? It is used on every FSR for this project.','Unlock','Only an administrator can edit the standard wording.')||D!==d)return;
+ D.stdOpen=1;dlg.querySelectorAll('.stdw textarea,.stdw input').forEach(e=>e.disabled=false);const b=dlg.querySelector('#std_lock');if(b)b.remove();const e=dlg.querySelector('#std_n');if(e)e.focus()}
+function stdEditor(p,ro){const s=fsrStd(p),lk=!ro&&!D.stdOpen;ro=ro||lk;
+ return `<details class="rt stdw"${s.ok?'':' open'}><summary>Standard wording${s.ok?'':' <span class="warn">(check against the master template)</span>'}</summary><div class="fg">
  <label class="w">Notice clause<textarea id="std_n" rows="4"${ro?' disabled':''}>${esc(s.n)}</textarea></label>
  <label class="w">Deficiencies line (printed in bold)<textarea id="std_d" rows="2"${ro?' disabled':''}>${esc(s.d)}</textarea></label>
  <label class="w">General review statement (end of report)<textarea id="std_g" rows="3"${ro?' disabled':''}>${esc(s.g)}</textarea></label>
  <label class="cb"><input type="checkbox" id="std_ok"${s.ok?' checked':''}${ro?' disabled':''}> This wording matches the LM-ESP master template</label></div>
- <p class="sub">Saved for the whole project and used on every FSR PDF.</p></details>`}
+ <p class="sub">Saved for the whole project and used on every FSR PDF.</p>${lk?'<p id="std_lock"><button type="button" class="btn sm" data-a="stdunlock">Edit wording (administrator)</button></p>':''}</details>`}
 async function saveStd(){
- const n=dlg.querySelector('#std_n');if(!n)return;const p=P(),cur=fsrStd(p);
+ const n=dlg.querySelector('#std_n');if(!n||!D.stdOpen)return;const p=P(),cur=fsrStd(p);
  const v={n:n.value,d:dlg.querySelector('#std_d').value,g:dlg.querySelector('#std_g').value,ok:dlg.querySelector('#std_ok').checked};
  if(v.n!==cur.n||v.d!==cur.d||v.g!==cur.g||v.ok!==cur.ok){await db.doc('projects/'+S.pid).update({fsrStd:v});S.projects[S.pid].fsrStd=v}
 }
@@ -4239,7 +4285,7 @@ function fsrChecks(){
   if(!String(txt||'').trim())w.push(`Item ${o.no} has no observation.`);
   if(fst!==FST[3]&&fst!==FST[2]&&!String(act||'').trim())w.push(`Item ${o.no} has no Action Required.`);
   if(fst===FST[3]&&String(act||'').trim())w.push(`Item ${o.no} asks for something but is marked For Record Only.`)});
- if(!String(it.dist||'').trim())w.push('The distribution list is empty.');
+ {const g=fsrDist(it);if(!g.to.length&&!g.cc.length)w.push('The distribution list is empty.')};
  const ok=dlg.querySelector('#std_ok');if(ok&&!ok.checked)w.push('The standard wording has not been checked against the master template.');
  return w;
 }
@@ -4261,7 +4307,7 @@ async function imgData(url){
 const pdfTxt=s=>String(s??'').replace(/[\u2010\u2011\u2012\u2212]/g,'-').replace(/\u2264/g,'<=').replace(/\u2265/g,'>=').replace(/\u2192/g,'->').replace(/[\u2713\u2714]/g,'x').replace(/\u2032/g,"'").replace(/\u2033/g,'"').replace(/[\u200b\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[^\x09\x0a\x0d\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g,'?');
 async function buildFsrPdf(pid,it){
  const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=50,TOP=72,BOT=H-56,BLUE=[33,90,168],INK=[31,32,34],GREY=[92,94,97],LINE=[210,212,215];
- const p=pj(pid),std=fsrStd(p),X=String(it.num).padStart(2,'0'),obs=fsrObs(pid,it),car=fsrCarried(pid,it),vis=visitOf(pid,it.rday)||{},gnotes=D&&D.gnotes!=null?D.gnotes:(vis.notes||'');
+ const p=pj(pid),std=fsrStd(p),X=String(it.num).padStart(2,'0'),obs=fsrObs(pid,it),car=fsrCarried(pid,it),vis=visitOf(pid,it.rday)||{},gnotes=D&&D.gnotes!=null?D.gnotes:notesRich(vis);
  const prog=pinsOf(pid).filter(x=>x.rday===it.rday&&x.kind==='cond');
  let y=TOP;
  const font=(sz,st,col)=>{doc.setFont('helvetica',st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
@@ -4278,14 +4324,14 @@ async function buildFsrPdf(pid,it){
  para([p.address,`Comm. No. ${p.no||''}`,p.po?`Contract / PO No. ${p.po}`:''].filter(Boolean).join('  ·  '),M,W-2*M,9.5,'normal',GREY,10);
  const tw=(W-2*M-16)/3;[['FSR No.',X],['Site Review',fdLong(it.issued||it.rday)],['Date Issued',fdLong(it.dissued)||'—']].forEach(([l,v],i)=>{const x=M+i*(tw+8);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.rect(x,y,tw,46);font(7.5,'bold',GREY);doc.text(l.toUpperCase(),x+10,y+15,{charSpace:0.5});font(13,'bold',INK);doc.text(pdfTxt(v),x+10,y+34)});y+=60;
  const kv=(l,v)=>{if(!String(v||'').trim())v='—';const L=lines(v,W-2*M-120,10);need(L.length*13+4);font(8,'bold',GREY);doc.text(l.toUpperCase(),M,y+8,{charSpace:0.4});font(10,'normal',INK);L.forEach((t,i)=>doc.text(t,M+120,y+8+i*13));y+=L.length*13+5};
- kv('Client',p.owner);kv('Contractor',p.contractor);kv('Weather',it.weather);kv('Prepared by',it.prep);if(it.revby)kv('Reviewed by',it.revby);kv('Attendees',it.attend);kv('Purpose',it.purpose);kv('Next review',it.next);
+ kv('Client',p.owner);kv('Contractor',p.contractor);kv('Weather',it.weather);kv('Prepared by',it.prep);if(it.revby)kv('Reviewed by',it.revby);kv('Attendees',it.attend);kv('Purpose',it.purpose);kv('Next review',fsrNext(it));
  y+=8;{const L1=lines(std.n,W-2*M-24,8.8),L2=lines(std.d,W-2*M-24,8.8,'bold'),h=(L1.length+L2.length)*11.6+16;need(h);doc.setFillColor(244,246,250);doc.rect(M,y,W-2*M,h,'F');doc.setFillColor(...BLUE);doc.rect(M,y,2.5,h,'F');let yy=y+12;font(8.8,'normal',INK);L1.forEach(l=>{doc.text(l,M+12,yy);yy+=11.6});font(8.8,'bold',INK);L2.forEach(l=>{doc.text(l,M+12,yy);yy+=11.6});y+=h+6}
- if(String(gnotes||'').trim()){head('General notes');para(gnotes,M,W-2*M,10,'normal',INK,6)}
+ if(String(gnotes||'').trim()){head('General notes');pdfRich({doc,FF:'helvetica',BOT,TOP,BLUE,INK,GREY,LINE,font,need,page,para,get y(){return y},set y(v){y=v}}).rich(gnotes,M,W-2*M,10,INK);y+=4}
  head('01 · Carried items');
  if(!car.length)para('No open items from earlier reviews.',M,W-2*M,9.5,'normal',GREY);
  car.forEach(c=>{const L=lines(c.p.text||'',W-2*M-200,9);need(L.length*12+6);font(9,'bold',INK);doc.text(pdfTxt(c.ref),M,y+9);font(9,'normal',INK);L.forEach((t,i)=>doc.text(t,M+110,y+9+i*12));font(9,'bold',c.open?BLUE:GREY);doc.text(c.open?'OPEN':pdfTxt('CLOSED '+fdLong(dayOf(c.p.closedAt))),W-M,y+9,{align:'right'});y+=L.length*12+6;rule(y-3)});
  head('Distribution');
- {const g=distParseList(it.dist),cw=(W-2*M)/3,fs=9,lh=fs*1.3;
+ {const g=fsrDist(it),cw=(W-2*M)/3,fs=9,lh=fs*1.3;
   const row=(c,th)=>{const L=c.map(v=>lines(v||'',cw-10,fs,th?'bold':'normal')),h=Math.max(1,...L.map(l=>l.length))*lh+6;need(h);if(th){doc.setFillColor(238,242,248);doc.rect(M,y,W-2*M,h,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);for(let i=0;i<3;i++)doc.rect(M+i*cw,y,cw,h);font(fs,th?'bold':'normal',INK);L.forEach((l,i)=>l.forEach((t,j)=>doc.text(t,M+i*cw+5,y+3+fs*0.95+j*lh)));y+=h};
   const tbl=(lab,r)=>{need(lh*3+20);if(lab){font(9,'bold',INK);doc.text(lab,M,y+9);y+=14}row(['Name','Company','Email'],1);r.forEach(d=>row([d.name,d.co,d.email],0));y+=8};
   const both=g.to.length&&g.cc.length;if(g.to.length)tbl(both?'To':'',g.to);if(g.cc.length)tbl('Cc',g.cc)}
@@ -4414,11 +4460,11 @@ const RTB=[['bold','B','Bold (Ctrl+B)','b'],['italic','I','Italic (Ctrl+I)','i']
  ['link','Link','Add or remove a link'],['table','Table','Insert a table'],['row','+Row','Add a table row below'],['col','+Col','Add a table column'],['delrow','−Row','Delete this table row'],['insertHorizontalRule','―','Divider line'],0,
  ['removeFormat','Clear','Clear formatting'],['undo','↶','Undo (Ctrl+Z)'],['redo','↷','Redo (Ctrl+Y)'],0,['full','Expand','Larger editor']];
 function RT(k,l,o={}){
- const v=D.data[k]??'',ro=!CAN||o.ro;
+ const v=o.v??D.data[k]??'',ro=!CAN||o.ro;
  if(ro)return `<div class="rtw"><div class="rtl">${esc(l)}</div><div class="rtx ro">${rtHtml(v)||'<span class="sub">—</span>'}</div></div>`;
  return `<div class="rtw"><div class="rtl" id="l_${k}">${esc(l)}</div><div class="rte" data-rtk="${k}"><div class="rtb" role="toolbar" aria-label="Formatting: ${esc(l)}">${RTB.map(b=>b?`<button type="button" data-rt="${b[0]}" title="${esc(b[2])}" aria-label="${esc(b[2])}"${b[3]?` class="rt-${b[3]}"`:''}${['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList','full'].includes(b[0])?' aria-pressed="false"':''}>${esc(b[1])}</button>`:'<span class="rts"></span>').join('')}</div>
  <div class="rtlink" hidden><input type="url" placeholder="https://…" aria-label="Link address"><button type="button" class="btn sm" data-rt="linkok">Add link</button><button type="button" class="btn sm" data-rt="unlink">Remove link</button><button type="button" class="btn sm" data-rt="linkx">Cancel</button></div>
- <div class="rtx" id="f_${k}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="l_${k}" data-rt="1" spellcheck="true" style="min-height:${o.h||220}px" data-ph="${esc(o.ph||'Type here. Paste from Word or an email keeps bold, lists and tables.')}">${rtHtml(v)}</div>
+ <div class="rtx" id="${o.id||'f_'+k}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="l_${k}" data-rt="1" spellcheck="true" style="min-height:${o.h||220}px" data-ph="${esc(o.ph||'Type here. Paste from Word or an email keeps bold, lists and tables.')}">${rtHtml(v)}</div>
  <div class="rtf"><span data-rtc></span><span>Drag the corner to make it taller.</span></div></div></div>`;
 }
 let rtRange=null;
@@ -4510,21 +4556,13 @@ function rtBlocks(html){
  blk(root,0,0);
  return out;
 }
-async function docPdf(o){
- const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=o.off?60.4:50,TOP=o.off?92:72,BOT=o.off?704:H-56,FF=o.off?offFont(doc):'helvetica',BLUE=[33,90,168],INK=[31,32,34],GREY=[92,94,97],LINE=[210,212,215];
- let y=TOP;
- const font=(sz,st,col)=>{doc.setFont(FF,st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
- const lines=(t,w,sz,st)=>{doc.setFont(FF,st||'normal');doc.setFontSize(sz);return doc.splitTextToSize(pdfTxt(t),w)};
- const page=()=>{doc.addPage();y=TOP};
- const need=h=>{if(y+h>BOT)page()};
- const para=(t,x,w,sz,st,col,gap)=>{const L=lines(t,w,sz,st),lh=sz*1.32;L.forEach(l=>{need(lh);font(sz,st,col);doc.text(l,x,y+sz*0.9);y+=lh});y+=gap??4};
- const rule=(yy,col)=>{doc.setDrawColor(...(col||LINE));doc.setLineWidth(0.5);doc.line(M,yy,W-M,yy)};
- const head=t=>{if(o.off){const L=lines(t,W-2*M,9,'bold');need(L.length*11.25+30);y+=9;L.forEach(l=>{font(9,'bold');doc.text(l,M,y+8.5);y+=11.25});y+=4;return}need(44);y+=8;font(9,'bold',BLUE);doc.text(pdfTxt(String(t).toUpperCase()),M,y+9,{charSpace:0.6});y+=14;rule(y,BLUE);y+=8};
+/* formatted text on a PDF page, shared by docPdf and the FSR; at.y is the caller's place on the page */
+function pdfRich(at){const {doc,FF,BOT,TOP,BLUE,INK,GREY,LINE,font,need,page,para}=at;
  /* a table row taller than the space left continues on the next page, so no lines are lost */
  const rowSplit=(L,lh,frame,line)=>{const total=Math.max(1,...L.map(c=>c.length)),full=Math.floor((BOT-TOP-8)/lh);let done=0;
-  while(done<total){const avail=Math.floor((BOT-y-8)/lh),rest=total-done;
+  while(done<total){const avail=Math.floor((BOT-at.y-8)/lh),rest=total-done;
    if(avail<1||(done===0&&rest>avail&&rest<=full)){page();continue}
-   const n=Math.min(rest,avail),hh=n*lh+8;frame(y,hh);L.forEach((c,ci)=>c.slice(done,done+n).forEach((ln,li)=>line(ln,ci,y+4+li*lh)));y+=hh;done+=n;if(done<total)page()}};
+   const n=Math.min(rest,avail),hh=n*lh+8;frame(at.y,hh);L.forEach((c,ci)=>c.slice(done,done+n).forEach((ln,li)=>line(ln,ci,at.y+4+li*lh)));at.y+=hh;done+=n;if(done<total)page()}};
  const stl=r=>r.b&&r.i?'bolditalic':r.b?'bold':r.i?'italic':'normal';
  /* wrap styled runs into lines of segments */
  const wrapRuns=(runs,w,sz,base)=>{
@@ -4551,21 +4589,34 @@ async function docPdf(o){
   if(!B.length){para('—',x0,w0,sz,'normal',GREY);return}
   B.forEach((b,bi)=>{
    const ind=Math.max(0,b.lvl)*16,x=x0+ind,w=w0-ind;
-   if(b.k==='hr'){need(10);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.line(x0,y+4,x0+w0,y+4);y+=10;return}
+   if(b.k==='hr'){need(10);doc.setDrawColor(...LINE);doc.setLineWidth(0.6);doc.line(x0,at.y+4,x0+w0,at.y+4);at.y+=10;return}
    if(b.k==='table'){const nc=Math.max(...b.rows.map(r=>r.length)),cw=(w0-ind)/nc,fs=Math.max(7.5,sz-1);
     b.rows.forEach(r=>{const cells=r.map(c=>wrapRuns(c.runs,cw-8,fs,{}));
      rowSplit(cells,fs*1.3,(yy,hh)=>{r.forEach((c,ci)=>{const cx=x+ci*cw;if(c.th){doc.setFillColor(238,242,248);doc.rect(cx,yy,cw,hh,'F')}doc.setDrawColor(...LINE);doc.setLineWidth(0.5);doc.rect(cx,yy,cw,hh)});for(let ci=r.length;ci<nc;ci++){doc.setDrawColor(...LINE);doc.rect(x+ci*cw,yy,cw,hh)}},
-      (ln,ci,yy)=>drawLine(ln,x+ci*cw+4,yy+fs*0.95,fs,col))});y+=6;return}
+      (ln,ci,yy)=>drawLine(ln,x+ci*cw+4,yy+fs*0.95,fs,col))});at.y+=6;return}
    const fs=b.k==='h3'?sz+2.5:b.k==='h4'?sz+1:sz,base=b.k==='h3'||b.k==='h4'?{b:1}:b.q?{i:1}:{},lh=fs*1.36;
-   if(b.k==='h3'||b.k==='h4')y+=4;
+   if(b.k==='h3'||b.k==='h4')at.y+=4;
    const mk=b.mark?(b.mark==='•'?'•':b.mark):'',mw=mk?14:0;
    const L=wrapRuns(b.runs,w-mw,fs,base);
-   L.forEach((ln,li)=>{need(lh);if(li===0&&mk){font(fs,'normal',col);doc.text(pdfTxt(mk),x,y+fs*0.95)}if(b.q&&li===0){}drawLine(ln,x+mw,y+fs*0.95,fs,b.q?GREY:col);y+=lh});
-   if(b.q){doc.setDrawColor(...BLUE);doc.setLineWidth(1.4);doc.line(x-8,y-L.length*lh,x-8,y-2)}
-   y+=b.k==='li'?1.5:(B[bi+1]&&B[bi+1].k==='li'&&b.k!=='li'?3:5);
+   L.forEach((ln,li)=>{need(lh);if(li===0&&mk){font(fs,'normal',col);doc.text(pdfTxt(mk),x,at.y+fs*0.95)}if(b.q&&li===0){}drawLine(ln,x+mw,at.y+fs*0.95,fs,b.q?GREY:col);at.y+=lh});
+   if(b.q){doc.setDrawColor(...BLUE);doc.setLineWidth(1.4);doc.line(x-8,at.y-L.length*lh,x-8,at.y-2)}
+   at.y+=b.k==='li'?1.5:(B[bi+1]&&B[bi+1].k==='li'&&b.k!=='li'?3:5);
   });
-  y+=2;
+  at.y+=2;
  };
+ return {rowSplit,rich};
+}
+async function docPdf(o){
+ const J=await loadJsPDF(),doc=new J({unit:'pt',format:'letter'}),W=612,H=792,M=o.off?60.4:50,TOP=o.off?92:72,BOT=o.off?704:H-56,FF=o.off?offFont(doc):'helvetica',BLUE=[33,90,168],INK=[31,32,34],GREY=[92,94,97],LINE=[210,212,215];
+ let y=TOP;
+ const font=(sz,st,col)=>{doc.setFont(FF,st||'normal');doc.setFontSize(sz);doc.setTextColor(...(col||INK))};
+ const lines=(t,w,sz,st)=>{doc.setFont(FF,st||'normal');doc.setFontSize(sz);return doc.splitTextToSize(pdfTxt(t),w)};
+ const page=()=>{doc.addPage();y=TOP};
+ const need=h=>{if(y+h>BOT)page()};
+ const para=(t,x,w,sz,st,col,gap)=>{const L=lines(t,w,sz,st),lh=sz*1.32;L.forEach(l=>{need(lh);font(sz,st,col);doc.text(l,x,y+sz*0.9);y+=lh});y+=gap??4};
+ const rule=(yy,col)=>{doc.setDrawColor(...(col||LINE));doc.setLineWidth(0.5);doc.line(M,yy,W-M,yy)};
+ const head=t=>{if(o.off){const L=lines(t,W-2*M,9,'bold');need(L.length*11.25+30);y+=9;L.forEach(l=>{font(9,'bold');doc.text(l,M,y+8.5);y+=11.25});y+=4;return}need(44);y+=8;font(9,'bold',BLUE);doc.text(pdfTxt(String(t).toUpperCase()),M,y+9,{charSpace:0.6});y+=14;rule(y,BLUE);y+=8};
+ const {rowSplit,rich}=pdfRich({doc,FF,BOT,TOP,BLUE,INK,GREY,LINE,font,need,page,para,get y(){return y},set y(v){y=v}});
  const cx={doc,M,W,H,TOP,BOT,BLUE,INK,GREY,LINE,txt:pdfTxt,font,need,page,rich,rowSplit,wrap:(s,w,sz,st)=>lines(s,w,sz,st),get y(){return y},set y(v){y=v}};
  // ---- title block (or a custom first page) ----
  if(o.draw){y=await o.draw(cx);if(!o.flow&&(o.blocks||[]).some(Boolean))page()}else{
@@ -5369,7 +5420,7 @@ async function rvPrint(r,id){
   const F_=[...(r.files||[]),...(r.rfiDoc||[]),...(r.ratt||[])];v.files=[...F_,...(r.catt||[]),...(r.rdwf||[])].map(f=>f.id||f.a||f.name);if(t==='RFI'&&r.rappend===false)v.files.push('not appended');
   if(id&&F_.length)v.marks=await marksFor(id,F_);else v.marks={};
   if(t==='FSR'){const ps=pinsOf(r.pid).filter(x=>x.rday===r.rday).sort((a,b)=>String(a.id).localeCompare(String(b.id))),s=fsrStd(pj(r.pid));
-   v.obs=ps.map(x=>[x.id,x.kind,x.text,x.act,x.fst||fstDefault(x.kind),x.area,x.loc,x.resp].map(S_));v.photos=ps.map(x=>photosOf(x.id).map(q=>S_(q.a)).sort());v.notes=S_((visitOf(r.pid,r.rday)||{}).notes);v.std=[s.n,s.d,s.g]}
+   v.obs=ps.map(x=>[x.id,x.kind,x.text,x.act,x.fst||fstDefault(x.kind),x.area,x.loc,x.resp].map(S_));v.photos=ps.map(x=>photosOf(x.id).map(q=>S_(q.a)).sort());v.notes=S_(notesRich(visitOf(r.pid,r.rday)));v.std=[s.n,s.d,s.g]}
   else v.title=S_(r.title);
  }
  return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,rvHash(x)]));
@@ -5449,13 +5500,13 @@ function rvBody(){
   :rv.st==='ok'?`<p><span class="chip rvok" id="rv_ok">Reviewed</span> Signed by ${esc((rv.done||{}).name||'')} on ${esc(on)}. <span id="rv_chg"></span></p>`
   :rv.st==='back'?`<p><span class="chip late">Returned</span> ${who(rv.uid)} returned it on ${esc(on)}: ${esc(rv.note||'')}</p>`
   :'<p class="sub">Not sent for review yet. It can only be issued after the reviewer signs it.</p>';
- return `<h4>Reviewer</h4><div class="fg"><label class="pick">Reviewed by<input id="rv_q" type="search" autocomplete="off" placeholder="Search people"${ro?' disabled':''}><ul id="rv_l" hidden></ul></label></div>${st}
+ return `<h4>Reviewer</h4><div class="fg"><label>Reviewed by<select id="rv_sel"${ro?' disabled':''}><option value="">Nobody</option>${rv.uid?`<option value="${esc(rv.uid)}" selected>…</option>`:''}</select></label></div>${st}
  ${me&&rv.st==='sent'?`<div class="fg"><label class="w">Comment, if you are returning it<textarea id="rv_note" rows="2" placeholder="What has to change before you sign"></textarea></label></div><p><button type="button" class="btn sm" data-rv="back">Return with comment</button></p>`:''}`;
 }
 function rvShow(){
  if(!D||!D.data)return;const box=dlg.querySelector('#rvbox');if(!box)return;const r=D.data,rv=r.rv||{},d=D;D._rv=JSON.stringify(rv);
  box.innerHTML=rvBody();fillNames(box).catch(()=>{});
- if(rv.uid)rvName(rv.uid).then(n=>{const e=box.querySelector('#rv_q');if(e&&D===d&&document.activeElement!==e)e.value=n});
+ rvPeople(box.querySelector('#rv_sel'),rv.uid).catch(e=>console.warn('reviewers',e));
  dlg.querySelectorAll('.df [data-rv]').forEach(b=>b.remove());
  const ro=!CAN||r.type==='FSR'&&r.status==='Issued',me=!!ME&&rv.uid===ME,h=me&&rv.st==='sent'?'<button class="btn pri" data-rv="sign">Mark reviewed and sign</button>':!ro&&rv.uid&&rv.st!=='sent'&&rv.st!=='ok'?'<button class="btn" data-rv="send" title="Save, then notify the reviewer">Send for review</button>':'';
  const df=dlg.querySelector('.df .subft2')||dlg.querySelector('.df');
@@ -5471,20 +5522,21 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  e.preventDefault();e.stopPropagation();const x=b.dataset.rv;
  if(x==='open')return rvOpen(b.dataset.id,b.dataset.c,b.dataset.pid);if(x==='bell')return rvPop();
  if(rvBusy||!D)return;rvBusy=true;b.disabled=true;dlg.inert=true;
- try{if(x==='send')await rvSend();else if(x==='sign')await rvSign();else if(x==='back')await rvBack();else if(x==='pick'){const u=b.dataset.u;await rvPick(u,u?b.textContent:'')}}
+ try{if(x==='send')await rvSend();else if(x==='sign')await rvSign();else if(x==='back')await rvBack()}
  catch(err){console.error(err);toast(err&&err.code?saveErr(err):err&&err.message?err.message:'Something went wrong. Try again.')}
  finally{rvBusy=false;dlg.inert=false;if(b.isConnected)b.disabled=false}},true);
-/* closed without choosing: the field goes back to the person who is assigned */
-function rvHide(u){u.hidden=true;const e=dlg.querySelector('#rv_q'),id=D&&D.data&&(D.data.rv||{}).uid;if(!e)return;if(id)rvName(id).then(n=>e.value=n);else e.value=''}
-async function rvFind(q){
- const ul=dlg.querySelector('#rv_l');if(!user||!user.search||!ul)return;let L=[];try{L=await user.search(q)}catch(e){}if(!ul.isConnected)return;
- ul.innerHTML='';[{id:'',name:'Nobody'},...L].forEach(h=>{const li=document.createElement('li');li.tabIndex=0;li.dataset.rv='pick';li.dataset.u=h.id;li.textContent=h.name||'Someone';ul.appendChild(li)});ul.hidden=false}
-document.addEventListener('focusin',e=>{if(e.target.id==='rv_q'){e.target.select();rvFind('')}else{const u=dlg.querySelector('#rv_l');if(u&&!(e.target.closest&&e.target.closest('#rv_l'))&&!u.hidden)rvHide(u)}});
-/* pressing on a name must not take the focus off the field first, which would close the list */
-document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('#rv_l li'))e.preventDefault()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#rv_l li')){e.preventDefault();e.target.click()}});
-document.addEventListener('input',e=>{if(e.target.id==='rv_q')rvFind(e.target.value)});
-document.addEventListener('click',e=>{const u=dlg.querySelector('#rv_l');if(u&&!u.hidden&&!e.target.closest('.pick'))rvHide(u)});
+/* the office's own accounts: everyone in the organization (invited guests left out), and anyone the admin portal knows */
+async function rvPeople(el,cur){
+ if(!el||!user)return;const m=new Map();let L=[];try{L=user.search?await user.search(''):[]}catch(e){}
+ const guest=new Set(L.filter(h=>h.guest).map(h=>h.id));L.forEach(h=>{if(!h.guest&&h.name)m.set(h.id,h.name)});
+ const more=[...new Set([cur,...adOf('u_').filter(u=>u.active!==false).map(u=>u.uid),...adStaff().filter(x=>x.active!==false).map(x=>x.uid)])].filter(u=>u&&!m.has(u)&&(u===cur||!guest.has(u)));
+ if(more.length){let ps={};try{ps=await user.profiles(more)||{}}catch(e){}more.forEach(u=>{const n=(ps[u]||{}).name;if(n||u===cur)m.set(u,n||'Someone')})}
+ if(!el.isConnected)return;
+ el.replaceChildren(new Option('Nobody',''),...[...m].sort((a,b)=>a[1].localeCompare(b[1])).map(([u,n])=>new Option(n,u,false,u===cur)));el.value=cur||''}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='rv_sel'||rvBusy||!D)return;rvBusy=true;t.disabled=true;
+ try{await rvPick(t.value,t.value?t.selectedOptions[0].textContent:'')}
+ catch(err){console.error(err);toast(err&&err.code?saveErr(err):'Could not change the reviewer. Try again.');rvShow()}
+ finally{rvBusy=false}});
 
 /* ---- on the PDFs ---- */
 async function rvInk(r){const id=rvId(r),k=await rvCheck(r,id);if(k.none)return null;
@@ -5516,7 +5568,7 @@ function rvTick(){
 }
 const rvDash=pid=>{const L=rvList().filter(x=>x[0].pid===pid);if(L.length)setTimeout(()=>document.querySelectorAll('.rvd').forEach(e=>fillNames(e).catch(()=>{})),0);return L.length?`<section class="sec rvd"><div class="sh"><h2>Reviews for you</h2></div>${L.map(rvRow).join('')}</section>`:''};
 document.head.insertAdjacentHTML('beforeend',`<style id="rvcss">
-#rvbox{margin-top:16px}#rvbox .pick ul{top:auto;bottom:100%;margin:0 0 2px;max-height:40vh;overflow:auto}#rvbox p{margin:8px 0}.chip.rvok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:600}
+#rvbox{margin-top:16px}#rvbox p{margin:8px 0}.chip.rvok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);font-weight:600}
 #rvbell{position:relative}#rvbell .cnt{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:99px;background:#c8321f;color:#fff;font-size:11.5px;line-height:18px;font-weight:700;text-align:center}#rvbell .cnt[hidden]{display:none}
 #rvpop{position:fixed;z-index:60;width:min(400px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 36px rgba(0,0,0,.3)}#rvpop h4{margin:2px 4px 8px}
 .rvi{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;cursor:pointer}.rvi:hover{background:var(--s2)}.rvi.back>span:nth-child(2){color:var(--acc)}.rvi.ok>span:nth-child(2){color:var(--ok)}
@@ -8632,6 +8684,7 @@ document.addEventListener('click',async e=>{
   case 'csvlog':csvLog(el.dataset.v);break;case 'csvdefs':csvDefs();break;case 'dldefs':dlDefs();break;
   case 'editp':openProject(false);break;
   case 'archive':await db.doc('projects/'+S.pid).update({archived:!P().archived});toast('Saved.');break;
+  case 'stdunlock':await stdUnlock();break;
   case 'delp':{const p=P();if(!await askAdmin(`Delete ${p.name} with its ${itemsOf(S.pid).length} log items, ${claimsOf(S.pid).length} claims and ${defsOf(S.pid).length} deficiencies? This cannot be undone.`,'Delete everything'))return;const pid=S.pid;toast('Deleting…');for(const i of itemsOf(pid))await db.doc('items/'+i.id).delete();for(const c of claimsOf(pid))await db.doc('claims/'+c.id).delete();for(const d of defsOf(pid))await db.doc('defs/'+d.id).delete();await db.doc('projects/'+pid).delete();S.pid='';location.hash='#home';adLog('Deleted project '+(p.no?p.no+' · ':'')+(p.name||'Untitled'));toast('Project deleted.');break}
  }
 });
@@ -8776,9 +8829,9 @@ async function adCheckPass(pass){
 }
 /* Confirms an action only an administrator may take (portal permission "Manage users"), with their passcode. Resolves true or false.
    The page does this check: the database lets anyone who can edit records delete them, so it is not a server-side lock. */
-async function askAdmin(msg,yes){
+async function askAdmin(msg,yes,who){
  if(A.ready===0){toast('Still checking your admin access. Try again in a moment.');return false}
- if(A.ready!==1||!adCan('users')){toast('Only an administrator can delete a project. Ask your admin portal administrator.');return false}
+ if(A.ready!==1||!adCan('users')){toast((who||'Only an administrator can delete a project.')+' Ask your admin portal administrator.');return false}
  const u=adMe();
  if(!u||!u.pin||!u.pin.h){toast('Set your admin passcode first: open Office → Admin portal.');return false}
  if(!window.crypto||!crypto.subtle){toast('This browser cannot check passcodes here.');return false}

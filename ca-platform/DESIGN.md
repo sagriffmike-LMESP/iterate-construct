@@ -250,3 +250,13 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Wording is the office's template**, `mailtpl/RFI` and `mailtpl/SUB`, edited in Admin portal > Email templates. It is not under `adm`, because everyone who issues a document has to read it. `MT` holds the starting wording and `MT_F` the fields. A line whose fields are all empty is left out.
 - **Windows app**: the PDF and a JSON file go to a new temp folder, and a fixed PowerShell script opens the draft in classic Outlook with the PDF attached and the person's own signature, then the folder is deleted. Typed text stays in the JSON file, never in the command. If Outlook can't be reached, the email window opens with the reason.
 - **Browser**: a page can't attach files or create a draft, so a window shows the email with links that fill in Outlook, Copy buttons, and the name of the PDF to attach. The new Outlook has no automation for other apps, so it works this way too.
+
+## FSR form pick lists and formatted notes (Jan 1)
+- **Reviewed by** lists everyone from LM-ESP on the project team (`fsrRevOpts`). It prints a name; the **Reviewer** at the bottom is the sign-off that blocks issuing.
+- **Attendees** are picked from the project team or typed for anyone else. Saved as one line in `attend`, `Name (Company); Name (Company)`, so the site notes, PDF and older reports read the same way.
+- **Purpose of review** offers `FSR_PUR` plus *Other*. **Next anticipated review** is a date (`YYYY-MM-DD`); words typed on an older report stay as text.
+- **Standard wording** opens for editing only with an administrator's passcode (`stdUnlock`, `askAdmin`). Like deleting a project, the page does this check, not the database.
+- **General notes** use the formatted editor. `visits.notes` stays plain text for the Drawings tab and `visits.notesH` holds the formatting, used only while its words match `notes` (`notesRich`). Editing the notes on the Drawings tab drops the formatting.
+- **Distribution** is the same list as RFIs (`distl`, `distx`), starting with the whole team. An older typed `dist` is matched to the team when the report is opened, and the rest goes under *Others*.
+- The sign-off **Reviewer** is a drop-down on every document that has one: the organization's accounts without guests, plus accounts the admin portal knows (`rvPeople`).
+- `pdfRich` draws formatted text for both `docPdf` and the FSR PDF.
