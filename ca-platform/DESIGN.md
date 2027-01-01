@@ -203,6 +203,7 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **All projects**: every project on the platform, Active / Archived / All and search (number, name, owner, contractor), with open items, on our desk, overdue and assigned to you. Clicking a project opens its dashboard.
 - **All projects** table ends with a totals row. Home shows no task lists (no LM-ESP desk, to chase, consultants, payment certificates or action items); those are on each project dashboard.
 - **Project dashboard** (`#dashboard`) is always one project: **Team tasks** (everything open for the team, with an **Assigned to you** list on top) or **Assigned to me** (only items assigned to you and action items naming you, by full name or initials). Choosing a project in the top bar while on Home opens its dashboard.
+- **With consultants** lists each item once, with every consultant it is still out with shown once beside it. Due is the earliest outstanding date; each consultant's own date shows only when they differ. The LM-ESP desk shows the same consultants under Ball in court.
 
 ## Auto-fill RFIs and submittals from the contractor's PDF (Dec 17)
 - **Log from the contractor's PDF** on the RFI and Submittals registers opens a new form with the PDF attached (RFI: *Contractor's RFI document*; submittal: *Submittal documents*). Attaching the contractor's document to a form that is new or still has no title or description does the same. A **Fill in from the contractor's PDF** panel under the document can run it again at any time.
