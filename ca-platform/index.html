@@ -3164,7 +3164,7 @@ function rpData(pid,from,to){
  const certs=cert.map(c=>({c,q:claimCalc(p,c,claims)})),last=certs[certs.length-1],sm=schSummary(pid),ms=schActs(pid).filter(a=>a.ms).sort((a,b)=>String(a.finish||a.start).localeCompare(String(b.finish||b.start)));
  const inP=d=>!!d&&d>=from&&d<=to,act=[];
  if(from&&to){
-  const cos=ct.exec.filter(i=>inP(i.issued)),pc=cert.filter(c=>inP(c.certified)),fs=X.its.filter(i=>i.type==='FSR'&&i.status==='Issued'&&inP(i.rday||i.issued)),si=X.its.filter(i=>i.type==='SI'&&i.status==='Issued'&&inP(i.issued)),rr=X.rfis.filter(i=>inP(i.issued)),ra=X.rfis.filter(i=>['Answered','Closed'].includes(i.status)&&inP(i.closed));
+  const cos=ct.exec.filter(i=>inP(i.issued)),pc=cert.filter(c=>inP(c.certified)),fs=X.its.filter(i=>i.type==='FSR'&&i.status==='Issued'&&inP(i.rday||i.issued)),si=X.its.filter(i=>i.type==='SI'&&i.status==='Issued'&&inP(i.issued)),rr=X.rfis.filter(i=>inP(i.issued)),ra=X.rfis.filter(i=>['Answered','Closed'].includes(i.status)&&inP(i.closed)&&!dgImported(i));
   cos.forEach(i=>act.push([ref(i,p),i.title||'Change order',num(i.amount)?money(num(i.amount)):'No amount',i.issued]));
   pc.forEach(c=>act.push([terms(p).cert+' '+c.num,c.period?'Work to '+fd(c.period):'',money(claimCalc(p,c,claims).due),c.certified]));
   si.forEach(i=>act.push([ref(i,p),i.title||'Supplemental instruction','',i.issued]));
@@ -3172,7 +3172,7 @@ function rpData(pid,from,to){
   act.sum=[[cos.length,'change order'],[pc.length,'certificate'],[si.length,'site instruction'],[fs.length,'site review report']].filter(x=>x[0]).map(([n,w])=>dgPl(n,w)+(w==='change order'?' executed':' issued')).concat(rr.length||ra.length?[`${dgPl(rr.length,'RFI')} received and ${ra.length} answered`]:[]);
  }
  const own=X.open.filter(i=>ballOf(i)==='Owner'&&i.status!=='Draft').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
- const key=[['Construction start',p.start],p.sp?['Substantial performance',p.sp]:['Target substantial performance',p.spTarget],p.takeover?['Takeover',p.takeover]:null].filter(k=>k&&pd(k[1]));
+ const key=[['Construction start',p.start],p.sp?[p.sp<=T?'Substantial performance':'Planned substantial performance',p.sp]:['Target substantial performance',p.spTarget],p.takeover?[p.takeover<=T?'Takeover':'Planned takeover',p.takeover]:null].filter(k=>k&&pd(k[1]));
  return {...X,p,T,con,cds,pend,bare:ct.exec.filter(i=>!num(i.amount)).length,certs,last,sm,ms,act,own,key,
   why2:Object.entries(X.why),acts:X.A.filter(r=>r.status!=='Done').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')))};
 }
@@ -3183,7 +3183,8 @@ function rpHas(t,X){
  :{photo:!!hpId(p),cost:num(p.sum)>0,pend:num(p.sum)>0&&!!X.pend,pay:X.certs.length>0,sched:X.sm.n>0||X.key.length>0,own:X.own.length>0,per:X.act.length>0||(X.act.sum||[]).length>0,rfi:X.rfis.some(i=>pd(i.issued)),why:X.why2.length>0,resp:X.resp.some(r=>r.v.length),ball:X.open.length>0,acts:X.acts.length>0};
 }
 const rpTeam=p=>{const m=new Map();(p.team||[]).filter(t=>t.role==='Consultant'&&t.co).forEach(t=>{const k=t.co.trim();if(!m.has(k))m.set(k,new Set());if(t.disc)m.get(k).add(t.disc)});return [...m].map(([co,d])=>[[...d].join(', ')||'Consultant',co])};
-const rpDates=p=>[p.start?['Construction start',rpMon(p.start)]:null,p.sp||p.takeover?['Completed',rpMon(p.takeover||p.sp)]:p.spTarget&&p.spTarget>=today()?['Target completion',rpMon(p.spTarget)]:null].filter(x=>x&&x[1]);
+/* takeover and substantial performance are often entered ahead of time as planned dates */
+const rpDates=p=>[p.start?['Construction start',rpMon(p.start)]:null,(d=>d&&d<=today()?['Completed',rpMon(d)]:(f=>f?['Target completion',rpMon(f)]:null)([d,p.spTarget].find(x=>x&&x>=today())))(p.takeover||p.sp)].filter(x=>x&&x[1]);
 
 /* ---- photos: cut to the shape of their place on the page ---- */
 async function rpCut(src,w,h){
@@ -3215,10 +3216,10 @@ const RPG={
   rpKey(c,x,y+130,[[RPC.ON,'Executed'],...(pend?[[RPC.PALE,'Pending']]:[])]);
  },
  rfi(c,x,y,w,X){
-  const R=X.rfis.filter(i=>pd(i.issued)),an=R.filter(i=>['Answered','Closed'].includes(i.status)),ms=dgMonths(R.map(i=>i.issued.slice(0,7)).sort()[0]),n=(L,k)=>ms.map(m=>L.filter(i=>String(i[k]||'').slice(0,7)===m).length),a=n(R,'issued'),b=n(an,'closed');
+  const R=X.rfis.filter(i=>pd(i.issued)),an=R.filter(i=>['Answered','Closed'].includes(i.status)),ms=dgMonths(R.map(i=>i.issued.slice(0,7)).sort()[0]),n=(L,k)=>ms.map(m=>L.filter(i=>String(i[k]||'').slice(0,7)===m).length),a=n(R,'issued'),one=an.some(dgImported),b=one?ms.map(()=>0):n(an,'closed');/* imported RFIs carry one date for both, so no answered bars */
   const g=rpPlot(c,x,y,w,100,dgTicks(0,Math.max(...a,...b,1),1),String,ms),bw=Math.min(9,g.bw*.34);
-  ms.forEach((m,i)=>[[a[i],RPC.PALE,-bw-.6],[b[i],RPC.ON,.6]].forEach(([v,col,d])=>{if(v){c.doc.setFillColor(...col);c.doc.rect(g.X(i)+d,g.Y(v),bw,g.Y(0)-g.Y(v),'F')}}));
-  rpKey(c,x,y+130,[[RPC.PALE,'Received'],[RPC.ON,'Answered']]);
+  ms.forEach((m,i)=>[[a[i],one?RPC.ON:RPC.PALE,one?-bw/2:-bw-.6],[b[i],RPC.ON,.6]].forEach(([v,col,d])=>{if(v){c.doc.setFillColor(...col);c.doc.rect(g.X(i)+d,g.Y(v),bw,g.Y(0)-g.Y(v),'F')}}));
+  rpKey(c,x,y+130,[[one?RPC.ON:RPC.PALE,'Received'],...(one?[]:[[RPC.ON,'Answered']])]);
  },
  bars(c,x,y,w,rows,late){
   rows=rows.slice().sort((a,b)=>(b[1].on+b[1].late)-(a[1].on+a[1].late)||a[0].localeCompare(b[0]));
@@ -3251,10 +3252,10 @@ function rpTable(c,h,cols,rows,o={}){
 async function rpOwner(X,on,d){
  const {p,ct}=X,yes=k=>on[k],B=[],G=[],tc=terms(p),full=(p.no?p.no+' ':'')+(p.name||'Project'),hero=yes('photo')?await rpCut(hpId(p),491,150):'';
  const pct=X.last&&X.con>0?X.last.q.tot/X.con*100:null;
- const tiles=[yes('cost')?['Contract value to date',money(X.con).replace(/\.\d\d$/,''),'before tax']:null,
+ const tiles=[yes('cost')?['Contract value to date',money(X.con).replace(/\.\d\d$/,''),X.bare?`before tax, without ${dgPl(X.bare,'change order')} with no amount`:'before tax']:null,
   yes('pay')&&pct!==null?['Work certified to date',Math.round(pct)+'%','of contract value'+(X.last.c.period?', to '+fd(X.last.c.period):'')]:null,
   yes('sched')&&X.sm.n?['Construction complete',Math.round(X.sm.pct)+'%','from the contractor’s schedule']:null,
-  yes('sched')&&X.key.length?(k=>[/^Target/.test(k[0])?'Target completion':/ubst/.test(k[0])?'Completed':k[0],fd(k[1]),yes('sched')&&X.sm.hi&&!p.sp?'schedule shows '+fd(X.sm.hi):''])(X.key.find(k=>/ubstantial/.test(k[0]))||X.key[X.key.length-1]):null].filter(Boolean);
+  yes('sched')&&X.key.length?(k=>[/^(Target|Planned)/.test(k[0])?'Target completion':/ubst/.test(k[0])?'Completed':k[0],fd(k[1]),yes('sched')&&X.sm.hi&&!(p.sp&&p.sp<=X.T)?'schedule shows '+fd(X.sm.hi):''])(X.key.find(k=>/ubstantial/.test(k[0]))||X.key[X.key.length-1]):null].filter(Boolean);
  const draw=c=>{const {doc,M,W}=c,w=W-2*M;let y=c.TOP;
   if(hero){rpPut(doc,hero,M,y,w,150);y+=168}
   rpT(c,'OWNER’S REPORT',M,y+6,8.5,'bold',RPC.ON);rpT(c,fdLong(d.date),W-M,y+6,8.5,'normal',RPC.GREY,'right');y+=14;
@@ -3266,13 +3267,13 @@ async function rpOwner(X,on,d){
  const tbl=(h,cols,rows,o)=>B.push({fn:c=>rpTable(c,h,cols,rows,o)});
  if(String(d.sum||'').trim())B.push({fn:c=>{c.need(50);c.y+=8;rpT(c,'Summary',c.M,c.y+9,10,'bold');c.y+=18;String(d.sum).trim().split('\n').forEach(t=>{if(!t.trim()){c.y+=5;return}c.wrap(t,c.W-2*c.M,9.5).forEach(l=>{c.need(13);rpT(c,l,c.M,c.y+9,9.5);c.y+=13})});c.y+=4}});
  if(yes('own'))tbl('Waiting on the owner',[['Ref',62],['Item',245],['Status',112],['Due',72]],X.own.map(i=>[ref(i,p),i.title||'',i.status,i.due?fd(i.due):'']));
- if(yes('cost')&&(X.priced.length||(yes('pend')&&X.pend)))G.push(['Cost of changes','Executed change orders added up by month'+(yes('pend')&&X.pend?', plus pending':''),(c,x,y,w)=>RPG.cost(c,x,y,w,X,{pend:yes('pend')})]);
+ if(yes('cost')&&(X.priced.length||(yes('pend')&&X.pend&&!X.bare)))G.push(['Cost of changes','Executed change orders added up by month'+(yes('pend')&&X.pend?', plus pending':''),(c,x,y,w)=>RPG.cost(c,x,y,w,X,{pend:yes('pend')})]);
  if(yes('rfi')){const o=X.rfis.filter(isOpen).length;G.push(['RFIs by month',`${X.rfis.length} received, ${X.rfis.length-o} answered, ${o} open`,(c,x,y,w)=>RPG.rfi(c,x,y,w,X)])}
  if(yes('why')){const n=X.why2.reduce((a,[,v])=>a+v,0);G.push(['Reasons for changes',`${n} of ${dgPl(n+X.none,'change')} ${n===1?'has':'have'} a reason recorded`,(c,x,y,w)=>RPG.bars(c,x,y,w,X.why2.map(([k,v])=>[k,{on:v,late:0}]))])}
  if(yes('resp'))G.push(['Response times',`Average ${p.work?'working days':'days'}. The upright line is the target`,(c,x,y,w)=>RPG.resp(c,x,y,w,X)]);
  if(yes('ball'))G.push(['Open items by who acts next',dgPl(X.open.length,'open item'),(c,x,y,w)=>RPG.bars(c,x,y,w,Object.entries(X.ball),1)]);
  for(let i=0;i<G.length;i+=2){const row=G.slice(i,i+2);B.push({fn:c=>{const w=(c.W-2*c.M-22)/2;c.need(RPH);c.y+=10;row.forEach(([t,s,f],k)=>{const x=c.M+k*(w+22);rpT(c,t,x,c.y+9,10,'bold');rpT(c,rpFit(c,s,w,7.5),x,c.y+20,7.5,'normal',RPC.GREY);f(c,x,c.y+34,w)});c.y+=RPH-10}})}
- if(yes('cost')){const r=[['Original contract value',money(num(p.sum))],['Executed change orders ('+ct.exec.length+')',money(ct.execAmt)]];
+ if(yes('cost')){const r=[['Original contract value',money(num(p.sum))],['Executed change orders ('+ct.exec.length+')',X.bare&&X.bare===ct.exec.length?'Not recorded':money(ct.execAmt)]];
   if(Math.abs(ct.allocAmt)>.004)r.push(['Less: change orders paid from cash allowances or contingency in the contract',money(-ct.allocAmt)]);if(X.cds)r.push(['Approved change directives',money(X.cds)]);
   r.push(['Contract value to date',money(X.con)]);if(yes('pend'))r.push(['Pending changes',money(X.pend)],['Forecast contract value',money(X.con+X.pend)]);
   if(ct.days)r.push(['Days added to the contract by change orders',String(ct.days)]);

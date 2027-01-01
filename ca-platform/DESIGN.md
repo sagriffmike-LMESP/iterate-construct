@@ -324,3 +324,12 @@ Rebuild order from `/home/claude/ca/index.html` copied to `index.src.html`: mkvi
 - **Why changes happen** counts PCNs, CDs and COs with no linked change, by reason. **Who has the ball** counts open items; **Action items** counts open ones by the name written on them.
 - **Home** shows the same charts for all active projects together (`dgHome`), between Your projects and All projects. `dgMerge` joins each project's `dgData`, and every record keeps its own project's target and working-day setting. `dgDraw` draws either one. Archived projects are left out.
 - Month charts show at most 12 months. Each has *Show as a table*. Colours are `--dgon`, `--dgpale` and `--dglate`, checked for colour blindness in both themes.
+
+## Dashboard PDFs: owner's report and marketing sheet (Jan 2027)
+- **Export PDF** on a project dashboard (Team tasks) opens a form (`openRep`) with two templates, `RP.owner` and `RP.mkt`. Both are drawn from the project's records when they are made (`rpData`, built on `dgData`), with Preview and Download. The PDF is not stored.
+- **These leave the office.** Reasons for changes, response times, who acts next (shows overdue) and action items (names people) start unticked on the owner's report; construction value starts unticked on the marketing sheet. Unnecessary RFIs, fees and staff data are never offered. Keep new sections that could embarrass or identify someone unticked.
+- **Owner's report** (`rpOwner`) uses the office page (`docPdf` off mode). The contract value counts executed COs and approved CDs, as the payment certificate does. Change orders with no amount are named under the table and on the tile, never counted as $0. The pending total includes prices under review and draft COs, and says so.
+- **Imported RFIs** have one date, so the RFI chart leaves out the answered bars when there are any, and the period does not count them as answered.
+- **Marketing sheet** (`rpMkt`) is one Letter page when it fits. Heading, description and facts are typed on the form. Takeover or substantial performance dates in the future print as a target, and a target that has passed is left out.
+- **Photos:** the dashboard header photo, photos from the device (used for that PDF only, not uploaded) and site photos picked by hand. Site photos are never picked automatically, because many show deficiencies.
+- `projects.rep {owner:{on,sum,at}, mkt:{on,head,text,facts,at}}` keeps the last choices and text, saved on Download. The owner's summary is not filled in again by itself; the form offers the last one.
